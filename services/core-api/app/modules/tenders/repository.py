@@ -313,6 +313,12 @@ class TenderRepository:
             )
         )
 
+        section_checklists = {
+            "TECHNICAL_OFFER": ["Verify technical specs against official notice"],
+            "SUPPLIER_SELECTION": ["Qualify at least one compliant supplier / factory"],
+            "FINANCIAL_OFFER": ["Complete Incoterms 2020 landed cost & pricing"],
+            "ADMINISTRATIVE_FILE": ["Verify eligibility, bid bond & buyer forms"],
+        }
         for section_key in _DEFAULT_BID_SECTIONS:
             session.add(
                 BidSection(
@@ -323,7 +329,9 @@ class TenderRepository:
                     status="DRAFT",
                     approved_tender_version_id=None,
                     assigned_reviewer_id=None,
-                    missing_items_json=["Review imported official notice requirements"],
+                    missing_items_json=section_checklists.get(
+                        section_key, ["Review imported official notice requirements"]
+                    ),
                 )
             )
 

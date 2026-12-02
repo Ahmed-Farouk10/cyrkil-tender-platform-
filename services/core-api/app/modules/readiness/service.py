@@ -206,6 +206,7 @@ class ReadinessService:
                     missing_items=missing_items,
                 )
             )
+        missing_documents = list(dict.fromkeys(missing_documents))
 
         sanctions_statuses = [
             s.sanctions_screening_status for s in data["suppliers"]
@@ -241,14 +242,19 @@ class ReadinessService:
             sec.status == "APPROVED" for sec in bid_sections_out
         )
 
-        if sanctions_gate_status == "BLOCKED" or is_deadline_expired or compliant_count == 0:
+        if (
+            sanctions_gate_status == "BLOCKED"
+            or is_deadline_expired
+            or (len(supplier_evals) > 0 and compliant_count == 0)
+        ):
             recommendation: Literal["GO", "CONDITIONAL_GO", "BLOCKED"] = "BLOCKED"
         elif (
-            sanctions_gate_status == "NEEDS_REVIEW"
+            compliant_count == 0
+            or sanctions_gate_status == "NEEDS_REVIEW"
             or len(deadline_warnings) > 0
             or len(missing_documents) > 0
             or not all_sections_approved
-            or eligible_partner_count == 0
+            or (tender.is_simulated_seed and eligible_partner_count == 0)
         ):
             recommendation = "CONDITIONAL_GO"
         else:

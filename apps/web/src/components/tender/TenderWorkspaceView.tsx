@@ -29,7 +29,10 @@ interface TenderWorkspaceViewProps {
   ) => void;
 }
 
-function formatReadableDate(iso: string | null | undefined): string {
+function formatReadableDate(
+  iso: string | null | undefined,
+  timeZone?: string
+): string {
   if (!iso) return "—";
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
@@ -40,9 +43,20 @@ function formatReadableDate(iso: string | null | undefined): string {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      ...(timeZone ? { timeZone } : {}),
     }).format(parsed);
   } catch {
-    return iso;
+    try {
+      return new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(parsed);
+    } catch {
+      return iso;
+    }
   }
 }
 
@@ -168,7 +182,10 @@ export function TenderWorkspaceView({
                 {t("readiness.buyerTz")} ({dl.buyer_timezone ?? "Europe/Paris"})
               </div>
               <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {formatReadableDate(dl.closing_at_buyer_tz ?? dl.closing_at_utc)}
+                {formatReadableDate(
+                  dl.closing_at_buyer_tz ?? dl.closing_at_utc,
+                  dl.buyer_timezone ?? "Europe/Paris"
+                )}
               </div>
             </div>
           </div>
@@ -180,7 +197,10 @@ export function TenderWorkspaceView({
                 {t("readiness.userTz")} ({dl.user_timezone})
               </div>
               <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {formatReadableDate(dl.closing_at_user_tz ?? dl.closing_at_utc)}
+                {formatReadableDate(
+                  dl.closing_at_user_tz ?? dl.closing_at_utc,
+                  dl.user_timezone
+                )}
               </div>
             </div>
           </div>
@@ -188,7 +208,14 @@ export function TenderWorkspaceView({
           <div className="flex items-start gap-2.5 p-3.5">
             <ShieldCheck
               className={`mt-0.5 h-4 w-4 shrink-0 ${
-                sanctions.status === "CLEAR" ? "text-success" : "text-caution"
+                sanctions.clear_count === 0 &&
+                sanctions.needs_review_count === 0 &&
+                sanctions.flagged_count === 0 &&
+                sanctions.blocked_count === 0
+                  ? "text-muted"
+                  : sanctions.status === "CLEAR"
+                    ? "text-success"
+                    : "text-caution"
               }`}
               aria-hidden="true"
             />
@@ -197,8 +224,12 @@ export function TenderWorkspaceView({
                 {t("readiness.sanctionsGate")}
               </div>
               <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {sanctions.status} ({sanctions.clear_count} clear /{" "}
-                {sanctions.needs_review_count} review)
+                {sanctions.clear_count === 0 &&
+                sanctions.needs_review_count === 0 &&
+                sanctions.flagged_count === 0 &&
+                sanctions.blocked_count === 0
+                  ? "PENDING (0 suppliers qualified yet)"
+                  : `${sanctions.status} (${sanctions.clear_count} clear / ${sanctions.needs_review_count} review)`}
               </div>
             </div>
           </div>
