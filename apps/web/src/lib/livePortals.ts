@@ -1,6 +1,48 @@
-import { iso3ToIso2 } from "./portalNormalize";
+import { countryToIso2, iso3ToIso2, parseDeadline } from "./portalNormalize";
 
 export type LivePortalId = "TED_EU" | "BOAMP_FR" | "WORLD_BANK" | "SAM_GOV";
+
+export const LIVE_PORTAL_IDS: readonly LivePortalId[] = [
+  "TED_EU",
+  "BOAMP_FR",
+  "WORLD_BANK",
+  "SAM_GOV",
+];
+
+export const LIVE_PORTAL_REF_PATTERNS: Record<LivePortalId, RegExp> = {
+  TED_EU: /^\d{1,10}-\d{4}$/,
+  BOAMP_FR: /^BOAMP-[A-Za-z0-9_-]{3,40}$/,
+  WORLD_BANK: /^[A-Za-z0-9][A-Za-z0-9._/-]{1,95}$/,
+  SAM_GOV: /^[A-Za-z0-9][A-Za-z0-9._/-]{1,95}$/,
+};
+
+export class PortalUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PortalUnavailableError";
+  }
+}
+
+export function parseImportRefInput(
+  raw: unknown
+): { portal: LivePortalId; external_ref: string } | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.portal !== "string" || typeof obj.external_ref !== "string") {
+    return null;
+  }
+  const portal = obj.portal.trim() as LivePortalId;
+  const externalRef = obj.external_ref.trim();
+  if (!LIVE_PORTAL_IDS.includes(portal)) {
+    return null;
+  }
+  if (!LIVE_PORTAL_REF_PATTERNS[portal].test(externalRef)) {
+    return null;
+  }
+  return { portal, external_ref: externalRef };
+}
 
 export interface LivePortalNotice {
   id: string;
@@ -131,6 +173,11 @@ async function fetchTedNotices(
 
   const buildExpr = (mode: "TI" | "FT" | "CPV"): string => {
     const clauses: string[] = [];
+    if (/^\d{1,10}-\d{4}$/.test(q)) {
+      clauses.push(`publication-number = ${q}`);
+      if (iso3) clauses.push(`buyer-country = ${iso3}`);
+      return `${clauses.join(" AND ")} SORT BY PD DESC`;
+    }
     if (!isAll) {
       if (mode === "CPV") {
         clauses.push(`classification-cpv = ${q.replace(/\D/g, "")}`);
@@ -219,7 +266,10 @@ async function fetchBoampNotices(
     order_by: "dateparution DESC",
     limit: String(limit),
   });
-  if (!isAll) {
+  if (q.startsWith("BOAMP-")) {
+    const idweb = q.slice("BOAMP-".length).replace(/"/g, "");
+    params.set("where", `idweb="${idweb}"`);
+  } else if (!isAll) {
     params.set("where", `search(objet,"${q}")`);
   }
 
@@ -550,5 +600,79 @@ export async function searchAllLivePortals(options: {
           ? "ok"
           : "error",
     },
+  };
+}
+
+export async function fetchVerifiedPortalNotice(
+  portal: LivePortalId,
+  externalRef: string
+): Promise<LivePortalNotice | null> {
+  let result: { total: number; items: LivePortalNotice[] };
+  try {
+    switch (portal) {
+      case "TED_EU":
+        result = await fetchTedNotices(externalRef, "ALL", 10);
+        break;
+      case "BOAMP_FR":
+        result = await fetchBoampNotices(externalRef, 10);
+        break;
+      case "WORLD_BANK":
+        result = await fetchWorldBankNotices(externalRef, "ALL", 10);
+        break;
+      case "SAM_GOV":
+        result = await fetchSamGovNotices(externalRef, 10);
+        break;
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new PortalUnavailableError(`Official portal ${portal} unreachable: ${message}`);
+  }
+
+  return (
+    result.items.find(
+      (item) => item.portal === portal && item.external_ref === externalRef
+    ) ?? null
+  );
+}
+
+export interface TrustedImportClause {
+  clause_ref: string;
+  page_number: number;
+  category: string;
+  requirement_text: string;
+  verbatim_quote: string;
+  verification_status: "VERIFIED" | "NEEDS_REVIEW";
+}
+
+export function buildTrustedImportPayload(
+  notice: LivePortalNotice,
+  aiSignals?: {
+    clauses?: TrustedImportClause[];
+    hsCode?: string | null;
+    proposedCpv?: string | null;
+    hsVerification?: "VERIFIED" | "NEEDS_REVIEW";
+  }
+) {
+  const dl = parseDeadline(notice.deadline);
+  const country = countryToIso2(notice.country) ?? "ZZ";
+  const sectorCode =
+    notice.cpv_codes?.[0] || aiSignals?.proposedCpv || "UNCLASSIFIED";
+
+  return {
+    external_ref: notice.external_ref,
+    source_portal: notice.portal,
+    title: notice.title,
+    description: notice.description ?? notice.title,
+    buyer_name: notice.buyer_name,
+    buyer_country: country,
+    sector_code: sectorCode,
+    hs_code: aiSignals?.hsCode ?? null,
+    hs_verification_status: aiSignals?.hsVerification ?? "NEEDS_REVIEW",
+    closing_at_utc: dl.closingAtUtc,
+    buyer_timezone: null, // portals publish no IANA zone; never guess it from the country
+    closing_time_published: dl.closingTimePublished,
+    timezone_published: dl.timezonePublished,
+    official_source_url: notice.official_url,
+    clauses: aiSignals?.clauses ?? [],
   };
 }

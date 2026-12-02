@@ -8,6 +8,8 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.idempotency import IdempotencyService
+from app.db.rls import set_tenant_context
 from app.modules.tenders.repository import TenderRepository
 
 
@@ -112,8 +114,13 @@ class ImportLiveTenderResponse(BaseModel):
 class TenderService:
     """Service layer validating inputs and delegating to TenderRepository."""
 
-    def __init__(self, repository: TenderRepository | None = None) -> None:
+    def __init__(
+        self,
+        repository: TenderRepository | None = None,
+        idempotency_service: IdempotencyService | None = None,
+    ) -> None:
         self._repository = repository or TenderRepository()
+        self._idempotency = idempotency_service or IdempotencyService()
 
     async def search_tenders(
         self,
@@ -204,3 +211,44 @@ class TenderService:
             clauses_imported=clauses_imported,
             is_simulated_seed=tender.is_simulated_seed,
         )
+
+    async def import_live_tender_idempotent(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        idempotency_key: str,
+        payload: ImportLiveTenderRequest,
+    ) -> ImportLiveTenderResponse:
+        """Replay the stored response for a repeated Idempotency-Key (AGENTS.md rule 12)."""
+        endpoint = "POST /api/v1/tenders/import"
+        request_hash = self._idempotency.compute_request_hash(payload.model_dump(mode="json"))
+        await set_tenant_context(session, tenant_id)
+        cached = await self._idempotency.get_cached_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+        )
+        if cached is not None:
+            return ImportLiveTenderResponse.model_validate(cached["body"])
+
+        result = await self.import_live_tender(
+            session=session,
+            tenant_id=tenant_id,
+            actor_id=actor_id,
+            payload=payload,
+        )
+        await set_tenant_context(session, tenant_id)
+        await self._idempotency.save_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+            response_status=200,
+            response_body_json=result.model_dump(mode="json"),
+        )
+        await session.commit()
+        return result

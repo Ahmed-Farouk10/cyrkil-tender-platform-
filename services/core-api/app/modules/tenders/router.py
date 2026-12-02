@@ -37,13 +37,15 @@ async def import_live_tender(
     payload: ImportLiveTenderRequest,
     x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
     x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
     session: AsyncSession = Depends(get_db_session),
 ) -> ImportLiveTenderResponse:
     """Import a live official portal notice into the tenant workspace."""
-    return await _service.import_live_tender(
+    return await _service.import_live_tender_idempotent(
         session=session,
         tenant_id=x_tenant_id,
         actor_id=x_actor_id,
+        idempotency_key=idempotency_key,
         payload=payload,
     )
 

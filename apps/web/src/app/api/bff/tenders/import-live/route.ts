@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAiWorkerBaseUrl, proxyCoreApiJson } from "@/lib/coreApi";
-import { countryToIso2, parseDeadline } from "@/lib/portalNormalize";
-import type { LivePortalNotice } from "@/lib/types";
+import {
+  buildTrustedImportPayload,
+  fetchVerifiedPortalNotice,
+  parseImportRefInput,
+  PortalUnavailableError,
+  type TrustedImportClause,
+} from "@/lib/livePortals";
 
 export const dynamic = "force-dynamic";
 
@@ -9,8 +14,55 @@ const AI_IMPORT_TIMEOUT_MS = 15_000;
 const SYNTHETIC_DOC_ID = "55555555-5555-4555-8555-555555555501";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const notice = (await request.json()) as LivePortalNotice;
-  const sourceText = `${notice.title}. ${notice.description ?? ""}`.trim();
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return NextResponse.json(
+      { detail: { code: "INVALID_JSON", message: "Request body must be valid JSON." } },
+      { status: 400 }
+    );
+  }
+
+  const ref = parseImportRefInput(rawBody);
+  if (!ref) {
+    return NextResponse.json(
+      {
+        detail: {
+          code: "INVALID_IMPORT_REF",
+          message: "Valid portal and external_ref are required.",
+        },
+      },
+      { status: 400 }
+    );
+  }
+
+  let verifiedNotice;
+  try {
+    verifiedNotice = await fetchVerifiedPortalNotice(ref.portal, ref.external_ref);
+  } catch (err: unknown) {
+    if (err instanceof PortalUnavailableError) {
+      return NextResponse.json(
+        { detail: { code: "SOURCE_UNAVAILABLE", message: err.message } },
+        { status: 502 }
+      );
+    }
+    throw err;
+  }
+
+  if (!verifiedNotice) {
+    return NextResponse.json(
+      {
+        detail: {
+          code: "NOTICE_NOT_FOUND_AT_SOURCE",
+          message: `Notice ${ref.external_ref} was not found at ${ref.portal}.`,
+        },
+      },
+      { status: 422 }
+    );
+  }
+
+  const sourceText = `${verifiedNotice.title}. ${verifiedNotice.description ?? ""}`.trim();
   const aiUrl = getAiWorkerBaseUrl();
 
   const [clausesRes, hsRes] = await Promise.allSettled([
@@ -31,7 +83,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         document_version_id: SYNTHETIC_DOC_ID,
         page_number: 1,
         clause_ref: "Clause 1.1",
-        verbatim_quote: notice.title.slice(0, 240),
+        verbatim_quote: verifiedNotice.title.slice(0, 240),
         source_text: sourceText.slice(0, 3500),
       }),
       cache: "no-store",
@@ -40,14 +92,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   ]);
 
   let aiProvider = "fallback";
-  const clauses: Array<{
-    clause_ref: string;
-    page_number: number;
-    category: string;
-    requirement_text: string;
-    verbatim_quote: string;
-    verification_status: "VERIFIED" | "NEEDS_REVIEW";
-  }> = [];
+  const clauses: TrustedImportClause[] = [];
 
   if (
     clausesRes.status === "fulfilled" &&
@@ -61,8 +106,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         clause_ref: String(c.clause_ref || "Clause 1.1"),
         page_number: Number(c.page_number) || 1,
         category: String(c.category || "TECHNICAL"),
-        requirement_text: String(c.requirement_text || notice.title),
-        verbatim_quote: String(c.verbatim_quote || notice.title),
+        requirement_text: String(c.requirement_text || verifiedNotice.title),
+        verbatim_quote: String(c.verbatim_quote || verifiedNotice.title),
         verification_status:
           c.verification_status === "VERIFIED" ? "VERIFIED" : "NEEDS_REVIEW",
       });
@@ -84,31 +129,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  const dl = parseDeadline(notice.deadline);
-  // "ZZ" is the ISO 3166 user-assigned code for an unknown country.
-  const country = countryToIso2(notice.country) ?? "ZZ";
-  const sectorCode =
-    notice.cpv_codes?.[0] || proposedCpv || "UNCLASSIFIED";
+  const corePayload = buildTrustedImportPayload(verifiedNotice, {
+    clauses,
+    hsCode,
+    proposedCpv,
+    hsVerification,
+  });
 
   const coreResponse = await proxyCoreApiJson("/api/v1/tenders/import", {
     method: "POST",
-    body: {
-      external_ref: notice.external_ref,
-      source_portal: notice.portal,
-      title: notice.title,
-      description: notice.description ?? notice.title,
-      buyer_name: notice.buyer_name,
-      buyer_country: country,
-      sector_code: sectorCode,
-      hs_code: hsCode,
-      hs_verification_status: hsVerification,
-      closing_at_utc: dl.closingAtUtc,
-      buyer_timezone: null, // portals publish no IANA zone; never guess it from the country
-      closing_time_published: dl.closingTimePublished,
-      timezone_published: dl.timezonePublished,
-      official_source_url: notice.official_url,
-      clauses,
-    },
+    body: corePayload,
     timeoutMs: 20_000,
   });
 
