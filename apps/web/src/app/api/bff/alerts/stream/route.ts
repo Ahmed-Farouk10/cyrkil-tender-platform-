@@ -12,6 +12,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const params = new URLSearchParams({ once });
   const url = `${await getCoreApiBaseUrl()}/api/v1/alerts/stream?${params.toString()}`;
   const headers = await buildCoreApiHeaders({ includeIdempotency: false });
+  const lastEventId = request.headers.get("last-event-id");
 
   try {
     const upstream = await fetch(url, {
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       headers: {
         ...headers,
         Accept: "text/event-stream",
+        ...(lastEventId ? { "Last-Event-ID": lastEventId } : {}),
       },
       cache: "no-store",
       signal: request.signal,

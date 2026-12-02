@@ -10,14 +10,18 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import OutboxEvent
-from app.db.rls import set_tenant_context
 from app.db.session import AsyncSessionLocal, get_db_session
+from app.modules.alerts.service import (
+    AlertsService,
+    format_event_cursor,
+    parse_event_cursor,
+    serialize_event,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["alerts"])
+_alerts_service = AlertsService()
 
 
 class OutboxAlertItem(BaseModel):
@@ -41,19 +45,6 @@ class TenderAlertsResponse(BaseModel):
     alerts: list[OutboxAlertItem]
 
 
-def _serialize_event(ev: OutboxEvent) -> dict[str, Any]:
-    return {
-        "id": str(ev.id),
-        "tenant_id": str(ev.tenant_id),
-        "tender_id": str(ev.tender_id) if ev.tender_id else None,
-        "event_type": ev.event_type,
-        "payload_json": ev.payload_json,
-        "status": ev.status,
-        "scheduled_for_utc": ev.scheduled_for_utc.isoformat() if ev.scheduled_for_utc else None,
-        "created_at": ev.created_at.isoformat() if ev.created_at else None,
-    }
-
-
 @router.get("/tenders/{tender_id}/alerts", response_model=TenderAlertsResponse)
 async def list_tender_alerts(
     tender_id: UUID,
@@ -61,16 +52,7 @@ async def list_tender_alerts(
     session: AsyncSession = Depends(get_db_session),
 ) -> TenderAlertsResponse:
     """Return all outbox events for a tender ordered by creation time."""
-    await set_tenant_context(session, x_tenant_id)
-    stmt = (
-        select(OutboxEvent)
-        .where(
-            OutboxEvent.tenant_id == x_tenant_id,
-            OutboxEvent.tender_id == tender_id,
-        )
-        .order_by(OutboxEvent.created_at.asc(), OutboxEvent.id.asc())
-    )
-    rows = (await session.execute(stmt)).scalars().all()
+    rows = await _alerts_service.list_tender_alerts(session, x_tenant_id, tender_id)
     alerts = [
         OutboxAlertItem(
             id=row.id,
@@ -92,26 +74,21 @@ async def stream_tenant_alerts(
     request: Request,
     once: bool = Query(True, description="Exit after streaming current snapshot events"),
     x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
 ) -> StreamingResponse:
     """Stream tenant-scoped outbox events as Server-Sent Events (SSE)."""
 
     async def event_generator() -> AsyncIterator[str]:
-        seen_ids: set[UUID] = set()
+        cursor = parse_event_cursor(last_event_id)
         while True:
             async with AsyncSessionLocal() as session:
-                await set_tenant_context(session, x_tenant_id)
-                stmt = (
-                    select(OutboxEvent)
-                    .where(OutboxEvent.tenant_id == x_tenant_id)
-                    .order_by(OutboxEvent.created_at.asc(), OutboxEvent.id.asc())
-                )
-                rows = (await session.execute(stmt)).scalars().all()
+                rows = await _alerts_service.list_events_after(session, x_tenant_id, cursor)
 
             for row in rows:
-                if row.id not in seen_ids:
-                    seen_ids.add(row.id)
-                    payload = json.dumps(_serialize_event(row), default=str)
-                    yield f"data: {payload}\n\n"
+                cursor = (row.created_at, row.id)
+                event_id = format_event_cursor(row.created_at, row.id)
+                payload = json.dumps(serialize_event(row), default=str)
+                yield f"id: {event_id}\ndata: {payload}\n\n"
 
             if once or await request.is_disconnected():
                 break

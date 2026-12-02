@@ -76,6 +76,7 @@ export function AlertsDrawer({
 
     let es: EventSource | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let refetchTimer: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
 
     const connect = () => {
@@ -85,7 +86,13 @@ export function AlertsDrawer({
         setSseConnected(true);
       };
       es.onmessage = () => {
-        void fetchAlerts();
+        if (refetchTimer !== undefined) {
+          clearTimeout(refetchTimer);
+        }
+        refetchTimer = setTimeout(() => {
+          refetchTimer = undefined;
+          void fetchAlerts();
+        }, 1_000);
       };
       es.onerror = () => {
         // The BFF recycles the stream before the serverless time limit; the browser then
@@ -103,6 +110,7 @@ export function AlertsDrawer({
 
     return () => {
       clearTimeout(retryTimer);
+      clearTimeout(refetchTimer);
       es?.close();
       setSseConnected(false);
     };
