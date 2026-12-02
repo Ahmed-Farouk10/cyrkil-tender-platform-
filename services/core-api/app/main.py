@@ -10,6 +10,14 @@ from sqlalchemy import text
 from app.core.logging import configure_logging
 from app.core.middleware import RateLimitMiddleware, RequestIdMiddleware, configure_cors
 from app.db.session import AsyncSessionLocal, engine
+from app.modules.alerts.router import router as alerts_router
+from app.modules.audit.router import router as audit_router
+from app.modules.costing.router import router as costing_router
+from app.modules.diff.router import router as diff_router
+from app.modules.governance.router import router as governance_router
+from app.modules.partners.router import router as partners_router
+from app.modules.readiness.router import router as readiness_router
+from app.modules.suppliers.router import router as suppliers_router
 from app.modules.tenders.router import router as tenders_router
 
 
@@ -45,6 +53,14 @@ def create_app() -> FastAPI:
             return JSONResponse(status_code=503, content={"status": "unavailable"})
 
     application.include_router(tenders_router)
+    application.include_router(governance_router)
+    application.include_router(diff_router)
+    application.include_router(audit_router)
+    application.include_router(alerts_router)
+    application.include_router(suppliers_router)
+    application.include_router(partners_router)
+    application.include_router(costing_router)
+    application.include_router(readiness_router)
     return application
 
 

@@ -1,6 +1,6 @@
 """HTTP middleware for X-Request-ID correlation, rate limiting, and CORS."""
 
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 import logging
 import time
 import uuid
@@ -47,23 +47,40 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """In-memory sliding-window rate limiter keyed by client IP."""
+    """Bounded in-memory sliding-window rate limiter keyed by client IP and tenant."""
 
-    def __init__(self, app: ASGIApp, rpm: int | None = None) -> None:
+    def __init__(self, app: ASGIApp, rpm: int | None = None, max_keys: int = 10_000) -> None:
         super().__init__(app)
         self.rpm = rpm if rpm is not None else settings.rate_limit_rpm
-        self._windows: dict[str, deque[float]] = defaultdict(deque)
+        self.max_keys = max_keys
+        self._windows: OrderedDict[str, deque[float]] = OrderedDict()
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         client_ip = request.client.host if request.client else "unknown"
+        tenant_id = request.headers.get("X-Tenant-ID", "anon")
+        key = f"{client_ip}:{tenant_id}"
         now = time.monotonic()
         cutoff = now - 60.0
-        window = self._windows[client_ip]
-        while window and window[0] <= cutoff:
-            window.popleft()
 
-        if len(window) >= self.rpm:
-            return JSONResponse(status_code=429, content={"detail": "Too Many Requests"})
+        window = self._windows.get(key)
+        if window is not None:
+            while window and window[0] <= cutoff:
+                window.popleft()
+            if not window:
+                del self._windows[key]
+                window = None
+            else:
+                self._windows.move_to_end(key)
+                if len(window) >= self.rpm:
+                    return JSONResponse(status_code=429, content={"detail": "Too Many Requests"})
+
+        if window is None:
+            if self.rpm <= 0:
+                return JSONResponse(status_code=429, content={"detail": "Too Many Requests"})
+            while len(self._windows) >= self.max_keys:
+                self._windows.popitem(last=False)
+            window = deque()
+            self._windows[key] = window
 
         window.append(now)
         return await call_next(request)

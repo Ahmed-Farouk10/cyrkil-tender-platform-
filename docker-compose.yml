@@ -42,6 +42,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      AI_PROVIDER: ${AI_PROVIDER:-offline_fixture}
       DATABASE_APP_URL: postgresql+asyncpg://cyrkil_app:${CYRKIL_APP_PASSWORD:-cyrkil_app_dev_password}@postgres:5432/${POSTGRES_DB:-cyrkil_tenders}
     ports:
       - "8001:8001"

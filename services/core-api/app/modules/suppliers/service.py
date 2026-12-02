@@ -1,0 +1,217 @@
+"""Business logic and DTOs for supplier comparison."""
+
+from datetime import date, datetime, timedelta
+from decimal import Decimal, ROUND_HALF_UP
+from uuid import UUID
+
+from fastapi import HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.suppliers.repository import SupplierRepository
+
+_QUANT_4 = Decimal("0.0001")
+
+
+def _fmt_decimal(value: Decimal) -> str:
+    """Format a Decimal to 4 decimal places using ROUND_HALF_UP."""
+    return str(value.quantize(_QUANT_4, rounding=ROUND_HALF_UP))
+
+
+class SupplierCertificateDTO(BaseModel):
+    """Certificate record with deterministic expiry check against bid validity."""
+
+    id: UUID
+    cert_code: str
+    cert_scope: str
+    issued_at: date
+    expires_at: date
+    verification_status: str
+    is_expiring_before_validity_end: bool
+    is_verified: bool
+
+
+class LandedCostQuoteDTO(BaseModel):
+    """Exact Decimal landed cost breakdown for a supplier evaluation."""
+
+    id: UUID
+    incoterm: str
+    currency: str
+    pricing_basis: str
+    goods_value: str
+    freight_cost: str
+    insurance_cost: str
+    customs_duty: str
+    handling_inland_cost: str
+    bank_guarantee_fee: str
+    total_landed_cost: str
+    transit_days: int
+    duty_exempt: bool
+    version: int
+
+
+class SupplierComparisonItem(BaseModel):
+    """Normalized comparison row for one supplier evaluation on the active tender version."""
+
+    evaluation_id: UUID
+    supplier_id: UUID
+    boq_item_id: UUID
+    boq_item_code: str | None = None
+    legal_name: str
+    supplier_role: str
+    is_direct_factory: bool
+    origin_country: str
+    lei_or_reg_number: str | None = None
+    sanctions_screening_status: str
+    sanctions_checked_at: datetime | None = None
+    sanctions_source: str | None = None
+    compliance_status: str
+    gap_reasons: list[str] = Field(default_factory=list)
+    certificates: list[SupplierCertificateDTO] = Field(default_factory=list)
+    missing_certs: list[str] = Field(default_factory=list)
+    expiring_certs: list[str] = Field(default_factory=list)
+    landed_cost_quotes: list[LandedCostQuoteDTO] = Field(default_factory=list)
+
+
+class SupplierComparisonResponse(BaseModel):
+    """Response envelope for supplier comparison."""
+
+    tender_id: UUID
+    tender_version_id: UUID
+    version_number: int
+    closing_at_utc: datetime | None = None
+    bid_validity_days: int
+    validity_end_date: date | None = None
+    total_suppliers: int
+    items: list[SupplierComparisonItem] = Field(default_factory=list)
+
+
+class SupplierService:
+    """Service layer for deterministic supplier compliance and landed-cost comparison."""
+
+    def __init__(self, repository: SupplierRepository | None = None) -> None:
+        self._repository = repository or SupplierRepository()
+
+    async def compare_suppliers(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+    ) -> SupplierComparisonResponse:
+        """Compare evaluated suppliers for the tender's active version."""
+        data = await self._repository.get_supplier_comparison_data(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+        )
+        if data is None:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+
+        active_version = data["active_version"]
+        if active_version is None:
+            raise HTTPException(status_code=404, detail="Active tender version not found.")
+
+        validity_end_date: date | None = None
+        if active_version.closing_at_utc is not None:
+            validity_end_date = active_version.closing_at_utc.date() + timedelta(
+                days=active_version.bid_validity_days
+            )
+
+        items: list[SupplierComparisonItem] = []
+        for evaluation in data["evaluations"]:
+            supplier = data["suppliers"].get(evaluation.supplier_id)
+            if supplier is None:
+                continue
+
+            boq_item = data["boq_items"].get(evaluation.boq_item_id)
+            required_certs: list[str] = (
+                list(boq_item.required_certs_json) if boq_item and boq_item.required_certs_json else []
+            )
+
+            raw_certs = data["certificates_by_supplier"].get(supplier.id, [])
+            cert_dtos: list[SupplierCertificateDTO] = []
+            expiring_certs: list[str] = []
+            valid_cert_codes: set[str] = set()
+
+            for cert in raw_certs:
+                is_expiring = (
+                    validity_end_date is not None and cert.expires_at < validity_end_date
+                )
+                is_verified = cert.verification_status == "VERIFIED"
+                if is_expiring:
+                    expiring_certs.append(cert.cert_code)
+                if not is_expiring and is_verified:
+                    valid_cert_codes.add(cert.cert_code)
+
+                cert_dtos.append(
+                    SupplierCertificateDTO(
+                        id=cert.id,
+                        cert_code=cert.cert_code,
+                        cert_scope=cert.cert_scope,
+                        issued_at=cert.issued_at,
+                        expires_at=cert.expires_at,
+                        verification_status=cert.verification_status,
+                        is_expiring_before_validity_end=is_expiring,
+                        is_verified=is_verified,
+                    )
+                )
+
+            present_cert_codes = {cert.cert_code for cert in raw_certs}
+            missing_certs = [code for code in required_certs if code not in present_cert_codes]
+
+            raw_quotes = data["quotes_by_eval"].get(evaluation.id, [])
+            quote_dtos = [
+                LandedCostQuoteDTO(
+                    id=q.id,
+                    incoterm=q.incoterm,
+                    currency=q.currency,
+                    pricing_basis=q.pricing_basis,
+                    goods_value=_fmt_decimal(q.goods_value),
+                    freight_cost=_fmt_decimal(q.freight_cost),
+                    insurance_cost=_fmt_decimal(q.insurance_cost),
+                    customs_duty=_fmt_decimal(q.customs_duty),
+                    handling_inland_cost=_fmt_decimal(q.handling_inland_cost),
+                    bank_guarantee_fee=_fmt_decimal(q.bank_guarantee_fee),
+                    total_landed_cost=_fmt_decimal(q.total_landed_cost),
+                    transit_days=q.transit_days,
+                    duty_exempt=q.duty_exempt,
+                    version=q.version,
+                )
+                for q in raw_quotes
+            ]
+
+            items.append(
+                SupplierComparisonItem(
+                    evaluation_id=evaluation.id,
+                    supplier_id=supplier.id,
+                    boq_item_id=evaluation.boq_item_id,
+                    boq_item_code=boq_item.item_code if boq_item else None,
+                    legal_name=supplier.legal_name,
+                    supplier_role=supplier.supplier_role,
+                    is_direct_factory=supplier.supplier_role == "FACTORY",
+                    origin_country=supplier.origin_country,
+                    lei_or_reg_number=supplier.lei_or_reg_number,
+                    sanctions_screening_status=supplier.sanctions_screening_status,
+                    sanctions_checked_at=supplier.sanctions_checked_at,
+                    sanctions_source=supplier.sanctions_source,
+                    compliance_status=evaluation.compliance_status,
+                    gap_reasons=[str(r) for r in (evaluation.gap_reasons_json or [])],
+                    certificates=cert_dtos,
+                    missing_certs=missing_certs,
+                    expiring_certs=expiring_certs,
+                    landed_cost_quotes=quote_dtos,
+                )
+            )
+
+        items.sort(key=lambda item: (item.legal_name, str(item.supplier_id)))
+
+        return SupplierComparisonResponse(
+            tender_id=tender_id,
+            tender_version_id=active_version.id,
+            version_number=active_version.version_number,
+            closing_at_utc=active_version.closing_at_utc,
+            bid_validity_days=active_version.bid_validity_days,
+            validity_end_date=validity_end_date,
+            total_suppliers=len(items),
+            items=items,
+        )

@@ -1,0 +1,117 @@
+"""Strict Pydantic v2 schemas for the CYRKIL AI Worker."""
+
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, field_validator
+
+AI_DISCLOSURE_TEXT: Literal["AI SYSTEM — NOT A HUMAN"] = "AI SYSTEM — NOT A HUMAN"
+SupportedLang = Literal["EN", "FR", "AR"]
+
+
+def _require_non_blank(value: str) -> str:
+    if not value.strip():
+        raise ValueError("Value must not be blank")
+    return value
+
+
+class ExtractedClause(BaseModel):
+    """A single extracted tender clause with mandatory verbatim citation."""
+
+    document_version_id: UUID
+    page_number: int = Field(ge=1)
+    clause_ref: str = Field(min_length=1)
+    category: str = Field(min_length=1)
+    requirement_text: str = Field(min_length=1)
+    verbatim_quote: str = Field(min_length=1)
+    confidence: float = Field(ge=0.0, le=1.0)
+    verification_status: Literal["VERIFIED", "NEEDS_REVIEW"]
+    guardrail_reason: str | None = None
+    ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
+
+    @field_validator("clause_ref", "verbatim_quote")
+    @classmethod
+    def _validate_non_blank(cls, value: str) -> str:
+        return _require_non_blank(value)
+
+
+class ExtractClausesRequest(BaseModel):
+    """Request payload for clause extraction with source page grounding."""
+
+    document_version_id: UUID
+    source_pages: dict[int, str] = Field(min_length=1)
+
+    @field_validator("source_pages")
+    @classmethod
+    def _validate_source_pages(cls, value: dict[int, str]) -> dict[int, str]:
+        for page_num, text in value.items():
+            if page_num < 1:
+                raise ValueError(f"page_number must be >= 1, got {page_num}")
+            if not text.strip():
+                raise ValueError(f"source_pages[{page_num}] must not be blank")
+        return value
+
+
+class ExtractClausesResponse(BaseModel):
+    """Response payload containing extracted and guardrail-verified clauses."""
+
+    document_version_id: UUID
+    clauses: list[ExtractedClause]
+    provider: str
+    ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
+
+
+class HsMatchRequest(BaseModel):
+    """Request payload for HS/CPV code matching grounded in a cited clause."""
+
+    document_version_id: UUID
+    page_number: int = Field(ge=1)
+    clause_ref: str = Field(min_length=1)
+    verbatim_quote: str = Field(min_length=1)
+    source_text: str | None = None
+
+    @field_validator("clause_ref", "verbatim_quote")
+    @classmethod
+    def _validate_non_blank(cls, value: str) -> str:
+        return _require_non_blank(value)
+
+
+class HsMatchResponse(BaseModel):
+    """Response payload for HS/CPV classification with guardrail status."""
+
+    document_version_id: UUID
+    page_number: int = Field(ge=1)
+    clause_ref: str = Field(min_length=1)
+    verbatim_quote: str = Field(min_length=1)
+    proposed_hs_code: str = Field(min_length=1)
+    proposed_cpv_code: str = Field(min_length=1)
+    rationale: str = Field(min_length=1)
+    confidence: float = Field(ge=0.0, le=1.0)
+    verification_status: Literal["VERIFIED", "NEEDS_REVIEW"]
+    guardrail_reason: str | None = None
+    ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
+
+
+class TranslateRequest(BaseModel):
+    """Request payload for EN/FR/AR tender text translation."""
+
+    text: str = Field(min_length=1)
+    source_lang: SupportedLang
+    target_lang: SupportedLang
+    clause_refs: list[str] = Field(default_factory=list)
+    document_version_id: UUID | None = None
+
+    @field_validator("text")
+    @classmethod
+    def _validate_text(cls, value: str) -> str:
+        return _require_non_blank(value)
+
+
+class TranslateResponse(BaseModel):
+    """Response payload for tender translation preserving clause references."""
+
+    source_lang: SupportedLang
+    target_lang: SupportedLang
+    translated_text: str = Field(min_length=1)
+    preserved_clause_refs: list[str]
+    ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT

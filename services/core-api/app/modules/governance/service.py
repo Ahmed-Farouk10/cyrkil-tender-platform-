@@ -1,0 +1,448 @@
+"""Business logic for bid section state machine, optimistic locking, and export gate."""
+
+import hashlib
+import json
+from typing import Any
+from uuid import UUID, uuid4
+
+from fastapi import HTTPException
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.idempotency import IdempotencyService
+from app.db.models import ApprovalRecord, OutboxEvent
+from app.db.rls import set_tenant_context
+from app.modules.audit.service import AuditService
+from app.modules.governance.repository import GovernanceRepository
+
+ALLOWED_TRANSITIONS: dict[str, set[str]] = {
+    "DRAFT": {"IN_REVIEW", "BLOCKED"},
+    "IN_REVIEW": {"APPROVED", "BLOCKED", "DRAFT"},
+    "APPROVED": {"NEEDS_REAPPROVAL", "BLOCKED"},
+    "NEEDS_REAPPROVAL": {"IN_REVIEW", "APPROVED", "BLOCKED"},
+    "BLOCKED": {"DRAFT", "IN_REVIEW"},
+}
+
+
+class BidSectionItem(BaseModel):
+    """Serialized bid section with reviewer metadata."""
+
+    id: UUID
+    tender_id: UUID
+    section_key: str
+    status: str
+    approved_tender_version_id: UUID | None = None
+    assigned_reviewer_id: UUID | None = None
+    assigned_reviewer_name: str | None = None
+    missing_items_json: list[Any]
+    version: int
+
+
+class BidSectionListResponse(BaseModel):
+    """Response envelope for listing tender bid sections."""
+
+    tender_id: UUID
+    total: int
+    sections: list[BidSectionItem]
+
+
+class TransitionSectionRequest(BaseModel):
+    """Request payload for optimistic-locked bid section status transition."""
+
+    target_status: str
+    expected_version: int
+    rationale: str
+    clear_missing_items: bool = False
+
+
+class TransitionSectionResponse(BaseModel):
+    """Response returned after a bid section state transition."""
+
+    id: UUID
+    tender_id: UUID
+    section_key: str
+    previous_status: str
+    status: str
+    version: int
+    approved_tender_version_id: UUID | None = None
+    tender_status: str
+
+
+class BidExportRequest(BaseModel):
+    """Request payload for bid package export or draft preview."""
+
+    draft_preview: bool = False
+
+
+class GovernanceService:
+    """Service layer enforcing bid governance state machine and export gate."""
+
+    def __init__(
+        self,
+        repository: GovernanceRepository | None = None,
+        audit_service: AuditService | None = None,
+        idempotency_service: IdempotencyService | None = None,
+    ) -> None:
+        self._repository = repository or GovernanceRepository()
+        self._audit = audit_service or AuditService()
+        self._idempotency = idempotency_service or IdempotencyService()
+
+    async def list_bid_sections(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+    ) -> BidSectionListResponse:
+        """Return all bid sections for a tender with assigned reviewer names."""
+        rows = await self._repository.list_bid_sections_with_reviewers(
+            session, tenant_id, tender_id
+        )
+        sections = [
+            BidSectionItem(
+                id=sec.id,
+                tender_id=sec.tender_id,
+                section_key=sec.section_key,
+                status=sec.status,
+                approved_tender_version_id=sec.approved_tender_version_id,
+                assigned_reviewer_id=sec.assigned_reviewer_id,
+                assigned_reviewer_name=reviewer_name,
+                missing_items_json=list(sec.missing_items_json),
+                version=sec.version,
+            )
+            for sec, reviewer_name in rows
+        ]
+        return BidSectionListResponse(
+            tender_id=tender_id,
+            total=len(sections),
+            sections=sections,
+        )
+
+    async def transition_section(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        section_id: UUID,
+        idempotency_key: str,
+        payload: TransitionSectionRequest,
+    ) -> tuple[int, dict[str, Any]]:
+        """Validate transition, enforce optimistic lock, and persist approval/audit/outbox."""
+        await set_tenant_context(session, tenant_id)
+        endpoint = f"POST:/api/v1/tenders/{tender_id}/bid-sections/{section_id}/transition"
+        request_hash = self._idempotency.compute_request_hash(payload.model_dump(mode="json"))
+
+        cached = await self._idempotency.get_cached_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+        )
+        if cached is not None:
+            return cached["status_code"], cached["body"]
+
+        tender = await self._repository.get_tender(session, tenant_id, tender_id)
+        if tender is None:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+
+        section = await self._repository.get_bid_section(session, tenant_id, tender_id, section_id)
+        if section is None:
+            raise HTTPException(status_code=404, detail="Bid section not found.")
+
+        previous_status = section.status
+        allowed = ALLOWED_TRANSITIONS.get(previous_status, set())
+        if payload.target_status not in allowed:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "INVALID_STATE_TRANSITION",
+                    "from_status": previous_status,
+                    "target_status": payload.target_status,
+                    "allowed_targets": sorted(allowed),
+                },
+            )
+
+        approved_ver_id = (
+            tender.current_version_id if payload.target_status == "APPROVED" else None
+        )
+        rowcount = await self._repository.atomic_transition_section(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            section_id=section_id,
+            expected_version=payload.expected_version,
+            target_status=payload.target_status,
+            approved_tender_version_id=approved_ver_id,
+            clear_missing_items=payload.clear_missing_items,
+        )
+        if rowcount == 0:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "OPTIMISTIC_LOCK_CONFLICT",
+                    "section_id": str(section_id),
+                    "expected_version": payload.expected_version,
+                    "actual_version": section.version,
+                },
+            )
+
+        # Expire in-memory section so we read the updated state cleanly
+        session.expire(section)
+        updated_section = await self._repository.get_bid_section(
+            session, tenant_id, tender_id, section_id
+        )
+        if updated_section is None:
+            raise HTTPException(status_code=404, detail="Bid section not found after update.")
+
+        if payload.target_status == "APPROVED" and tender.current_version_id is not None:
+            await self._repository.create_approval_record(
+                session,
+                ApprovalRecord(
+                    id=uuid4(),
+                    tenant_id=tenant_id,
+                    bid_section_id=section_id,
+                    tender_version_id=tender.current_version_id,
+                    reviewer_id=actor_id,
+                    decision="APPROVED",
+                    rationale=payload.rationale,
+                ),
+            )
+            all_sections = await self._repository.list_bid_sections_with_reviewers(
+                session, tenant_id, tender_id
+            )
+            if all_sections and all(
+                s.status == "APPROVED"
+                and s.approved_tender_version_id == tender.current_version_id
+                for s, _ in all_sections
+            ):
+                tender.status = "APPROVED"
+
+        await self._repository.create_outbox_event(
+            session,
+            OutboxEvent(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                tender_id=tender_id,
+                event_type="BID_SECTION_TRANSITIONED",
+                payload_json={
+                    "section_id": str(section_id),
+                    "section_key": updated_section.section_key,
+                    "from_status": previous_status,
+                    "to_status": payload.target_status,
+                    "version": updated_section.version,
+                },
+                status="PENDING",
+            ),
+        )
+
+        await self._audit.append_audit_event(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            actor_id=actor_id,
+            action="BID_SECTION_APPROVED" if payload.target_status == "APPROVED" else "BID_SECTION_TRANSITIONED",
+            entity_type="BID_SECTION",
+            entity_id=section_id,
+            payload={
+                "section_key": updated_section.section_key,
+                "from_status": previous_status,
+                "to_status": payload.target_status,
+                "rationale": payload.rationale,
+                "version": updated_section.version,
+                "approved_tender_version_id": (
+                    str(updated_section.approved_tender_version_id)
+                    if updated_section.approved_tender_version_id
+                    else None
+                ),
+            },
+        )
+
+        response_model = TransitionSectionResponse(
+            id=updated_section.id,
+            tender_id=updated_section.tender_id,
+            section_key=updated_section.section_key,
+            previous_status=previous_status,
+            status=updated_section.status,
+            version=updated_section.version,
+            approved_tender_version_id=updated_section.approved_tender_version_id,
+            tender_status=tender.status,
+        )
+        body = response_model.model_dump(mode="json")
+
+        saved = await self._idempotency.save_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+            response_status=200,
+            response_body_json=body,
+        )
+        await session.commit()
+        return saved["status_code"], saved["body"]
+
+    async def export_bid(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        idempotency_key: str,
+        payload: BidExportRequest,
+    ) -> tuple[int, dict[str, Any]]:
+        """Enforce stale-version and supplier compliance gate on final bid export."""
+        await set_tenant_context(session, tenant_id)
+        endpoint = f"POST:/api/v1/tenders/{tender_id}/bids/export"
+        request_hash = self._idempotency.compute_request_hash(payload.model_dump(mode="json"))
+
+        cached = await self._idempotency.get_cached_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+        )
+        if cached is not None:
+            return cached["status_code"], cached["body"]
+
+        tender = await self._repository.get_tender(session, tenant_id, tender_id)
+        if tender is None or tender.current_version_id is None:
+            raise HTTPException(status_code=404, detail="Tender or active version not found.")
+
+        current_ver = await self._repository.get_tender_version(
+            session, tenant_id, tender.current_version_id
+        )
+        if current_ver is None:
+            raise HTTPException(status_code=404, detail="Current tender version not found.")
+
+        sections = await self._repository.list_bid_sections_with_reviewers(
+            session, tenant_id, tender_id
+        )
+        evals = await self._repository.list_supplier_evaluations_with_names(
+            session, tenant_id, current_ver.id
+        )
+
+        blocking_sections: list[dict[str, Any]] = []
+        missing_documents: list[str] = []
+        for sec, reviewer_name in sections:
+            missing_list = list(sec.missing_items_json or [])
+            missing_documents.extend(str(m) for m in missing_list)
+            is_approved_for_current = (
+                sec.status == "APPROVED"
+                and sec.approved_tender_version_id == current_ver.id
+                and len(missing_list) == 0
+            )
+            if not is_approved_for_current:
+                blocking_sections.append(
+                    {
+                        "section_id": str(sec.id),
+                        "section_key": sec.section_key,
+                        "status": sec.status,
+                        "approved_tender_version_id": (
+                            str(sec.approved_tender_version_id)
+                            if sec.approved_tender_version_id
+                            else None
+                        ),
+                        "assigned_reviewer_name": reviewer_name,
+                        "missing_items": missing_list,
+                    }
+                )
+
+        non_compliant_suppliers = [
+            {
+                "supplier_id": str(ev.supplier_id),
+                "legal_name": legal_name,
+                "compliance_status": ev.compliance_status,
+                "gap_reasons": list(ev.gap_reasons_json),
+            }
+            for ev, legal_name in evals
+            if ev.compliance_status != "COMPLIANT"
+        ]
+        compliant_count = sum(1 for ev, _ in evals if ev.compliance_status == "COMPLIANT")
+
+        if payload.draft_preview:
+            body: dict[str, Any] = {
+                "tender_id": str(tender.id),
+                "tender_version_number": current_ver.version_number,
+                "submittable": False,
+                "watermark": "NON-SUBMITTABLE DRAFT PREVIEW",
+                "blocking_sections": blocking_sections,
+                "missing_documents": missing_documents,
+            }
+            saved = await self._idempotency.save_response(
+                session=session,
+                tenant_id=tenant_id,
+                idempotency_key=idempotency_key,
+                endpoint=endpoint,
+                request_hash=request_hash,
+                response_status=200,
+                response_body_json=body,
+            )
+            await session.commit()
+            return saved["status_code"], saved["body"]
+
+        if blocking_sections or missing_documents or compliant_count < 1:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "STALE_VERSION_APPROVAL_BLOCKED",
+                    "current_tender_version": current_ver.version_number,
+                    "blocking_sections": blocking_sections,
+                    "missing_documents": missing_documents,
+                    "non_compliant_suppliers": non_compliant_suppliers,
+                },
+            )
+
+        canonical_pkg = json.dumps(
+            {
+                "tender_id": str(tender.id),
+                "tender_version_id": str(current_ver.id),
+                "tender_version_number": current_ver.version_number,
+                "sections": [
+                    {"id": str(sec.id), "key": sec.section_key, "version": sec.version}
+                    for sec, _ in sections
+                ],
+                "compliant_suppliers": [
+                    str(ev.supplier_id)
+                    for ev, _ in evals
+                    if ev.compliance_status == "COMPLIANT"
+                ],
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        package_sha256 = hashlib.sha256(canonical_pkg.encode("utf-8")).hexdigest()
+
+        await self._audit.append_audit_event(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender.id,
+            actor_id=actor_id,
+            action="BID_EXPORTED",
+            entity_type="TENDER_VERSION",
+            entity_id=current_ver.id,
+            payload={
+                "tender_version_number": current_ver.version_number,
+                "package_sha256": package_sha256,
+                "submittable": True,
+            },
+        )
+
+        export_body: dict[str, Any] = {
+            "tender_id": str(tender.id),
+            "tender_version_number": current_ver.version_number,
+            "submittable": True,
+            "package_sha256": package_sha256,
+        }
+        saved = await self._idempotency.save_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+            response_status=200,
+            response_body_json=export_body,
+        )
+        await session.commit()
+        return saved["status_code"], saved["body"]

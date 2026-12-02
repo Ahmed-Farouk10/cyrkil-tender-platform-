@@ -1,0 +1,77 @@
+"""FastAPI entrypoint for the CYRKIL Isolated AI Sidecar Worker."""
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
+
+from app.config import settings
+from app.guardrails import verify_clause_citation, verify_hs_match_citation
+from app.providers import LLMProvider, get_provider
+from app.schemas import (
+    AI_DISCLOSURE_TEXT,
+    ExtractClausesRequest,
+    ExtractClausesResponse,
+    HsMatchRequest,
+    HsMatchResponse,
+    TranslateRequest,
+    TranslateResponse,
+)
+
+app = FastAPI(title="CYRKIL AI Worker", version="0.1.0")
+
+
+@app.exception_handler(ValidationError)
+async def pydantic_validation_exception_handler(
+    _request: Request,
+    exc: ValidationError,
+) -> JSONResponse:
+    """Return 422 Unprocessable Entity when provider outputs fail strict schema validation."""
+    return JSONResponse(status_code=422, content={"detail": exc.errors()})
+
+
+def get_llm_provider() -> LLMProvider:
+    """Dependency providing the active LLMProvider."""
+    return get_provider(settings)
+
+
+@app.get("/healthz")
+async def healthz() -> dict[str, str]:
+    """Liveness check returning active provider name."""
+    return {"status": "ok", "provider": settings.ai_provider}
+
+
+@app.post("/extract/clauses", response_model=ExtractClausesResponse)
+async def extract_clauses(
+    payload: ExtractClausesRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> ExtractClausesResponse:
+    """Extract tender clauses and enforce deterministic citation & confidence guardrails."""
+    raw_clauses = await provider.extract_clauses(payload)
+    verified = [
+        verify_clause_citation(clause, payload.source_pages) for clause in raw_clauses
+    ]
+    return ExtractClausesResponse(
+        document_version_id=payload.document_version_id,
+        clauses=verified,
+        provider=provider.name,
+        ai_disclosure=AI_DISCLOSURE_TEXT,
+    )
+
+
+@app.post("/extract/hs-match", response_model=HsMatchResponse)
+async def extract_hs_match(
+    payload: HsMatchRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> HsMatchResponse:
+    """Match HS and CPV codes for a cited clause and enforce citation guardrails."""
+    raw_match = await provider.match_hs_code(payload)
+    return verify_hs_match_citation(raw_match, source_text=payload.source_text)
+
+
+@app.post("/translate", response_model=TranslateResponse)
+async def translate_text(
+    payload: TranslateRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> TranslateResponse:
+    """Translate tender text across EN/FR/AR while preserving clause references."""
+    return await provider.translate(payload)

@@ -1,15 +1,19 @@
 """Session 2 verification script: tests RLS isolation, audit_log immutability, SHA-256 chain, and sanctions default."""
 
+import asyncio
 from datetime import date
 from uuid import UUID, uuid4
 
+from fastapi import HTTPException
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.idempotency import IdempotencyService
 from app.db.models import AuditLog, LocalPartner, Supplier, Tender
-from app.db.rls import set_tenant_context_sync
+from app.db.rls import set_tenant_context, set_tenant_context_sync
 from app.seed.trial_seed import (
     TENANT_CYRKIL_ID,
     TENANT_RIVAL_ID,
@@ -80,6 +84,7 @@ def verify_all() -> None:
             for op_sql in [
                 "UPDATE audit_log SET action = 'TAMPERED'",
                 "DELETE FROM audit_log",
+                "TRUNCATE audit_log",
             ]:
                 failed = False
                 try:
@@ -89,7 +94,7 @@ def verify_all() -> None:
                     s.rollback()
                     failed = True
                 assert failed, f"Expected {op_sql} to fail under {label}"
-    print("[PASS] Evidence Vault: UPDATE and DELETE on audit_log blocked by privilege + trigger")
+    print("[PASS] Evidence Vault: UPDATE, DELETE, and TRUNCATE on audit_log blocked by privilege + trigger")
 
     # 5. Verify sanctions_screening_status defaults to NEEDS_REVIEW when omitted
     with Session(app_engine) as s:
@@ -151,6 +156,56 @@ def verify_all() -> None:
         rz = client.get("/readyz")
         assert rz.status_code == 200 and rz.json()["status"] == "ready"
     print("[PASS] Probes: /healthz and /readyz return 200 with X-Request-ID")
+
+    # 9. Verify async pool reuse RLS isolation & IdempotencyService live
+    asyncio.run(verify_async_stage0())
+
+
+async def verify_async_stage0() -> None:
+    async_engine = create_async_engine(settings.database_app_url, pool_size=1, max_overflow=0)
+    async_session = async_sessionmaker(async_engine, expire_on_commit=False)
+    try:
+        # 9a. Single-connection pool reuse must not leak tenant context
+        async with async_session() as s1:
+            await set_tenant_context(s1, TENANT_CYRKIL_ID)
+            t1_rows = (await s1.execute(select(Tender))).scalars().all()
+            assert len(t1_rows) == 1, f"Expected 1 tender for Tenant 1 in async pool, got {len(t1_rows)}"
+            await s1.commit()
+
+        async with async_session() as s2:
+            leaked_rows = (await s2.execute(select(Tender))).scalars().all()
+            assert len(leaked_rows) == 0, f"Tenant context leaked across pool checkout! Got {len(leaked_rows)} rows"
+        print("[PASS] Async Pool RLS: Single-connection pool reuse returns 0 rows without tenant context")
+
+        # 9b. IdempotencyService save + replay + hash-mismatch 409 + race replay
+        idem = IdempotencyService()
+        test_key = f"stage0-verify-{uuid4()}"
+        endpoint = "POST /v1/test/idempotency"
+        hash_a = idem.compute_request_hash({"amount": 100, "currency": "EUR"})
+        hash_b = idem.compute_request_hash({"amount": 200, "currency": "EUR"})
+
+        async with async_session() as s:
+            await set_tenant_context(s, TENANT_CYRKIL_ID)
+            saved = await idem.save_response(s, TENANT_CYRKIL_ID, test_key, endpoint, hash_a, 201, {"id": "ok"})
+            assert saved == {"status_code": 201, "body": {"id": "ok"}}
+
+            replayed = await idem.get_cached_response(s, TENANT_CYRKIL_ID, test_key, endpoint, hash_a)
+            assert replayed == {"status_code": 201, "body": {"id": "ok"}}
+
+            got_409 = False
+            try:
+                await idem.get_cached_response(s, TENANT_CYRKIL_ID, test_key, endpoint, hash_b)
+            except HTTPException as exc:
+                assert exc.status_code == 409
+                got_409 = True
+            assert got_409, "Expected HTTPException(409) on idempotency hash mismatch"
+
+            race_replay = await idem.save_response(s, TENANT_CYRKIL_ID, test_key, endpoint, hash_a, 201, {"id": "new"})
+            assert race_replay == {"status_code": 201, "body": {"id": "ok"}}
+            await s.rollback()
+        print("[PASS] IdempotencyService: save + replay + hash-mismatch 409 + race replay verified live")
+    finally:
+        await async_engine.dispose()
 
 
 if __name__ == "__main__":

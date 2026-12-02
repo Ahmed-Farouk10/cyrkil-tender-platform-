@@ -4,10 +4,11 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import models as db_models
@@ -62,17 +63,48 @@ class IdempotencyService:
         response_status: int,
         response_body_json: dict[str, Any] | list[Any],
         ttl_seconds: int = 86400,
-    ) -> None:
-        """Store an idempotency record for subsequent replay."""
+    ) -> dict[str, Any]:
+        """Store an idempotency record, replacing expired keys and handling races."""
         idempotency_model = db_models.IdempotencyKey
+        now = datetime.now(timezone.utc)
+
+        # Clean up any expired matching key before inserting the new record
+        await session.execute(
+            delete(idempotency_model).where(
+                idempotency_model.tenant_id == tenant_id,
+                idempotency_model.idempotency_key == idempotency_key,
+                idempotency_model.endpoint == endpoint,
+                idempotency_model.expires_at <= now,
+            )
+        )
+
         record = idempotency_model(
+            id=uuid4(),
             tenant_id=tenant_id,
             idempotency_key=idempotency_key,
             endpoint=endpoint,
             request_hash=request_hash,
             response_status=response_status,
             response_body_json=response_body_json,
-            expires_at=datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds),
+            expires_at=now + timedelta(seconds=ttl_seconds),
         )
-        session.add(record)
-        await session.flush()
+        try:
+            async with session.begin_nested():
+                session.add(record)
+                await session.flush()
+        except IntegrityError:
+            cached = await self.get_cached_response(
+                session=session,
+                tenant_id=tenant_id,
+                idempotency_key=idempotency_key,
+                endpoint=endpoint,
+                request_hash=request_hash,
+            )
+            if cached is not None:
+                return cached
+            raise
+
+        return {
+            "status_code": response_status,
+            "body": response_body_json,
+        }

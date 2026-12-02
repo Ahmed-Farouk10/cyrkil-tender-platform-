@@ -73,3 +73,25 @@ def test_rate_limit_middleware_returns_429_when_exceeded() -> None:
         assert blocked.status_code == 429
         assert blocked.json() == {"detail": "Too Many Requests"}
         assert "X-Request-ID" in blocked.headers
+
+
+def test_rate_limit_middleware_isolates_tenants_and_bounds_keys() -> None:
+    limited_app = FastAPI()
+    middleware = RateLimitMiddleware(limited_app, rpm=1, max_keys=2)
+    assert middleware.max_keys == 2
+
+    bounded_app = FastAPI()
+    bounded_app.add_middleware(RateLimitMiddleware, rpm=1, max_keys=2)
+
+    @bounded_app.get("/ping")
+    async def ping() -> dict[str, str]:
+        return {"pong": "ok"}
+
+    with TestClient(bounded_app) as client:
+        assert client.get("/ping", headers={"X-Tenant-ID": "t1"}).status_code == 200
+        assert client.get("/ping", headers={"X-Tenant-ID": "t1"}).status_code == 429
+        # Different tenant on same IP is not starved
+        assert client.get("/ping", headers={"X-Tenant-ID": "t2"}).status_code == 200
+        # Third tenant evicts LRU ("t1") so max_keys=2 is respected and t1 is fresh again
+        assert client.get("/ping", headers={"X-Tenant-ID": "t3"}).status_code == 200
+        assert client.get("/ping", headers={"X-Tenant-ID": "t1"}).status_code == 200
