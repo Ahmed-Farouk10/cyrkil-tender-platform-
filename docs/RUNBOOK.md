@@ -84,14 +84,14 @@ Run these checks after migrations and seeding:
 
 ---
 
-## 5. Dual-Agent Handover Notes (Antigravity + Claude Code)
+## 5. Engineering Guardrails & Pre-PR Verification
 
-- **Single Source of Truth:** All shared rules live in [`AGENTS.md`](../AGENTS.md) (<150 lines). `CLAUDE.md` imports `@AGENTS.md` on line 1.
-- **MCP Config Parity:** Keep `../.agents/mcp_config.json`, `../.mcp.json`, and `.mcp.json` byte-for-byte identical whenever updating `mcp-tender-server`.
-- **Kit Verification:** Before any handover or PR, run from `D:\Work\Cyrkil`:
-  ```powershell
-  python .agents/scripts/validate_kit.py
-  python .agents/scripts/checklist.py .
+- **Architecture Spec:** All non-negotiable engineering boundaries live in [`AGENTS.md`](../AGENTS.md) (<150 lines).
+- **Pre-PR Verification:** Before opening a pull request, run the lint, service unit tests, and web build from the repository root:
+  ```bash
+  uvx ruff check --isolated --select E9,F63,F7,F82 services tests
+  (cd services/core-api && uv run --extra dev python -m pytest -q)
+  (cd apps/web && npx tsc --noEmit && npm run build)
   ```
 
 ---

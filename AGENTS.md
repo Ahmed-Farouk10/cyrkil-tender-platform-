@@ -1,6 +1,6 @@
-# AGENTS.md — Shared Project & Dual-Agent Rules
+# AGENTS.md — Engineering & Architecture Guardrails
 
-Single source of truth for **Google Antigravity** and **Claude Code** inside `cyrkil-tender-platform-`. Keep this file strictly **under 150 lines**.
+Single source of truth for contributors and coding agents working inside `cyrkil-tender-platform-`. Keep this file strictly **under 150 lines**.
 
 ## Project & Reference Docs
 
@@ -35,16 +35,12 @@ Single source of truth for **Google Antigravity** and **Claude Code** inside `cy
 11. **Append-Only Evidence Vault & Outbox:** State changes, addenda, and approvals write to append-only SHA-256 hash-chained `audit_log` and `outbox_events` in the same DB transaction.
 12. **Resilience & Idempotency:** Enforce `Idempotency-Key` on mutating ingest/transition/export endpoints, `X-Request-ID` structured JSON logs, strict HTTP timeouts, backoff+jitter, and circuit breakers.
 
-## Dual-Agent Governance (Antigravity + Claude Code)
-
-- **Shared Rules:** Keep all shared rules in `AGENTS.md` (<150 lines). `CLAUDE.md` imports `@AGENTS.md` on line 1; never duplicate rules in `CLAUDE.md` or edit `ag-kit` files in `../.agents/rules/`.
-- **Skills & MCP Sync:** Mirror only custom project skills into `.claude/skills/`. Keep `../.agents/mcp_config.json`, `../.mcp.json`, and `.mcp.json` identical; never commit real secrets.
-
 ## Verification
 
-Run from `D:\Work\Cyrkil`:
+Run from the repository root (see [`docs/RUNBOOK.md`](docs/RUNBOOK.md) for full instructions):
 
-```powershell
-python .agents/scripts/validate_kit.py
-python .agents/scripts/checklist.py .
+```bash
+uvx ruff check --isolated --select E9,F63,F7,F82 services tests
+(cd services/core-api && uv run --extra dev python -m pytest -q)
+(cd apps/web && npx tsc --noEmit && npm run build)
 ```
