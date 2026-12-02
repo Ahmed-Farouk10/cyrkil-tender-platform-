@@ -50,8 +50,18 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             request_id_ctx.reset(token)
 
 
+def _rate_limit_key(request: Request) -> str:
+    # Every request arrives from the BFF, so its IP cannot tell users apart.
+    try:
+        tenant_id = uuid.UUID(request.headers.get("X-Tenant-ID", ""))
+        actor_id = uuid.UUID(request.headers.get("X-Actor-ID", ""))
+    except ValueError:
+        return f"ip:{request.client.host if request.client else 'unknown'}"
+    return f"actor:{tenant_id}:{actor_id}"
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Bounded in-memory sliding-window rate limiter keyed by client IP and tenant."""
+    """Bounded in-memory sliding-window rate limiter keyed by tenant and actor, else client IP."""
 
     def __init__(self, app: ASGIApp, rpm: int | None = None, max_keys: int = 10_000) -> None:
         super().__init__(app)
@@ -60,9 +70,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._windows: OrderedDict[str, deque[float]] = OrderedDict()
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        client_ip = request.client.host if request.client else "unknown"
-        tenant_id = request.headers.get("X-Tenant-ID", "anon")
-        key = f"{client_ip}:{tenant_id}"
+        key = _rate_limit_key(request)
         now = time.monotonic()
         cutoff = now - 60.0
 
