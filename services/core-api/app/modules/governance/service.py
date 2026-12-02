@@ -171,13 +171,6 @@ class GovernanceService:
         if section is None:
             raise HTTPException(status_code=404, detail="Bid section not found.")
 
-        # Authorize before the idempotency replay: cached responses are not keyed by actor.
-        if payload.target_status == "APPROVED":
-            approver = SECTION_APPROVER_ROLES.get(section.section_key, SIGNATORY_ROLE)
-            await self._require_role(
-                session, tenant_id, actor_id, list(dict.fromkeys([approver, SIGNATORY_ROLE]))
-            )
-
         cached = await self._idempotency.get_cached_response(
             session=session,
             tenant_id=tenant_id,
@@ -185,6 +178,14 @@ class GovernanceService:
             endpoint=endpoint,
             request_hash=request_hash,
         )
+        # Authorize before returning a replay: cached responses are not keyed by actor.
+        # A replay is judged on the status it originally left, not on where the section is now.
+        from_status = cached["body"]["previous_status"] if cached else section.status
+        if payload.target_status == "APPROVED" or from_status in ("APPROVED", "BLOCKED"):
+            approver = SECTION_APPROVER_ROLES.get(section.section_key, SIGNATORY_ROLE)
+            await self._require_role(
+                session, tenant_id, actor_id, list(dict.fromkeys([approver, SIGNATORY_ROLE]))
+            )
         if cached is not None:
             return cached["status_code"], cached["body"]
 
