@@ -115,3 +115,40 @@ class TranslateResponse(BaseModel):
     translated_text: str = Field(min_length=1)
     preserved_clause_refs: list[str]
     ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
+
+
+class GroundedNoticeInput(BaseModel):
+    """Live official tender notice passed into grounded Q&A synthesis."""
+
+    external_ref: str = Field(min_length=1)
+    portal: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    buyer_name: str = Field(min_length=1)
+    country: str = Field(min_length=1)
+    published_on: str | None = None
+    deadline: str | None = None
+    official_url: str = Field(min_length=1)
+
+
+class GroundedAskRequest(BaseModel):
+    """Request payload for zero-hallucination procurement Q&A."""
+
+    question: str = Field(..., min_length=2)
+    notices: list[GroundedNoticeInput] = Field(default_factory=list)
+    response_lang: SupportedLang = "EN"
+
+
+class GroundedAskResponse(BaseModel):
+    """Response payload guaranteed to cite only supplied live notices."""
+
+    question: str
+    answer: str
+    grounding_status: Literal[
+        "VERIFIED_ZERO_HALLUCINATION",
+        "DETERMINISTIC_FALLBACK",
+        "NO_MATCHING_NOTICES",
+    ]
+    cited_refs: list[str]
+    rejected_ungrounded_refs: list[str] = Field(default_factory=list)
+    provider: str
+    ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT

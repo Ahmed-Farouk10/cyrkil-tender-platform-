@@ -35,6 +35,7 @@ export function TenderWorkspaceView({
 }: TenderWorkspaceViewProps) {
   const { locale, t } = useI18n();
   const [readiness, setReadiness] = useState<BidReadinessResponse | null>(null);
+  const [selectedCountry, setSelectedCountry] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -242,6 +243,7 @@ export function TenderWorkspaceView({
       {/* Unified Opportunity & Clause Research Hub */}
       <ClauseSearchPanel
         refreshKey={refreshKey}
+        externalCountry={selectedCountry}
         onOpenMarket={onNavigateTab ? () => onNavigateTab("market") : undefined}
         onTenderImported={onTenderImported}
       />
@@ -276,7 +278,14 @@ export function TenderWorkspaceView({
       )}
 
       {/* Procurement Portal Connector Registry */}
-      <ConnectorRegistryPanel />
+      <ConnectorRegistryPanel
+        onSelectCountry={(code) => {
+          setSelectedCountry(code);
+          document
+            .getElementById("unified-research-hub")
+            ?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
     </div>
   );
 }

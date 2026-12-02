@@ -14,6 +14,7 @@ from app.schemas import (
     AI_DISCLOSURE_TEXT,
     ExtractClausesRequest,
     ExtractedClause,
+    GroundedAskRequest,
     HsMatchRequest,
     HsMatchResponse,
     TranslateRequest,
@@ -74,6 +75,10 @@ class LLMProvider(ABC):
     @abstractmethod
     async def translate(self, request: TranslateRequest) -> TranslateResponse:
         """Translate tender text between EN, FR, and AR while preserving clause refs."""
+
+    @abstractmethod
+    async def answer_grounded(self, request: GroundedAskRequest) -> str:
+        """Synthesize an answer strictly from supplied notices, citing [external_ref]."""
 
 
 class OfflineFixtureProvider(LLMProvider):
@@ -137,6 +142,12 @@ class OfflineFixtureProvider(LLMProvider):
             preserved_clause_refs=preserved,
             ai_disclosure=AI_DISCLOSURE_TEXT,
         )
+
+    async def answer_grounded(self, request: GroundedAskRequest) -> str:
+        lines = [f"Found {len(request.notices)} live official tenders:"]
+        for n in request.notices[:6]:
+            lines.append(f"- [{n.external_ref}] ({n.portal} · {n.country}): {n.title} — Buyer: {n.buyer_name}")
+        return "\n".join(lines)
 
 
 class OllamaProvider(LLMProvider):
@@ -215,6 +226,18 @@ class OllamaProvider(LLMProvider):
             preserved_clause_refs=raw.get("preserved_clause_refs", request.clause_refs),
             ai_disclosure=AI_DISCLOSURE_TEXT,
         )
+
+    async def answer_grounded(self, request: GroundedAskRequest) -> str:
+        notices_text = "\n".join(
+            f"[{n.external_ref}] ({n.portal}, {n.country}) Title: {n.title} | Buyer: {n.buyer_name} | Deadline: {n.deadline or 'See notice'}"
+            for n in request.notices[:8]
+        )
+        prompt = (
+            f"Answer ONLY using these live notices in {request.response_lang}. Cite exact [external_ref] brackets. "
+            f'Return JSON {{"answer": str}}. Question: {request.question}\nNotices:\n{notices_text}'
+        )
+        raw = await self._generate_json(prompt)
+        return str(raw.get("answer") or "")
 
 
 class GeminiCloudProvider(LLMProvider):
@@ -324,6 +347,32 @@ class GeminiCloudProvider(LLMProvider):
             preserved_clause_refs=raw.get("preserved_clause_refs", request.clause_refs),
             ai_disclosure=AI_DISCLOSURE_TEXT,
         )
+
+    async def answer_grounded(self, request: GroundedAskRequest) -> str:
+        notices_text = "\n".join(
+            f"[{n.external_ref}] ({n.portal}, {n.country}) Title: {n.title} | Buyer: {n.buyer_name} | Deadline: {n.deadline or 'See notice'}"
+            for n in request.notices[:8]
+        )
+        prompt = (
+            f"Answer ONLY using these live notices in {request.response_lang}. Cite exact [external_ref] brackets. "
+            f'Return JSON {{"answer": str}}. Question: {request.question}\nNotices:\n{notices_text}'
+        )
+        raw = await self._call_gemini_json(
+            "answer_grounded", request.model_dump(mode="json"), prompt
+        )
+        return str(raw.get("answer") or "")
+
+    async def answer_grounded(self, request: GroundedAskRequest) -> str:
+        notices_text = "\n".join(
+            f"[{n.external_ref}] ({n.portal}, {n.country}) Title: {n.title} | Buyer: {n.buyer_name} | Deadline: {n.deadline or 'See notice'}"
+            for n in request.notices[:8]
+        )
+        prompt = (
+            f"Answer ONLY using these live notices in {request.response_lang}. Cite exact [external_ref] brackets. "
+            f'Return JSON {{"answer": str}}. Question: {request.question}\nNotices:\n{notices_text}'
+        )
+        raw = await self._generate_json(prompt)
+        return str(raw.get("answer") or "")
 
 
 class CloudflareWorkersAIProvider(LLMProvider):
@@ -478,6 +527,30 @@ class CloudflareWorkersAIProvider(LLMProvider):
             preserved_clause_refs=preserved,
             ai_disclosure=AI_DISCLOSURE_TEXT,
         )
+
+    async def answer_grounded(self, request: GroundedAskRequest) -> str:
+        notices_text = "\n".join(
+            f"[{n.external_ref}] ({n.portal}, {n.country}) Title: {n.title} | Buyer: {n.buyer_name} | Deadline: {n.deadline or 'See official notice'}"
+            for n in request.notices[:8]
+        )
+        system_prompt = (
+            "You are a zero-hallucination public procurement analyst. "
+            "Answer ONLY using the exact notices provided below. "
+            "Every tender you mention MUST be cited with its exact bracketed reference like [836134-2026]. "
+            "NEVER invent notice numbers, buyers, deadlines, or facts not in the list. "
+            'Output ONLY valid JSON: {"answer": str}.'
+        )
+        user_prompt = (
+            f"Language: {request.response_lang}\nQuestion: {request.question}\n\n"
+            f"Live Official Notices:\n{notices_text}"
+        )
+        raw = await self._call_cloudflare_json(
+            "answer_grounded",
+            request.model_dump(mode="json"),
+            system_prompt,
+            user_prompt,
+        )
+        return str(raw.get("answer") or "")
 
 
 def get_provider(worker_settings: AiWorkerSettings) -> LLMProvider:

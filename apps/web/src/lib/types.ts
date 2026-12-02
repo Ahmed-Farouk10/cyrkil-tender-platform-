@@ -587,7 +587,7 @@ export interface MarketAwardsResponse {
 
 export interface LivePortalNotice {
   id: string;
-  portal: "TED_EU" | "BOAMP_FR";
+  portal: "TED_EU" | "BOAMP_FR" | "WORLD_BANK" | "SAM_GOV";
   external_ref: string;
   title: string;
   description?: string;
@@ -604,11 +604,52 @@ export interface LivePortalSearchResponse {
   country: string;
   total_ted: number;
   total_boamp: number;
+  total_worldbank: number;
+  total_sam: number;
+  checked_at_utc: string;
   items: LivePortalNotice[];
   sources: {
-    ted: "ok" | "error";
+    ted: "ok" | "error" | "skipped";
     boamp: "ok" | "error" | "skipped";
+    worldbank: "ok" | "error" | "skipped";
+    sam: "ok" | "error" | "skipped";
   };
+}
+
+export interface AskGroundedResponse {
+  question: string;
+  extracted_query: string;
+  extracted_country: string;
+  answer: string;
+  grounding_status:
+    | "VERIFIED_ZERO_HALLUCINATION"
+    | "DETERMINISTIC_FALLBACK"
+    | "NO_MATCHING_NOTICES";
+  cited_refs: string[];
+  rejected_ungrounded_refs: string[];
+  provider: string;
+  ai_disclosure: string;
+  notices: LivePortalNotice[];
+}
+
+export interface LiveMarketAwardItem {
+  id: string;
+  portal: "TED_EU" | "WORLD_BANK";
+  notice_ref: string;
+  title: string;
+  buyer_name: string;
+  country: string;
+  winner_name: string | null;
+  awarded_value: string | null;
+  published_on: string | null;
+  official_url: string;
+  reason_disclosure: string;
+}
+
+export interface LiveMarketAwardsResponse {
+  query: string;
+  total: number;
+  items: LiveMarketAwardItem[];
 }
 
 export interface AiWorkerHealthResponse {

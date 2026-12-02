@@ -22,7 +22,9 @@ import type {
   AiTranslateRequest,
   AiTranslateResponse,
   AiWorkerHealthResponse,
+  AskGroundedResponse,
   ImportLiveTenderResponse,
+  LiveMarketAwardsResponse,
   PartnerScoreRequest,
   TenderListResponse,
   PartnerScoreResponse,
@@ -337,4 +339,23 @@ export async function importLiveTender(
     method: "POST",
     body: JSON.stringify(notice),
   });
+}
+
+export async function askCyrkilLive(
+  question: string,
+  lang: "EN" | "FR" | "AR" = "EN"
+): Promise<AskGroundedResponse> {
+  return requestBff<AskGroundedResponse>("/api/bff/ai/ask", {
+    method: "POST",
+    body: JSON.stringify({ question, lang }),
+  });
+}
+
+export async function getLiveMarketAwards(
+  q = "all"
+): Promise<LiveMarketAwardsResponse> {
+  const params = new URLSearchParams({ q });
+  return requestBff<LiveMarketAwardsResponse>(
+    `/api/bff/analytics/live-awards?${params.toString()}`
+  );
 }

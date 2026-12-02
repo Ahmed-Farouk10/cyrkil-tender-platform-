@@ -1,8 +1,12 @@
 """Deterministic citation and confidence guardrails for AI outputs."""
 
+import re
+
 from prometheus_client import Counter
 
-from app.schemas import ExtractedClause, HsMatchResponse
+from app.schemas import ExtractedClause, GroundedNoticeInput, HsMatchResponse
+
+_BRACKET_REF_PATTERN = re.compile(r"\[([^\[\]]+)\]")
 
 GUARDRAIL_REJECTIONS = Counter(
     "cyrkil_ai_guardrail_rejections_total",
@@ -84,3 +88,52 @@ def verify_hs_match_citation(
             "guardrail_reason": None,
         }
     )
+
+
+def _deterministic_notices_summary(notices: list[GroundedNoticeInput]) -> str:
+    lines = [
+        f"Verified live official tenders ({len(notices)} matching notices):"
+    ]
+    for n in notices[:8]:
+        dl = n.deadline[:10] if n.deadline else "See official notice"
+        lines.append(
+            f"- [{n.external_ref}] ({n.portal} · {n.country}) — {n.title} | Buyer: {n.buyer_name} | Deadline: {dl}"
+        )
+    return "\n".join(lines)
+
+
+def verify_grounded_answer(
+    answer: str,
+    notices: list[GroundedNoticeInput],
+) -> tuple[str, list[str], list[str], str]:
+    """Ensure an LLM procurement answer cites ONLY supplied official notice refs."""
+    if not notices:
+        return (
+            "No matching live official tenders were found for this query across the connected portals.",
+            [],
+            [],
+            "NO_MATCHING_NOTICES",
+        )
+
+    allowed_refs = {n.external_ref for n in notices}
+    found_refs = [m.strip() for m in _BRACKET_REF_PATTERN.findall(answer) if m.strip()]
+
+    valid_refs: list[str] = []
+    ungrounded_refs: list[str] = []
+    for ref in found_refs:
+        if ref in allowed_refs:
+            if ref not in valid_refs:
+                valid_refs.append(ref)
+        elif ref not in ungrounded_refs:
+            ungrounded_refs.append(ref)
+
+    if ungrounded_refs or not valid_refs:
+        GUARDRAIL_REJECTIONS.labels("grounded_ask").inc()
+        return (
+            _deterministic_notices_summary(notices),
+            [n.external_ref for n in notices[:8]],
+            ungrounded_refs,
+            "DETERMINISTIC_FALLBACK",
+        )
+
+    return (answer.strip(), valid_refs, [], "VERIFIED_ZERO_HALLUCINATION")

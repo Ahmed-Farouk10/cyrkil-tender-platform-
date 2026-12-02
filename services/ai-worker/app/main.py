@@ -6,12 +6,18 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import ValidationError
 
 from app.config import settings
-from app.guardrails import verify_clause_citation, verify_hs_match_citation
+from app.guardrails import (
+    verify_clause_citation,
+    verify_grounded_answer,
+    verify_hs_match_citation,
+)
 from app.providers import LLMProvider, get_provider
 from app.schemas import (
     AI_DISCLOSURE_TEXT,
     ExtractClausesRequest,
     ExtractClausesResponse,
+    GroundedAskRequest,
+    GroundedAskResponse,
     HsMatchRequest,
     HsMatchResponse,
     TranslateRequest,
@@ -82,3 +88,34 @@ async def translate_text(
 ) -> TranslateResponse:
     """Translate tender text across EN/FR/AR while preserving clause references."""
     return await provider.translate(payload)
+
+
+@app.post("/ask-grounded", response_model=GroundedAskResponse)
+async def ask_grounded(
+    payload: GroundedAskRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> GroundedAskResponse:
+    """Answer a procurement question strictly from supplied live notices with zero hallucination."""
+    if not payload.notices:
+        answer, cited, rejected, status = verify_grounded_answer("", [])
+        return GroundedAskResponse(
+            question=payload.question,
+            answer=answer,
+            grounding_status=status,  # type: ignore[arg-type]
+            cited_refs=cited,
+            rejected_ungrounded_refs=rejected,
+            provider=provider.name,
+            ai_disclosure=AI_DISCLOSURE_TEXT,
+        )
+
+    raw_answer = await provider.answer_grounded(payload)
+    answer, cited, rejected, status = verify_grounded_answer(raw_answer, payload.notices)
+    return GroundedAskResponse(
+        question=payload.question,
+        answer=answer,
+        grounding_status=status,  # type: ignore[arg-type]
+        cited_refs=cited,
+        rejected_ungrounded_refs=rejected,
+        provider=provider.name,
+        ai_disclosure=AI_DISCLOSURE_TEXT,
+    )

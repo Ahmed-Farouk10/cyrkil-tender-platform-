@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart3, Info, RefreshCw, Search, Trophy } from "lucide-react";
-import { BffHttpError, getMarketAwards, getMarketDemand } from "@/lib/bffClient";
+import { BarChart3, ExternalLink, Info, Radio, RefreshCw, Search, Trophy } from "lucide-react";
+import { BffHttpError, getLiveMarketAwards, getMarketAwards, getMarketDemand } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import type {
   DemandDimension,
+  LiveMarketAwardItem,
   MarketAwardsResponse,
   MarketDataScope,
   MarketDemandResponse,
@@ -61,6 +62,8 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
   const [awardQuery, setAwardQuery] = useState("");
   const [countryFilter, setCountryFilter] = useState("ALL");
   const [reasonFilter, setReasonFilter] = useState<"ALL" | "PUBLISHED" | "UNPUBLISHED">("ALL");
+  const [liveAwards, setLiveAwards] = useState<LiveMarketAwardItem[]>([]);
+  const [liveAwardsQuery, setLiveAwardsQuery] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,6 +104,9 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
       const [d, a] = await Promise.all([getMarketDemand(), getMarketAwards()]);
       setDemand(d);
       setAwards(a);
+      void getLiveMarketAwards(liveAwardsQuery)
+        .then((res) => setLiveAwards(res.items))
+        .catch(() => {});
     } catch (err) {
       setError(err instanceof BffHttpError ? err.message : String(err));
     } finally {
@@ -410,6 +416,79 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
           </div>
         </section>
       )}
+
+      {/* Live Official Contract Awards (EU TED & World Bank) */}
+      <section className="glass-panel rounded-2xl p-6" data-testid="live-market-awards-panel">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] pb-4">
+          <div className="flex items-center gap-2.5">
+            <Radio className="h-5 w-5 text-success" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                {locale === "fr"
+                  ? "Attributions Officielles en Direct (EU TED & Banque Mondiale)"
+                  : "Live Official Contract Awards (EU TED & World Bank)"}
+              </h2>
+              <p className="font-mono text-xs text-[var(--text-muted)]">
+                Real-time 2026 award notices fetched directly from TED CAN &amp; World Bank APIs
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={liveAwardsQuery}
+              onChange={(e) => setLiveAwardsQuery(e.target.value)}
+              placeholder="Topic (e.g. water, solar, all)"
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                void getLiveMarketAwards(liveAwardsQuery)
+                  .then((r) => setLiveAwards(r.items))
+                  .catch(() => {})
+              }
+              className="rounded-full border border-highlight/45 bg-highlight/10 px-3 py-1.5 font-mono text-xs font-semibold text-highlight"
+            >
+              Fetch Live
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {liveAwards.map((la) => (
+            <div
+              key={la.id}
+              className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono font-semibold text-highlight">{la.notice_ref}</span>
+                <span className="rounded-full border border-success/40 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success">
+                  {la.portal} · {la.country}
+                </span>
+              </div>
+              <div className="mt-1.5 font-medium text-[var(--text-primary)]">{la.title}</div>
+              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {la.buyer_name}
+                {la.winner_name ? ` · Winner: ${la.winner_name}` : ""}
+                {la.awarded_value ? ` · Value: ${la.awarded_value}` : ""}
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--border-default)] pt-2">
+                <span className="italic text-[11px] text-[var(--text-muted)]">{la.reason_disclosure}</span>
+                <a
+                  href={la.official_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-highlight hover:underline"
+                >
+                  <span>Official</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
