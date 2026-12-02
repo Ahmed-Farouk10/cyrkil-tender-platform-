@@ -156,5 +156,5 @@ async def search_ted_live(query: str, limit: int = 5) -> dict[str, Any]:
 
 
 def screen_sanctions_entity(entity_name: str, country: str | None = None) -> dict[str, Any]:
-    """Screen a supplier or local partner against EU/UN/OFAC/World Bank lists."""
+    """Screen a supplier or local partner against a SIMULATED local trial list (never returns CLEAR)."""
     return screen_entity(entity_name=entity_name, country=country)

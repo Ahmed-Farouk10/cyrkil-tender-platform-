@@ -62,6 +62,8 @@ def verify_hs_match_citation(
 ) -> HsMatchResponse:
     """Verify HS/CPV match citation grounding and confidence threshold."""
     reasons: list[str] = []
+    if match.guardrail_reason:
+        reasons.append(match.guardrail_reason)
     if source_text is not None:
         normalized_quote = normalize_whitespace(match.verbatim_quote).lower()
         normalized_source = normalize_whitespace(source_text).lower()

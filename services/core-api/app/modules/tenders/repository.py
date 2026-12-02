@@ -159,16 +159,31 @@ class TenderRepository:
         session: AsyncSession,
         tenant_id: UUID,
         limit: int = 50,
-    ) -> list[Tender]:
+    ) -> list[tuple[Tender, datetime | None, bool, str | None]]:
         """List all tenders for the tenant (live imported first, then seed)."""
         await set_tenant_context(session, tenant_id)
         stmt = (
-            select(Tender)
+            select(
+                Tender,
+                TenderVersion.closing_at_utc,
+                TenderVersion.closing_time_published,
+                TenderVersion.buyer_timezone,
+            )
+            .outerjoin(TenderVersion, Tender.current_version_id == TenderVersion.id)
             .where(Tender.tenant_id == tenant_id)
             .order_by(Tender.is_simulated_seed.asc(), Tender.updated_at.desc())
             .limit(limit)
         )
-        return list((await session.execute(stmt)).scalars().all())
+        rows = (await session.execute(stmt)).all()
+        return [
+            (
+                tender,
+                closing_at_utc,
+                bool(closing_time_published) if closing_time_published is not None else False,
+                buyer_timezone,
+            )
+            for tender, closing_at_utc, closing_time_published, buyer_timezone in rows
+        ]
 
     async def import_live_tender(
         self,
@@ -234,7 +249,7 @@ class TenderRepository:
             buyer_country=buyer_country[:2].upper(),
             sector_code=sector_code or "UNCLASSIFIED",
             current_version_id=version_id,
-            status="IN_REVIEW",
+            status="DRAFT",
             is_simulated_seed=False,
             seed_badge=None,
             version=1,

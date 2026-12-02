@@ -108,38 +108,31 @@ class OfflineFixtureProvider(LLMProvider):
         return clauses
 
     async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
+        combined_text = f"{request.verbatim_quote} {request.source_text or ''}".lower()
+        is_pump = "pump" in combined_text
         return HsMatchResponse(
             document_version_id=request.document_version_id,
             page_number=request.page_number,
             clause_ref=request.clause_ref,
             verbatim_quote=request.verbatim_quote,
-            proposed_hs_code="8413.70",
-            proposed_cpv_code="42122220-8",
-            rationale=(
-                "Matched centrifugal pump / liquid-handling equipment specification "
-                f"from {request.clause_ref}."
-            ),
-            confidence=0.92,
-            verification_status="VERIFIED",
-            guardrail_reason=None,
+            proposed_hs_code="8413.70" if is_pump else None,
+            proposed_cpv_code="42122220-8" if is_pump else None,
+            rationale="Offline demo fixture, not a model inference.",
+            confidence=0.0,
+            verification_status="NEEDS_REVIEW",
+            guardrail_reason="offline_fixture: deterministic demo fixture, not a model inference",
             ai_disclosure=AI_DISCLOSURE_TEXT,
         )
 
     async def translate(self, request: TranslateRequest) -> TranslateResponse:
         detected = _CLAUSE_REF_PATTERN.findall(request.text)
         preserved = list(dict.fromkeys([*request.clause_refs, *detected]))
-        prefixes = {
-            "EN": "[EN]",
-            "FR": "[FR Traduction]",
-            "AR": "[AR ترجمة]",
-        }
-        prefix = prefixes[request.target_lang]
-        translated = f"{prefix} {normalize_whitespace(request.text)}"
         return TranslateResponse(
             source_lang=request.source_lang,
             target_lang=request.target_lang,
-            translated_text=translated,
+            translated_text=normalize_whitespace(request.text),
             preserved_clause_refs=preserved,
+            translation_status="NOT_TRANSLATED_OFFLINE_FIXTURE",
             ai_disclosure=AI_DISCLOSURE_TEXT,
         )
 

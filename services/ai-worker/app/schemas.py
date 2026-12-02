@@ -83,8 +83,8 @@ class HsMatchResponse(BaseModel):
     page_number: int = Field(ge=1)
     clause_ref: str = Field(min_length=1)
     verbatim_quote: str = Field(min_length=1)
-    proposed_hs_code: str = Field(min_length=1)
-    proposed_cpv_code: str = Field(min_length=1)
+    proposed_hs_code: str | None = Field(default=None, min_length=1)
+    proposed_cpv_code: str | None = Field(default=None, min_length=1)
     rationale: str = Field(min_length=1)
     confidence: float = Field(ge=0.0, le=1.0)
     verification_status: Literal["VERIFIED", "NEEDS_REVIEW"]
@@ -114,6 +114,7 @@ class TranslateResponse(BaseModel):
     target_lang: SupportedLang
     translated_text: str = Field(min_length=1)
     preserved_clause_refs: list[str]
+    translation_status: Literal["TRANSLATED", "NOT_TRANSLATED_OFFLINE_FIXTURE"] = "TRANSLATED"
     ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
 
 
