@@ -73,9 +73,62 @@ export interface LivePortalSearchResult {
     worldbank: "ok" | "error" | "skipped";
     sam: "ok" | "error" | "skipped";
   };
+  /** Why a source is "error", where the reason is ours to state (e.g. missing configuration). */
+  source_reasons?: { sam?: string };
 }
 
 const UPSTREAM_TIMEOUT_MS = 8_000;
+const SAM_KEY_MISSING = "SAM_GOV_API_KEY not configured";
+const SAM_LOOKBACK_DAYS = 90;
+const CACHE_TTL_MS = 60_000;
+const CACHE_MAX_ENTRIES = 100;
+
+/** Strict per-attempt timeout; one jittered retry on network errors, 429 and 5xx only. */
+async function portalFetch(url: string, init: RequestInit): Promise<Response> {
+  const attempt = () =>
+    fetch(url, {
+      ...init,
+      cache: "no-store",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  try {
+    const res = await attempt();
+    if (res.status !== 429 && res.status < 500) return res;
+  } catch {
+    // network error or timeout: fall through to the single retry
+  }
+  await new Promise((resolve) => setTimeout(resolve, 200 + Math.random() * 400));
+  return attempt();
+}
+
+interface PortalPage {
+  total: number;
+  items: LivePortalNotice[];
+}
+
+interface CacheEntry {
+  at: number;
+  page: Promise<PortalPage>;
+}
+
+// shortcut: per-instance cache, move to a shared cache if traffic grows
+const searchCache = new Map<string, CacheEntry>();
+
+/** Caches the promise, so concurrent identical searches share one upstream call. Failures are evicted. */
+function cachedSearch(key: string, load: () => Promise<PortalPage>): CacheEntry {
+  const hit = searchCache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit;
+  searchCache.delete(key);
+  if (searchCache.size >= CACHE_MAX_ENTRIES) {
+    searchCache.delete(searchCache.keys().next().value!);
+  }
+  const entry = { at: Date.now(), page: load() };
+  searchCache.set(key, entry);
+  entry.page.catch(() => {
+    if (searchCache.get(key) === entry) searchCache.delete(key);
+  });
+  return entry;
+}
 
 export const ISO2_TO_ISO3: Record<string, string> = {
   FR: "FRA",
@@ -137,7 +190,7 @@ async function fetchTedNotices(
   const isAll = !q || q.toLowerCase() === "all";
 
   const runTedQuery = async (expr: string) => {
-    const res = await fetch("https://api.ted.europa.eu/v3/notices/search", {
+    const res = await portalFetch("https://api.ted.europa.eu/v3/notices/search", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -160,8 +213,6 @@ async function fetchTedNotices(
         page: 1,
         limit,
       }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
 
     if (!res.ok) throw new Error(`TED API returned ${res.status}`);
@@ -273,13 +324,11 @@ async function fetchBoampNotices(
     params.set("where", `search(objet,"${q}")`);
   }
 
-  const res = await fetch(
+  const res = await portalFetch(
     `https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?${params.toString()}`,
     {
       method: "GET",
       headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     }
   );
   if (!res.ok) throw new Error(`BOAMP API returned ${res.status}`);
@@ -350,13 +399,11 @@ async function fetchWorldBankNotices(
       params.set("project_ctry_code", countryIso2);
     }
 
-    const res = await fetch(
+    const res = await portalFetch(
       `https://search.worldbank.org/api/v2/procnotices?${params.toString()}`,
       {
         method: "GET",
         headers: { Accept: "application/json" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       }
     );
     if (!res.ok) throw new Error(`World Bank API returned ${res.status}`);
@@ -433,75 +480,102 @@ async function fetchWorldBankNotices(
   };
 }
 
-async function fetchSamGovNotices(
-  q: string,
-  limit: number
-): Promise<{ total: number; items: LivePortalNotice[] }> {
-  const isAll = !q || q.toLowerCase() === "all";
-  const params = new URLSearchParams({
-    index: "opp",
-    is_active: "true",
-    mode: "search",
-    page: "0",
-    size: String(limit),
-  });
-  if (!isAll) {
-    params.set("q", q);
-  }
+interface SamOpportunity {
+  noticeId?: string;
+  solicitationNumber?: string | null;
+  title?: string;
+  fullParentPathName?: string | null;
+  postedDate?: string | null;
+  responseDeadLine?: string | null;
+  naicsCode?: string | null;
+  uiLink?: string | null;
+  active?: string;
+  placeOfPerformance?: { country?: { code?: string | null } | null } | null;
+}
 
-  const res = await fetch(
-    `https://sam.gov/api/prod/sgs/v1/search/?${params.toString()}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/hal+json, application/json, */*",
-        "User-Agent": "Mozilla/5.0 (compatible; CYRKIL/1.0)",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    }
+function samDate(d: Date): string {
+  const [year, month, day] = d.toISOString().slice(0, 10).split("-");
+  return `${month}/${day}/${year}`;
+}
+
+/** SAM.gov Get Opportunities Public API v2: https://open.gsa.gov/api/get-opportunities-public-api/ */
+async function querySamGov(
+  filter: Record<string, string>,
+  limit: number
+): Promise<PortalPage> {
+  const apiKey = process.env.SAM_GOV_API_KEY?.trim();
+  if (!apiKey) throw new Error(SAM_KEY_MISSING);
+
+  const now = new Date();
+  const params = new URLSearchParams({
+    api_key: apiKey,
+    postedFrom: samDate(new Date(now.getTime() - SAM_LOOKBACK_DAYS * 86_400_000)),
+    postedTo: samDate(now),
+    limit: String(limit),
+    offset: "0",
+    ...filter,
+  });
+
+  // The URL carries the key: never put it in an error or a log.
+  const res = await portalFetch(
+    `https://api.sam.gov/opportunities/v2/search?${params.toString()}`,
+    { method: "GET", headers: { Accept: "application/json" } }
   );
+  if (res.status === 404) return { total: 0, items: [] }; // documented as "no data found"
   if (!res.ok) throw new Error(`SAM.gov API returned ${res.status}`);
 
   const data = (await res.json()) as {
-    page?: { totalElements?: number };
-    _embedded?: {
-      results?: Array<{
-        _id?: string;
-        title?: string;
-        solicitationNumber?: string;
-        publishDate?: string;
-        responseDate?: string | null;
-        organizationHierarchy?: Array<{ name?: string }>;
-        naics?: Array<{ code?: string }>;
-      }>;
-    };
+    totalRecords?: number;
+    opportunitiesData?: SamOpportunity[];
   };
+  if (!Array.isArray(data.opportunitiesData)) {
+    throw new Error("SAM.gov API returned an unexpected response");
+  }
 
-  const items: LivePortalNotice[] = (data._embedded?.results ?? []).map((r) => {
-    const id = String(r._id ?? "sam");
-    const title = r.title?.trim() || `SAM.gov Opportunity ${id}`;
-    const org = r.organizationHierarchy?.[0]?.name?.trim() || "U.S. Federal Agency";
-    const naicsCode = r.naics?.[0]?.code;
-    return {
-      id: `sam-${id}`,
-      portal: "SAM_GOV",
-      external_ref: r.solicitationNumber?.trim() || id.slice(0, 12),
-      title,
-      description: `${org} — ${title}`,
-      buyer_name: org,
-      country: "US",
-      cpv_codes: naicsCode ? [`NAICS ${naicsCode}`] : ["US-FED"],
-      published_on: r.publishDate?.slice(0, 10) ?? null,
-      deadline: r.responseDate ?? null,
-      official_url: `https://sam.gov/opp/${encodeURIComponent(id)}/view`,
-    };
-  });
+  const items: LivePortalNotice[] = data.opportunitiesData
+    .filter((r) => r.noticeId && r.active !== "No")
+    .map((r) => {
+      const id = String(r.noticeId);
+      const solnum = r.solicitationNumber?.trim() ?? "";
+      const title = r.title?.trim() || `SAM.gov Opportunity ${id}`;
+      const org = r.fullParentPathName?.trim() || "U.S. Federal Agency";
+      const uiLink = r.uiLink?.trim() ?? "";
+      return {
+        id: `sam-${id}`,
+        portal: "SAM_GOV",
+        // Some solicitation numbers contain characters the import validator rejects.
+        external_ref: LIVE_PORTAL_REF_PATTERNS.SAM_GOV.test(solnum) ? solnum : id,
+        title,
+        description: `${org} — ${title}`,
+        buyer_name: org,
+        country: countryToIso2(r.placeOfPerformance?.country?.code) ?? "US",
+        cpv_codes: r.naicsCode ? [`NAICS ${r.naicsCode}`] : ["US-FED"],
+        published_on: r.postedDate?.slice(0, 10) ?? null,
+        deadline: r.responseDeadLine ?? null,
+        official_url: uiLink.startsWith("https://")
+          ? uiLink
+          : `https://sam.gov/opp/${encodeURIComponent(id)}/view`,
+      };
+    });
 
-  return {
-    total: Number(data.page?.totalElements ?? items.length),
-    items,
-  };
+  return { total: Number(data.totalRecords ?? items.length), items };
+}
+
+function fetchSamGovNotices(q: string, limit: number): Promise<PortalPage> {
+  const isAll = !q || q.toLowerCase() === "all";
+  return querySamGov(isAll ? {} : { title: q }, limit);
+}
+
+/** Looks a notice up by noticeId or solicitation number, the two forms external_ref takes. */
+async function lookupSamGovNotice(ref: string, limit: number): Promise<PortalPage> {
+  if (/^[a-f0-9]{32}$/i.test(ref)) {
+    const byId = await querySamGov({ noticeid: ref }, limit);
+    if (byId.items.length > 0) return byId;
+  }
+  const bySolnum = await querySamGov({ solnum: ref }, limit);
+  // One solicitation number can cover several notices; take the latest posting.
+  bySolnum.items.sort((x, y) => (y.published_on ?? "").localeCompare(x.published_on ?? ""));
+  return bySolnum;
 }
 
 export async function searchAllLivePortals(options: {
@@ -528,19 +602,28 @@ export async function searchAllLivePortals(options: {
   ).length;
   const perPortal = Math.max(2, Math.ceil(limit / Math.max(1, activeCount)));
 
+  const fetchedAt: number[] = [];
+  const run = async (
+    portal: LivePortalId,
+    include: boolean,
+    load: () => Promise<PortalPage>
+  ): Promise<PortalPage> => {
+    if (!include) return { total: 0, items: [] };
+    const key = JSON.stringify([portal, q.toLowerCase(), country, perPortal]);
+    const entry = cachedSearch(key, load);
+    const page = await entry.page;
+    fetchedAt.push(entry.at);
+    return page;
+  };
+  const samUnconfigured = includeSam && !process.env.SAM_GOV_API_KEY?.trim();
+
   const [tedRes, boampRes, wbRes, samRes] = await Promise.allSettled([
-    includeTed
-      ? fetchTedNotices(q, country, perPortal)
-      : Promise.resolve({ total: 0, items: [] as LivePortalNotice[] }),
-    includeBoamp
-      ? fetchBoampNotices(q, perPortal)
-      : Promise.resolve({ total: 0, items: [] as LivePortalNotice[] }),
-    includeWb
-      ? fetchWorldBankNotices(q, country, perPortal)
-      : Promise.resolve({ total: 0, items: [] as LivePortalNotice[] }),
-    includeSam
-      ? fetchSamGovNotices(q, perPortal)
-      : Promise.resolve({ total: 0, items: [] as LivePortalNotice[] }),
+    run("TED_EU", includeTed, () => fetchTedNotices(q, country, perPortal)),
+    run("BOAMP_FR", includeBoamp, () => fetchBoampNotices(q, perPortal)),
+    run("WORLD_BANK", includeWb, () => fetchWorldBankNotices(q, country, perPortal)),
+    samUnconfigured
+      ? Promise.reject(new Error(SAM_KEY_MISSING))
+      : run("SAM_GOV", includeSam, () => fetchSamGovNotices(q, perPortal)),
   ]);
 
   const tedData =
@@ -576,7 +659,10 @@ export async function searchAllLivePortals(options: {
     total_boamp: boampData.total,
     total_worldbank: wbData.total,
     total_sam: samData.total,
-    checked_at_utc: new Date().toISOString(),
+    // The oldest upstream call behind these results, so cached data is not stamped as fresh.
+    checked_at_utc: new Date(
+      fetchedAt.length ? Math.min(...fetchedAt) : Date.now()
+    ).toISOString(),
     items,
     sources: {
       ted: !includeTed
@@ -600,6 +686,7 @@ export async function searchAllLivePortals(options: {
           ? "ok"
           : "error",
     },
+    ...(samUnconfigured ? { source_reasons: { sam: SAM_KEY_MISSING } } : {}),
   };
 }
 
@@ -620,7 +707,7 @@ export async function fetchVerifiedPortalNotice(
         result = await fetchWorldBankNotices(externalRef, "ALL", 10);
         break;
       case "SAM_GOV":
-        result = await fetchSamGovNotices(externalRef, 10);
+        result = await lookupSamGovNotice(externalRef, 10);
         break;
     }
   } catch (err: unknown) {
