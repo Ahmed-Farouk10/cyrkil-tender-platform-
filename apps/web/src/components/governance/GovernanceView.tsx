@@ -16,6 +16,14 @@ export function GovernanceView({
 }) {
   return (
     <div className="space-y-6" data-testid="governance-view">
+      <div className="glass-panel rounded-2xl px-5 py-4">
+        <div className="font-mono text-[11px] font-semibold tracking-wider text-highlight uppercase">
+          Step 3 · Human Sign-Off &amp; Export Gate
+        </div>
+        <p className="mt-1 text-xs leading-relaxed text-secondary">
+          Review and approve all four bid sections, test the hard 409 export lock whenever an addendum invalidates prior approvals, and verify the immutable SHA-256 Evidence Vault.
+        </p>
+      </div>
       <BidSectionBoard
         tenderId={tenderId}
         refreshKey={refreshKey}

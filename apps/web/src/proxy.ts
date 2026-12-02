@@ -1,45 +1,75 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  getConfiguredAuth,
+  SESSION_COOKIE_NAME,
+  verifyBasicAuthHeader,
+  verifySessionToken,
+} from "@/lib/authSession";
 
-// HTTP Basic Auth for the public Vercel deployment. Credentials come only from env vars
-// (BASIC_AUTH_USER / BASIC_AUTH_PASSWORD), never from the repo.
-// shortcut: shared demo credentials, no per-user accounts; replace with real auth before production use.
+// Branded cookie auth for browsers + HTTP Basic Auth for API/Playwright clients.
+// Credentials come only from env vars (BASIC_AUTH_USER / BASIC_AUTH_PASSWORD).
 
-function safeEqual(a: string, b: string): boolean {
-  // Constant-time over the longer input so length and prefix don't leak through timing.
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
+const PUBLIC_PREFIXES = [
+  "/_next/",
+  "/favicon.ico",
+  "/images/",
+  "/api/auth/login",
+  "/api/auth/logout",
+];
+
+function isPublicAsset(pathname: string): boolean {
+  return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-// Env values pasted via Windows PowerShell 5.1 can carry a byte-order mark or stray whitespace.
-function cleanEnv(value: string | undefined): string | undefined {
-  return value?.replace(/^\uFEFF/, "").trim() || undefined;
-}
-
-export function proxy(request: NextRequest): NextResponse {
-  const user = cleanEnv(process.env.BASIC_AUTH_USER);
-  const password = cleanEnv(process.env.BASIC_AUTH_PASSWORD);
-
-  if (!user || !password) {
-    // Fail closed on Vercel: a missing secret must never publish the app unauthenticated.
-    if (process.env.VERCEL) {
-      return new NextResponse("Basic auth is not configured.", { status: 503 });
-    }
-    return NextResponse.next(); // local dev / docker compose: no auth configured
-  }
-
-  const header = request.headers.get("authorization") ?? "";
-  // UTF-8 base64 (btoa throws InvalidCharacterError on anything outside Latin-1); the 401
-  // challenge declares charset="UTF-8", so browsers send UTF-8 credentials.
-  const expected = `Basic ${Buffer.from(`${user}:${password}`, "utf8").toString("base64")}`;
-  if (safeEqual(header, expected)) {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  if (isPublicAsset(pathname)) {
     return NextResponse.next();
   }
 
-  return new NextResponse("Authentication required.", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="CYRKIL Tenders", charset="UTF-8"' },
-  });
+  const configured = getConfiguredAuth();
+  if (!configured) {
+    if (process.env.VERCEL) {
+      return new NextResponse("Basic auth is not configured.", { status: 503 });
+    }
+    if (pathname === "/login") {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+    return NextResponse.next();
+  }
+
+  const authHeader = request.headers.get("authorization") ?? "";
+  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const isAuthed =
+    verifyBasicAuthHeader(authHeader, configured.user, configured.password) ||
+    (await verifySessionToken(
+      sessionCookie,
+      configured.user,
+      configured.password
+    ));
+
+  if (pathname === "/login") {
+    if (isAuthed) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+    return NextResponse.next();
+  }
+
+  if (isAuthed) {
+    return NextResponse.next();
+  }
+
+  const accept = request.headers.get("accept") ?? "";
+  if (pathname.startsWith("/api/") || !accept.includes("text/html")) {
+    return new NextResponse("Authentication required.", {
+      status: 401,
+      headers: { "WWW-Authenticate": 'Basic realm="CYRKIL Tenders", charset="UTF-8"' },
+    });
+  }
+
+  const loginUrl = new URL("/login", request.url);
+  if (pathname !== "/" && pathname.startsWith("/") && !pathname.startsWith("//")) {
+    loginUrl.searchParams.set("next", pathname);
+  }
+  return NextResponse.redirect(loginUrl);
 }

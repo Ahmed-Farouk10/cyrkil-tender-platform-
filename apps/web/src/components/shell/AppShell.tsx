@@ -4,13 +4,18 @@ import { useState, type ReactNode } from "react";
 import {
   BarChart3,
   Bell,
+  ChevronDown,
+  ChevronUp,
+  Compass,
   FileSearch,
+  LogOut,
   Scale,
   ShieldCheck,
   Sparkles,
   UserCheck,
 } from "lucide-react";
 import { AlertsDrawer } from "@/components/shell/AlertsDrawer";
+import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
 import { setActiveActor } from "@/lib/bffClient";
 import { DEMO_ACTORS } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
@@ -43,6 +48,17 @@ export function AppShell({
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [pendingAlertsCount, setPendingAlertsCount] = useState(0);
   const [switchingActor, setSwitchingActor] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.location.assign("/login");
+    }
+  };
 
   const handleActorSelect = async (key: DemoActorKey) => {
     setSwitchingActor(true);
@@ -113,12 +129,7 @@ export function AppShell({
           {/* Brand + Pills */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2.5">
-              <div
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-highlight/40 bg-primary/15 font-display text-sm font-extrabold text-highlight shadow-sm"
-                aria-hidden="true"
-              >
-                C
-              </div>
+              <CyrkilLogo size="md" />
               <div>
                 <div className="font-display text-sm font-bold tracking-tight text-foreground sm:text-base">
                   CYRKIL Intelligence · Global Tenders
@@ -205,6 +216,21 @@ export function AppShell({
                 </span>
               ) : null}
             </button>
+
+            {/* Sign Out */}
+            <button
+              type="button"
+              data-testid="logout-btn"
+              disabled={loggingOut}
+              onClick={() => void handleLogout()}
+              title={locale === "fr" ? "Se déconnecter" : "Sign out"}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-secondary transition hover:border-critical/50 hover:text-critical disabled:opacity-50"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">
+                {locale === "fr" ? "Quitter" : "Sign out"}
+              </span>
+            </button>
           </div>
         </div>
       </header>
@@ -264,7 +290,109 @@ export function AppShell({
         </aside>
 
         {/* Active View */}
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1 space-y-5">
+          {/* Collapsible 4-Step Guided Workflow Bar */}
+          <section className="glass-panel rounded-2xl px-4 py-3 sm:px-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Compass className="h-4 w-4 text-highlight" aria-hidden="true" />
+                <span className="font-display text-xs font-semibold text-foreground sm:text-sm">
+                  {locale === "fr"
+                    ? "Comment utiliser CYRKIL — Parcours en 4 étapes"
+                    : "How CYRKIL Works — 4-Step Bid Workflow"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGuideOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-raised px-2.5 py-0.5 text-[11px] text-secondary transition hover:border-highlight/40 hover:text-foreground"
+              >
+                <span>
+                  {guideOpen
+                    ? locale === "fr"
+                      ? "Masquer"
+                      : "Hide"
+                    : locale === "fr"
+                      ? "Afficher"
+                      : "Show"}
+                </span>
+                {guideOpen ? (
+                  <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            {guideOpen ? (
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  {
+                    tab: "workspace" as const,
+                    step: "01",
+                    title: locale === "fr" ? "Rechercher & Analyser" : "Research & Readiness",
+                    desc:
+                      locale === "fr"
+                        ? "Recherchez clauses et historiques, vérifiez les délais et testez COR1 v2."
+                        : "Search tenders, clauses & awards; inspect deadlines and test COR1 v2.",
+                  },
+                  {
+                    tab: "sourcing" as const,
+                    step: "02",
+                    title: locale === "fr" ? "Sourcer & Chiffrer" : "Source & Price",
+                    desc:
+                      locale === "fr"
+                        ? "Comparez la conformité usine, scorez les partenaires et calculez le coût rendu."
+                        : "Compare factory compliance, score local partners & calculate landed cost.",
+                  },
+                  {
+                    tab: "governance" as const,
+                    step: "03",
+                    title: locale === "fr" ? "Valider & Exporter" : "Approve & Export",
+                    desc:
+                      locale === "fr"
+                        ? "Approuvez les 4 sections, testez le blocage 409 et vérifiez la chaîne SHA-256."
+                        : "Sign off all 4 sections, test the 409 lock & verify the SHA-256 Vault.",
+                  },
+                  {
+                    tab: "market" as const,
+                    step: "04",
+                    title: locale === "fr" ? "Intelligence Marché" : "Market Intelligence",
+                    desc:
+                      locale === "fr"
+                        ? "Analysez la demande par acheteur/pays et filtrez les attributions passées."
+                        : "Analyze demand by buyer/country & filter competitor award history.",
+                  },
+                ].map((item) => {
+                  const isCurrent = activeTab === item.tab;
+                  return (
+                    <button
+                      key={item.tab}
+                      type="button"
+                      onClick={() => onTabChange(item.tab)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        isCurrent
+                          ? "border-highlight/50 bg-primary/10"
+                          : "border-border bg-surface-raised/60 hover:border-highlight/35"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-highlight uppercase">
+                        <span>{item.step}</span>
+                        <span>·</span>
+                        <span className="text-foreground">{item.title}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-muted">
+                        {item.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </section>
+
+          {children}
+        </main>
       </div>
 
       <AlertsDrawer

@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
   Clock,
   FileWarning,
   ShieldCheck,
 } from "lucide-react";
+import type { WorkspaceTab } from "@/components/shell/AppShell";
 import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
 import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
 import { ClauseSearchPanel } from "@/components/tender/ClauseSearchPanel";
@@ -20,12 +22,14 @@ interface TenderWorkspaceViewProps {
   tenderId: string;
   refreshKey: number;
   onDataChanged: () => void;
+  onNavigateTab?: (tab: WorkspaceTab) => void;
 }
 
 export function TenderWorkspaceView({
   tenderId,
   refreshKey,
   onDataChanged,
+  onNavigateTab,
 }: TenderWorkspaceViewProps) {
   const { locale, t } = useI18n();
   const [readiness, setReadiness] = useState<BidReadinessResponse | null>(null);
@@ -198,7 +202,42 @@ export function TenderWorkspaceView({
             ))}
           </div>
         ) : null}
+
+        {onNavigateTab ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3.5">
+            <button
+              type="button"
+              onClick={() => onNavigateTab("sourcing")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-3.5 py-1.5 text-xs font-medium text-secondary transition hover:border-highlight/50 hover:text-foreground"
+            >
+              <span>
+                {locale === "fr"
+                  ? "Comparer fournisseurs & coûts"
+                  : "Compare Suppliers & Landed Cost"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab("governance")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-3.5 py-1.5 text-xs font-medium text-secondary transition hover:border-highlight/50 hover:text-foreground"
+            >
+              <span>
+                {locale === "fr"
+                  ? "Approuver sections & exporter"
+                  : "Approve Sections & Export"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
       </section>
+
+      {/* Unified Opportunity & Clause Research Hub */}
+      <ClauseSearchPanel
+        refreshKey={refreshKey}
+        onOpenMarket={onNavigateTab ? () => onNavigateTab("market") : undefined}
+      />
 
       {/* Pipeline Stepper */}
       <PipelineStepper
@@ -215,9 +254,6 @@ export function TenderWorkspaceView({
         userTimezone={userTimezone}
         onIngestSuccess={onDataChanged}
       />
-
-      {/* Clause Search */}
-      <ClauseSearchPanel refreshKey={refreshKey} />
 
       {/* Procurement Portal Connector Registry */}
       <ConnectorRegistryPanel />

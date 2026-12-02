@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { BarChart3, Info, RefreshCw, Trophy } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { BarChart3, Info, RefreshCw, Search, Trophy } from "lucide-react";
 import { BffHttpError, getMarketAwards, getMarketDemand } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import type {
@@ -47,7 +47,7 @@ function ScopeBanner({ scope, period }: { scope: MarketDataScope; period: Market
           {locale === "fr" ? "avis" : "notices"} · {scope.buyer_countries.join(", ")} · CPV{" "}
           {scope.cpv_codes.join(", ")} · HS {scope.hs_codes.join(", ")}
         </p>
-        <p className="font-semibold text-amber-300">{scope.disclaimer}</p>
+        <p className="font-semibold text-caution">{scope.disclaimer}</p>
       </div>
     </div>
   );
@@ -58,8 +58,41 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
   const [demand, setDemand] = useState<MarketDemandResponse | null>(null);
   const [awards, setAwards] = useState<MarketAwardsResponse | null>(null);
   const [dimension, setDimension] = useState<DemandDimension>("buyer");
+  const [awardQuery, setAwardQuery] = useState("");
+  const [countryFilter, setCountryFilter] = useState("ALL");
+  const [reasonFilter, setReasonFilter] = useState<"ALL" | "PUBLISHED" | "UNPUBLISHED">("ALL");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const awardCountries = useMemo(() => {
+    if (!awards) return ["ALL"];
+    const set = new Set(awards.awards.map((a) => a.buyer_country));
+    return ["ALL", ...Array.from(set).sort()];
+  }, [awards]);
+
+  const filteredAwards = useMemo(() => {
+    if (!awards) return [];
+    const tokens = awardQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return awards.awards.filter((a) => {
+      if (countryFilter !== "ALL" && a.buyer_country !== countryFilter) return false;
+      if (reasonFilter === "PUBLISHED" && !a.official_reasons_published) return false;
+      if (reasonFilter === "UNPUBLISHED" && a.official_reasons_published) return false;
+      if (tokens.length === 0) return true;
+      const hay = [
+        a.notice_ref,
+        a.title,
+        a.buyer_name,
+        a.buyer_country,
+        a.cpv_code,
+        a.hs_code ?? "",
+        a.winner_name ?? "",
+        a.award_status,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return tokens.every((tok) => hay.includes(tok));
+    });
+  }, [awards, awardQuery, countryFilter, reasonFilter]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -161,8 +194,25 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
                         {r.quantity_requested_in_tenders} {r.quantity_unit}
                       </td>
                       <td className={`${num} text-[var(--text-secondary)]`}>{r.awards_with_published_quantity}</td>
-                      <td className={`${num} font-semibold text-emerald-400`}>
-                        {r.quantity_proven_awarded} {r.quantity_unit}
+                      <td className={`${num} font-semibold text-success`}>
+                        <div>{r.quantity_proven_awarded} {r.quantity_unit}</div>
+                        {Number(r.quantity_requested_in_tenders) > 0 ? (
+                          <div className="mt-1 ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-surface-raised">
+                            <div
+                              className="h-full rounded-full bg-success"
+                              style={{
+                                width: `${Math.min(
+                                  100,
+                                  Math.round(
+                                    (Number(r.quantity_proven_awarded) /
+                                      Number(r.quantity_requested_in_tenders)) *
+                                      100
+                                  )
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        ) : null}
                       </td>
                     </tr>
                   ))}
@@ -211,8 +261,74 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
               ))}
             </div>
 
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 space-y-3">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={awardQuery}
+                    onChange={(e) => setAwardQuery(e.target.value)}
+                    placeholder={
+                      locale === "fr"
+                        ? "Filtrer les attributions (acheteur, gagnant, CPV, SH, référence)…"
+                        : "Filter awards (buyer, winner, CPV, HS, notice ref)…"
+                    }
+                    className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-raised)] py-2 pr-3 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-highlight)] focus:outline-none"
+                  />
+                </div>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  {locale === "fr"
+                    ? `Affichage ${filteredAwards.length} / ${awards.awards.length}`
+                    : `Showing ${filteredAwards.length} of ${awards.awards.length} notices`}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {awardCountries.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setCountryFilter(c)}
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold transition ${
+                        countryFilter === c
+                          ? "border-[var(--accent-highlight)] bg-primary/15 text-[var(--text-primary)]"
+                          : "border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: "ALL", en: "All reasons", fr: "Tous motifs" },
+                      { id: "PUBLISHED", en: "Official reasons", fr: "Motifs officiels" },
+                      { id: "UNPUBLISHED", en: "Inference only", fr: "Inférence seule" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setReasonFilter(opt.id)}
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition ${
+                        reasonFilter === opt.id
+                          ? "border-[var(--accent-highlight)] bg-primary/15 text-[var(--text-primary)]"
+                          : "border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {locale === "fr" ? opt.fr : opt.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             <ul className="space-y-3">
-              {awards.awards.map((a) => (
+              {filteredAwards.map((a) => (
                 <li
                   key={a.notice_ref}
                   data-testid={`award-${a.notice_ref}`}
@@ -239,7 +355,7 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
                         </p>
                       )}
                       {a.awarded_value && (
-                        <p className="font-mono text-xs tabular-nums text-emerald-400">
+                        <p className="font-mono text-xs tabular-nums text-success">
                           {a.awarded_value} {a.currency}
                         </p>
                       )}
@@ -268,8 +384,8 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
                   </dl>
 
                   {a.analytical_inference && (
-                    <div className="mt-3 rounded-lg border border-dashed border-cyan-500/40 bg-cyan-500/5 p-3 text-xs">
-                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                    <div className="mt-3 rounded-lg border border-dashed border-highlight/45 bg-highlight/5 p-3 text-xs">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-highlight">
                         {locale === "fr"
                           ? "Inférence analytique — non officielle"
                           : "Analytical inference — not an official reason"}

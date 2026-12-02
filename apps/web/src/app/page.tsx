@@ -47,6 +47,7 @@ export default function HomePage() {
           tenderId={DEFAULT_TENDER_ID}
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
+          onNavigateTab={setActiveTab}
         />
       ) : activeTab === "sourcing" ? (
         <SourcingView

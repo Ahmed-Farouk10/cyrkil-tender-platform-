@@ -17,6 +17,14 @@ export default defineConfig({
     httpCredentials: process.env.BASIC_AUTH_USER
       ? { username: process.env.BASIC_AUTH_USER, password: process.env.BASIC_AUTH_PASSWORD ?? "" }
       : undefined,
+    extraHTTPHeaders: process.env.BASIC_AUTH_USER
+      ? {
+          Authorization: `Basic ${Buffer.from(
+            `${process.env.BASIC_AUTH_USER}:${process.env.BASIC_AUTH_PASSWORD ?? ""}`,
+            "utf8"
+          ).toString("base64")}`,
+        }
+      : undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
