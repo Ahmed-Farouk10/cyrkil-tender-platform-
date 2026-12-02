@@ -10,12 +10,49 @@ import type { DemoActor, DemoActorKey } from "@/lib/types";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
-export function getCoreApiBaseUrl(): string {
-  return (process.env.CORE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+const BACKEND_URL_TTL_MS = 30_000;
+let backendUrlCache: { value: string | null; at: number } | null = null;
+
+/**
+ * Runtime backend URL from Vercel Global Config (item `backend_url`), written by the local
+ * tunnel-sync sidecar whenever the quick-tunnel hostname changes, so no redeploy is needed.
+ * Returns null when no Global Config is connected (local dev) or it holds no valid URL.
+ */
+async function getBackendUrlOverride(): Promise<string | null> {
+  const connection = process.env.GLOBAL_CONFIG ?? process.env.EDGE_CONFIG;
+  if (!connection) return null;
+  if (backendUrlCache && Date.now() - backendUrlCache.at < BACKEND_URL_TTL_MS) {
+    return backendUrlCache.value;
+  }
+  let value = backendUrlCache?.value ?? null; // keep the last known URL on a transient failure
+  try {
+    const url = new URL(connection);
+    url.pathname = `${url.pathname.replace(/\/+$/, "")}/items`;
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(2_000) });
+    if (res.ok) {
+      const items = (await res.json()) as Record<string, unknown>;
+      const candidate = items.backend_url;
+      value =
+        typeof candidate === "string" && candidate.startsWith("https://")
+          ? candidate.replace(/\/+$/, "")
+          : null;
+    }
+  } catch {
+    // Global Config unreachable: fall through with the last known value.
+  }
+  backendUrlCache = { value, at: Date.now() };
+  return value;
 }
 
-export function getAnalyticsBaseUrl(): string {
-  return (process.env.ANALYTICS_URL || "http://127.0.0.1:8003").replace(/\/+$/, "");
+export async function getCoreApiBaseUrl(): Promise<string> {
+  const override = await getBackendUrlOverride();
+  return override ?? (process.env.CORE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+}
+
+export async function getAnalyticsBaseUrl(): Promise<string> {
+  // The tunnel gateway serves /analytics/* on the same host as /api/v1/*.
+  const override = await getBackendUrlOverride();
+  return override ?? (process.env.ANALYTICS_URL || "http://127.0.0.1:8003").replace(/\/+$/, "");
 }
 
 export function resolveDemoActorFromKey(key: string | undefined | null): DemoActor {
@@ -71,7 +108,7 @@ export async function proxyCoreApiJson(
     baseUrl?: string;
   }
 ): Promise<NextResponse> {
-  const url = `${init.baseUrl ?? getCoreApiBaseUrl()}${path}`;
+  const url = `${init.baseUrl ?? (await getCoreApiBaseUrl())}${path}`;
   const isMutating = init.method !== "GET";
   const hasBody = init.body !== undefined;
 

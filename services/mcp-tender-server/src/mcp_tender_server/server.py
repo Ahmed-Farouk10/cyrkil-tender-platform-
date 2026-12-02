@@ -1,5 +1,7 @@
 """FastMCP read-only server entrypoint for CYRKIL Tenders."""
 
+import os
+
 from mcp.server.mcpserver import MCPServer
 
 from mcp_tender_server import tools
@@ -56,7 +58,11 @@ def screen_sanctions_entity(entity_name: str, country: str | None = None) -> dic
 
 
 def main() -> None:
-    mcp.run()
+    # stdio for local agents (.mcp.json); the container sets MCP_TRANSPORT=streamable-http (:8002/mcp).
+    if os.environ.get("MCP_TRANSPORT") == "streamable-http":
+        mcp.run("streamable-http", host="0.0.0.0", port=int(os.environ.get("MCP_PORT", "8002")))
+    else:
+        mcp.run()
 
 
 if __name__ == "__main__":

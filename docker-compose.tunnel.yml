@@ -1,6 +1,7 @@
 # Local backend + Vercel-hosted apps/web. Use with the base file:
 #   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --profile app up -d
 # The public HTTPS URL is printed by cyrkil-tunnel:  docker logs cyrkil-tunnel 2>&1 | grep trycloudflare.com
+# cyrkil-tunnel-sync pushes that URL to Vercel Global Config whenever it changes (see RUNBOOK §8).
 services:
   gateway:
     image: nginx:1.27-alpine
@@ -24,4 +25,22 @@ services:
     restart: unless-stopped
     depends_on:
       - gateway
-    command: tunnel --no-autoupdate --url http://gateway:8080
+    # --metrics exposes /quicktunnel (current hostname) to tunnel-sync on the internal network only.
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://gateway:8080
+
+  tunnel-sync:
+    image: node:22-alpine
+    container_name: cyrkil-tunnel-sync
+    # Exits 0 (and stays down) when Vercel sync isn't configured; restarts only on crashes.
+    restart: on-failure
+    depends_on:
+      - tunnel
+    environment:
+      TUNNEL_METRICS_URL: http://tunnel:2000/quicktunnel
+      VERCEL_TOKEN: ${VERCEL_TOKEN:-}
+      VERCEL_TEAM_ID: ${VERCEL_TEAM_ID:-}
+      GLOBAL_CONFIG_ID: ${GLOBAL_CONFIG_ID:-}
+      CYRKIL_BFF_SECRET: ${CYRKIL_BFF_SECRET:?set CYRKIL_BFF_SECRET in .env}
+    volumes:
+      - ./infra/tunnel-sync/sync.mjs:/sync.mjs:ro
+    command: ["node", "/sync.mjs"]

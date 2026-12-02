@@ -169,19 +169,26 @@ After an intentional `core-api` API change, refresh the contract snapshot with `
 3. **Smoke-test the gateway** (replace the URL):
    - `curl -i https://<random>.trycloudflare.com/api/v1/tenders` -> `403` (no secret).
    - `curl -i -H "X-CYRKIL-BFF-SECRET: <secret>" https://<random>.trycloudflare.com/analytics/demand` -> `200`.
-4. **Configure Vercel** (Project -> Settings -> Environment Variables), then redeploy:
-   - `CORE_API_URL` = `https://<random>.trycloudflare.com`
-   - `ANALYTICS_URL` = `https://<random>.trycloudflare.com`
+4. **Configure Vercel** (Project -> Settings -> Environment Variables; mark secrets *Sensitive*):
+   - `CORE_API_URL` / `ANALYTICS_URL` = `https://<random>.trycloudflare.com` (fallback only; see step 5)
    - `CYRKIL_BFF_SECRET` = same value as `.env`
-   - `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` = demo login for the public URL (`src/proxy.ts`; the app serves `503` on Vercel if unset)
+   - `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` = demo login for the public URL (`src/proxy.ts`; the app serves `503` on Vercel if unset, so it can never go live unprotected). Rotate the password in Vercel without a code change.
+   - `GLOBAL_CONFIG` = connection string of the project's Global Config store (Storage -> Global Config -> connect to project).
 
-   Run the E2E against the deployment: `$env:WEB_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; cd tests; npx playwright test`.
+   `apps/web/vercel.json` sets `git.deploymentEnabled: false`: pushes to `main` (from any agent) **never** auto-deploy. Deploy deliberately from the dashboard (*Deployments -> Redeploy*) or the Vercel API/CLI.
 
    The BFF adds `X-CYRKIL-BFF-SECRET` to every upstream call (JSON and SSE) only when `CYRKIL_BFF_SECRET` is set, so local dev without the gateway is unchanged. All `/api/bff/**` handlers are `force-dynamic`, so Vercel never caches governance, diff or audit responses.
-5. **Stop the tunnel** (the backend keeps running locally):
+5. **Tunnel URL auto-sync (no redeploy on tunnel restart):** the BFF reads `backend_url` from Global Config at request time (30 s cache, keeps the last known URL if Global Config is briefly unreachable, falls back to `CORE_API_URL`/`ANALYTICS_URL`). `cyrkil-tunnel-sync` polls cloudflared's `/quicktunnel` endpoint every 30 s, confirms the new URL reaches the gateway with the secret, then upserts `backend_url`. Enable it by setting `VERCEL_TOKEN`, `VERCEL_TEAM_ID` and `GLOBAL_CONFIG_ID` in `.env`; without them it logs `disabled` and exits 0.
    ```powershell
-   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --profile app rm -sf tunnel gateway
+   docker logs cyrkil-tunnel-sync   # expect: published backend_url=https://<random>.trycloudflare.com
+   ```
+6. **Run the E2E against the deployment:**
+   ```powershell
+   $env:WEB_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; cd tests; npx playwright test
+   ```
+7. **Stop the tunnel** (the backend keeps running locally):
+   ```powershell
+   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --profile app rm -sf tunnel-sync tunnel gateway
    ```
 
-**Limits (demo only):** a quick-tunnel URL changes on every `cyrkil-tunnel` restart, so update both Vercel URLs and redeploy each time. Anyone holding the secret can send any `X-Tenant-ID`, so treat it like a credential and rotate it after demos. Cloudflare documents that quick tunnels do not support Server-Sent Events and cap in-flight requests; use a named Cloudflare tunnel for a durable URL or live alert streaming.
-
+**Limits (demo only):** anyone holding `CYRKIL_BFF_SECRET` can send any `X-Tenant-ID`, and anyone with the Basic Auth login can drive the full demo; rotate both after demos. `VERCEL_TOKEN` has account-wide scope and lives only in the gitignored `.env`. Cloudflare documents that quick tunnels do not support Server-Sent Events and cap in-flight requests at 200; for live alert streaming or a permanent hostname, switch `cyrkil-tunnel` to a named Cloudflare tunnel (`tunnel run --token ...`) and drop `tunnel-sync`.

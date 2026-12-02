@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest): Promise<Response> {
   const once = request.nextUrl.searchParams.get("once") ?? "true";
   const params = new URLSearchParams({ once });
-  const url = `${getCoreApiBaseUrl()}/api/v1/alerts/stream?${params.toString()}`;
+  const url = `${await getCoreApiBaseUrl()}/api/v1/alerts/stream?${params.toString()}`;
   const headers = await buildCoreApiHeaders({ includeIdempotency: false });
 
   try {
