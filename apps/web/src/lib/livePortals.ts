@@ -1,3 +1,5 @@
+import { iso3ToIso2 } from "./portalNormalize";
+
 export type LivePortalId = "TED_EU" | "BOAMP_FR" | "WORLD_BANK" | "SAM_GOV";
 
 export interface LivePortalNotice {
@@ -51,10 +53,6 @@ export const ISO2_TO_ISO3: Record<string, string> = {
   CZ: "CZE",
   GR: "GRC",
 };
-
-const ISO3_TO_ISO2: Record<string, string> = Object.fromEntries(
-  Object.entries(ISO2_TO_ISO3).map(([k, v]) => [v, k])
-);
 
 export function sanitizePortalQuery(raw: string): string {
   return raw
@@ -158,7 +156,7 @@ async function fetchTedNotices(
       ? n["buyer-country"].map(String)
       : [];
     const primaryIso3 = rawCountries[0] ?? "";
-    const country = ISO3_TO_ISO2[primaryIso3] ?? (primaryIso3 || "EU");
+    const country = iso3ToIso2(primaryIso3) ?? (primaryIso3 || "EU");
 
     const title =
       pickLocalizedText(n["notice-title"] as Record<string, unknown>) ??
@@ -349,9 +347,10 @@ async function fetchWorldBankNotices(
         ? `${n.project_name} — ${n.bid_description}`
         : title;
     const deadlineDate = n.submission_deadline_date?.slice(0, 10) ?? null;
+    // World Bank publishes buyer-local time with no zone, so none is appended.
     const deadline =
       deadlineDate && n.submission_deadline_time
-        ? `${deadlineDate}T${n.submission_deadline_time}:00Z`
+        ? `${deadlineDate}T${n.submission_deadline_time}:00`
         : deadlineDate;
 
     const ctry =

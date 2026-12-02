@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { iso3ToIso2 } from "@/lib/portalNormalize";
 import {
-  ISO2_TO_ISO3,
   pickLocalizedText,
   sanitizePortalQuery,
 } from "@/lib/livePortals";
@@ -8,9 +8,6 @@ import {
 export const dynamic = "force-dynamic";
 
 const TIMEOUT_MS = 8_000;
-const ISO3_TO_ISO2: Record<string, string> = Object.fromEntries(
-  Object.entries(ISO2_TO_ISO3).map(([k, v]) => [v, k])
-);
 
 export interface LiveMarketAwardItem {
   id: string;
@@ -73,7 +70,7 @@ async function fetchTedLiveAwards(q: string, limit: number): Promise<LiveMarketA
       buyer_name:
         pickLocalizedText(n["buyer-name"] as Record<string, unknown>) ??
         "EU Contracting Authority",
-      country: ISO3_TO_ISO2[rawC] ?? (rawC || "EU"),
+      country: iso3ToIso2(rawC) ?? (rawC || "EU"),
       winner_name: pickLocalizedText(n["winner-name"] as Record<string, unknown>),
       awarded_value: rawVal != null ? String(rawVal) : null,
       published_on:

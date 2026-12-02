@@ -192,7 +192,7 @@ export function ExportLockGate({
           `- **Package SHA-256 Seal:** \`${success.package_sha256}\``,
           ``,
           `## Deadlines`,
-          `- **Buyer Timezone (${readiness.deadline_summary.buyer_timezone ?? "UTC"}):** ${readiness.deadline_summary.closing_at_buyer_tz ?? readiness.deadline_summary.closing_at_utc ?? "See official notice"}`,
+          `- **Buyer Timezone (${readiness.deadline_summary.buyer_timezone ?? "UNPUBLISHED"}):** ${readiness.deadline_summary.closing_at_buyer_tz ?? readiness.deadline_summary.closing_at_utc ?? "See official notice"}`,
           `- **Local Timezone (${readiness.deadline_summary.user_timezone}):** ${readiness.deadline_summary.closing_at_user_tz ?? readiness.deadline_summary.closing_at_utc ?? "See official notice"}`,
           ``,
           `## Qualified Suppliers (${suppliers.items.length})`,

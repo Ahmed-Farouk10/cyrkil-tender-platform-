@@ -442,6 +442,7 @@
         "description",
         "external_ref",
         "hs_code",
+        "hs_verification_status",
         "official_source_url",
         "sector_code",
         "source_portal",

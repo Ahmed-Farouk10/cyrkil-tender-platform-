@@ -16,9 +16,8 @@ export function PipelineStepper({
 }: PipelineStepperProps) {
   const { locale } = useI18n();
   const normalizedStatus = status.toUpperCase();
-  const isReadyForExport =
-    normalizedStatus === "READY_FOR_EXPORT" || normalizedStatus === "SUBMITTED";
-  const needsReapproval = normalizedStatus === "REQUIRES_REAPPROVAL";
+  const isReadyForExport = normalizedStatus === "APPROVED";
+  const needsReapproval = normalizedStatus === "NEEDS_REAPPROVAL";
 
   const steps = [
     {

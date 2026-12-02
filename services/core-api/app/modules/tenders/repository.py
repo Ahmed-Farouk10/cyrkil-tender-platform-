@@ -184,6 +184,7 @@ class TenderRepository:
         buyer_country: str,
         sector_code: str,
         hs_code: str | None,
+        hs_verification_status: str,
         closing_at_utc: datetime | None,
         buyer_timezone: str | None,
         closing_time_published: bool,
@@ -265,6 +266,7 @@ class TenderRepository:
             tender_version_id=version_id,
             filename=f"{external_ref}_official_notice.html",
             doc_kind="OFFICIAL_NOTICE",
+            # shortcut: hash of source ref, not document bytes; replace when documents are downloaded
             sha256_hash=hashlib.sha256(external_ref.encode("utf-8")).hexdigest(),
             is_restricted=False,
             storage_uri=official_source_url,
@@ -278,7 +280,7 @@ class TenderRepository:
                 "category": "TECHNICAL",
                 "requirement_text": (description or title)[:500],
                 "verbatim_quote": (description or title)[:300],
-                "verification_status": "VERIFIED",
+                "verification_status": "NEEDS_REVIEW",
             }
         ]
         for cl in clause_rows:
@@ -309,7 +311,7 @@ class TenderRepository:
                 hs_code=hs_code,
                 cpv_code=sector_code or None,
                 required_certs_json=[],
-                match_status="VERIFIED" if hs_code else "NEEDS_REVIEW",
+                match_status=hs_verification_status if hs_code else "NEEDS_REVIEW",
             )
         )
 
