@@ -12,6 +12,7 @@ import {
 import { BffHttpError, getTenderDiff, ingestAddendum } from "@/lib/bffClient";
 import { CANONICAL_ADDENDUM_V2_PAYLOAD } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type { TenderDiffResponse } from "@/lib/types";
 
 interface AddendumDiffPanelProps {
@@ -308,8 +309,8 @@ export function AddendumDiffPanel({
                       className="flex items-center justify-between gap-2 rounded-lg border border-caution/30 bg-caution/5 p-3"
                     >
                       <div>
-                        <div className="font-mono text-xs font-semibold text-foreground">
-                          {sec.section_key}
+                        <div className="text-xs font-semibold text-foreground" title={sec.section_key}>
+                          {codeLabel(sec.section_key, locale)}
                         </div>
                         <div className="mt-1 flex items-center gap-1 text-xs text-secondary">
                           <UserCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -318,8 +319,11 @@ export function AddendumDiffPanel({
                           </span>
                         </div>
                       </div>
-                      <span className="rounded-md border border-caution/30 bg-caution/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-caution uppercase">
-                        {sec.status}
+                      <span
+                        title={sec.status}
+                        className="rounded-md border border-caution/30 bg-caution/10 px-2 py-0.5 text-[11px] font-semibold text-caution"
+                      >
+                        {codeLabel(sec.status, locale)}
                       </span>
                     </div>
                   ))

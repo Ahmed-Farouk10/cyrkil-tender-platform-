@@ -21,6 +21,7 @@ import {
   listBidSections,
 } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type {
   DemoActor,
   DraftPreviewResponse,
@@ -51,7 +52,7 @@ export function ExportLockGate({
   actor,
   onDataChanged,
 }: ExportLockGateProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [loadingOfficial, setLoadingOfficial] = useState(false);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [downloading, setDownloading] = useState<"md" | "json" | null>(null);
@@ -176,7 +177,7 @@ export function ExportLockGate({
         const sectionLines = sectionsRes.sections
           .map(
             (sec) =>
-              `- **${sec.section_key}** (v${sec.version}) — Status: \`${sec.status}\` | Reviewer: ${sec.assigned_reviewer_name ?? "Assigned"}`
+              `- **${codeLabel(sec.section_key, "en")}** (${sec.section_key}, v${sec.version}) — Status: \`${sec.status}\` | Reviewer: ${sec.assigned_reviewer_name ?? "Assigned"}`
           )
           .join("\n");
 
@@ -186,7 +187,7 @@ export function ExportLockGate({
           `- **Tender Reference:** ${readiness.external_ref}`,
           `- **Title:** ${readiness.title}`,
           `- **Tender Version:** v${success.tender_version_number}`,
-          `- **Recommendation:** ${readiness.recommendation}`,
+          `- **Recommendation:** ${codeLabel(readiness.recommendation, "en")} (${readiness.recommendation})`,
           `- **Exported By:** ${exportedBy}`,
           `- **Exported At:** ${exportedAt ?? new Date().toISOString()}`,
           `- **Package SHA-256 Seal:** \`${success.package_sha256}\``,
@@ -290,7 +291,10 @@ export function ExportLockGate({
               <AlertOctagon className="h-5 w-5 text-critical" />
               <h3 className="text-sm font-semibold">{t("governance.blockedTitle")}</h3>
             </div>
-            <span className="rounded-md border border-critical/35 bg-critical/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-critical">
+            <span
+              title={codeLabel(blocked.code, locale)}
+              className="rounded-md border border-critical/35 bg-critical/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-critical"
+            >
               {blocked.code} · v{blocked.current_tender_version}
             </span>
           </div>
@@ -314,9 +318,11 @@ export function ExportLockGate({
                     key={sec.section_id}
                     className="rounded-lg border border-critical/25 bg-surface p-2.5"
                   >
-                    <div className="flex items-center justify-between gap-2 font-mono font-semibold text-foreground">
-                      <span>{sec.section_key}</span>
-                      <span className="text-[11px] text-critical">{sec.status}</span>
+                    <div className="flex items-center justify-between gap-2 font-semibold text-foreground">
+                      <span title={sec.section_key}>{codeLabel(sec.section_key, locale)}</span>
+                      <span title={sec.status} className="text-[11px] text-critical">
+                        {codeLabel(sec.status, locale)}
+                      </span>
                     </div>
                     <p className="mt-1 text-[11px] text-secondary">
                       Reviewer: {sec.assigned_reviewer_name ?? "Unassigned"}
@@ -366,7 +372,10 @@ export function ExportLockGate({
                     >
                       <div className="flex items-center justify-between gap-2 font-semibold text-foreground">
                         <span>{sup.legal_name}</span>
-                        <span className="font-mono text-[10px] text-critical">
+                        <span
+                          title={codeLabel(sup.compliance_status, locale)}
+                          className="font-mono text-[10px] text-critical"
+                        >
                           {sup.compliance_status}
                         </span>
                       </div>

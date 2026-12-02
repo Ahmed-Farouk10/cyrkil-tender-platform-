@@ -6,6 +6,7 @@ import { expect, test, type Page, type Response } from "@playwright/test";
  */
 
 const BACKEND_PORTS = new Set(["8000", "8001", "8002", "8003"]);
+const SEED_TENDER_ID = "33333333-3333-4333-8333-333333333301";
 const SECTION_KEYS = ["TECHNICAL_OFFER", "SUPPLIER_SELECTION", "FINANCIAL_OFFER", "ADMINISTRATIVE_FILE"];
 // The only console error the walkthrough is allowed: Chrome logging the deliberate 409 export block
 // (HTTP/1.1 prints "409 (Conflict)"; HTTP/2 on Vercel omits reason phrase and prints "409 ()").
@@ -53,7 +54,7 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
   const m = monitor(page);
 
   await test.step("initial v1 load is clean", async () => {
-    await page.goto("/");
+    await page.goto(`/?tender=${SEED_TENDER_ID}`);
     await expect(page.getByTestId("readiness-recommendation")).toBeVisible();
     await expect(page.getByTestId("ingest-addendum-btn")).toBeVisible();
     await expect(page.getByText("SIMULATED TRIAL SEED").first()).toBeVisible();

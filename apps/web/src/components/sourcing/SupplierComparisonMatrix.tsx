@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { addTenderSupplier, BffHttpError, compareSuppliers } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type { SupplierComparisonItem, SupplierComparisonResponse } from "@/lib/types";
 
 interface SupplierComparisonMatrixProps {
@@ -313,6 +314,7 @@ export function SupplierComparisonMatrix({
                   </div>
 
                   <span
+                    title={codeLabel(item.compliance_status, locale)}
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-xs font-semibold ${complianceBadgeStyle(item.compliance_status)}`}
                   >
                     {item.compliance_status === "COMPLIANT" ? (

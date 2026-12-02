@@ -1,177 +1,194 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AiDocumentLabView } from "@/components/ai/AiDocumentLabView";
 import { GovernanceView } from "@/components/governance/GovernanceView";
 import { MarketIntelligenceView } from "@/components/market/MarketIntelligenceView";
-import { AppShell, type WorkspaceTab } from "@/components/shell/AppShell";
+import { AppShell } from "@/components/shell/AppShell";
+import { ImportedBanner } from "@/components/shell/ImportedBanner";
+import { InlineError } from "@/components/shell/InlineError";
 import { SourcingView } from "@/components/sourcing/SourcingView";
+import { SearchView } from "@/components/tender/SearchView";
+import { TenderListView } from "@/components/tender/TenderListView";
 import { TenderWorkspaceView } from "@/components/tender/TenderWorkspaceView";
 import { getActiveActor, listWorkspaceTenders } from "@/lib/bffClient";
 import { DEFAULT_DEMO_ACTOR, DEFAULT_TENDER_ID } from "@/lib/demoConfig";
-import type { DemoActor, TenderSummaryItem } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
+import { appHref, parseLocation, type WorkspaceTab } from "@/lib/navigation";
+import type { DemoActor, TenderListResponse } from "@/lib/types";
 
-export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("workspace");
+function Home() {
+  const { locale } = useI18n();
+  const router = useRouter();
+  const params = useSearchParams();
   const [refreshKey, setRefreshKey] = useState(0);
   const [actor, setActor] = useState<DemoActor>(DEFAULT_DEMO_ACTOR);
-  const [selectedTenderId, setSelectedTenderId] =
-    useState<string>(DEFAULT_TENDER_ID);
-  const [tenders, setTenders] = useState<TenderSummaryItem[]>([]);
-  const [justImportedBanner, setJustImportedBanner] = useState<{
+  const [actorFailed, setActorFailed] = useState(false);
+  const [actorAttempt, setActorAttempt] = useState(0);
+  const [list, setList] = useState<TenderListResponse | null>(null);
+  const [listFailed, setListFailed] = useState(false);
+  const [imported, setImported] = useState<{
+    tenderId: string;
     externalRef: string;
     title: string;
   } | null>(null);
 
   useEffect(() => {
     let mounted = true;
+    setActorFailed(false);
     void getActiveActor()
       .then((res) => {
         if (mounted) setActor(res);
       })
       .catch(() => {
-        // Keep default actor when BFF is not yet reachable
+        if (mounted) setActorFailed(true);
       });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [actorAttempt]);
 
   useEffect(() => {
     let mounted = true;
+    setListFailed(false);
     void listWorkspaceTenders()
       .then((res) => {
-        if (mounted) setTenders(res.items);
+        if (mounted) setList(res);
       })
       .catch(() => {
-        // Non-fatal: keep existing list
+        if (mounted) setListFailed(true);
       });
     return () => {
       mounted = false;
     };
   }, [refreshKey]);
 
+  const tenders = list?.items ?? [];
+  const requested = params.get("tender");
+  // A tender missing from a complete (not truncated at 50) list is unknown; a just-imported one
+  // may not be in the list yet.
+  const unknown =
+    list !== null &&
+    list.items.length < 50 &&
+    requested !== imported?.tenderId &&
+    !list.items.some((t) => t.id === requested);
+  const { view, tenderId: chosenTenderId } = parseLocation(
+    params.get("view"),
+    unknown ? null : requested
+  );
+  const tenderId = chosenTenderId ?? DEFAULT_TENDER_ID;
+  const activeTender = tenders.find((t) => t.id === tenderId);
+
+  const go = (nextView: WorkspaceTab, nextTender: string | null = chosenTenderId) => {
+    // Re-opening Search from Search would drop the query from the URL.
+    if (nextView === "search" && view === "search") return;
+    router.push(appHref(nextView, nextTender));
+  };
+
   const handleDataChanged = useCallback(() => {
     setRefreshKey((prev) => prev + 1);
   }, []);
 
-  const handleTenderImported = useCallback(
-    (newTenderId: string, meta?: { externalRef: string; title: string }) => {
-      setSelectedTenderId(newTenderId);
-      setRefreshKey((prev) => prev + 1);
-      if (meta) {
-        setJustImportedBanner(meta);
-      }
-      if (typeof window !== "undefined") {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-    },
-    []
-  );
-
-  const activeTender = tenders.find((t) => t.id === selectedTenderId);
+  const handleTenderImported = (
+    newTenderId: string,
+    meta?: { externalRef: string; title: string }
+  ) => {
+    setImported(meta ? { tenderId: newTenderId, ...meta } : null);
+    handleDataChanged();
+    go("workspace", newTenderId);
+  };
 
   return (
     <AppShell
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      tenderId={selectedTenderId}
+      activeTab={view}
+      onTabChange={(next) => go(next)}
+      tenderId={tenderId}
       tenders={tenders}
       onSelectTender={(id) => {
-        setSelectedTenderId(id);
-        setJustImportedBanner(null);
+        setImported(null);
+        go(view === "tenders" || view === "search" ? "workspace" : view, id);
       }}
       refreshKey={refreshKey}
       actor={actor}
-      onActorChange={setActor}
+      onActorChange={(next) => {
+        setActor(next);
+        setActorFailed(false);
+      }}
     >
-      {justImportedBanner ? (
-        <div
-          data-testid="tender-imported-banner"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/35 bg-success/10 px-4 py-3 text-xs"
-        >
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-success/40 bg-success/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
-                LIVE TENDER SELECTED
-              </span>
-              <span className="font-mono font-semibold text-foreground">
-                {justImportedBanner.externalRef}
-              </span>
-            </div>
-            <p className="mt-1 truncate text-secondary">
-              {justImportedBanner.title}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setActiveTab("sourcing")}
-              className="btn-secondary px-2.5 py-1 text-[11px]"
-            >
-              Go to Sourcing →
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("governance")}
-              className="btn-secondary px-2.5 py-1 text-[11px]"
-            >
-              Go to Governance →
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("market")}
-              className="btn-secondary px-2.5 py-1 text-[11px]"
-            >
-              Open in Market →
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("ai-lab")}
-              className="btn-secondary px-2.5 py-1 text-[11px]"
-            >
-              Open in AI Lab →
-            </button>
-            <button
-              type="button"
-              onClick={() => setJustImportedBanner(null)}
-              aria-label="Dismiss"
-              className="ml-1 rounded-md px-2 py-1 text-muted hover:text-foreground"
-            >
-              ×
-            </button>
-          </div>
-        </div>
+      {listFailed ? (
+        <InlineError
+          message={
+            locale === "fr"
+              ? "Impossible de charger la liste des appels d'offres."
+              : "Could not load the tender list."
+          }
+          onRetry={handleDataChanged}
+        />
+      ) : null}
+      {actorFailed ? (
+        <InlineError
+          message={
+            locale === "fr"
+              ? `Impossible de charger votre identité de réviseur ; affichage de ${actor.name}.`
+              : `Could not load your reviewer identity; showing ${actor.name}.`
+          }
+          onRetry={() => setActorAttempt((n) => n + 1)}
+        />
       ) : null}
 
-      {activeTab === "workspace" ? (
-        <TenderWorkspaceView
-          tenderId={selectedTenderId}
+      {imported && imported.tenderId === tenderId ? (
+        <ImportedBanner
+          {...imported}
+          activeView={view}
           refreshKey={refreshKey}
-          onDataChanged={handleDataChanged}
-          onNavigateTab={setActiveTab}
+          onNavigate={(next) => go(next)}
+          onDismiss={() => setImported(null)}
+        />
+      ) : null}
+
+      {view === "tenders" ? (
+        <TenderListView
+          tenders={list?.items ?? null}
+          failed={listFailed}
+          onOpen={(id) => go("workspace", id)}
+          onSearch={() => go("search")}
+        />
+      ) : view === "search" ? (
+        <SearchView
+          initialQuery={params.get("q") ?? ""}
+          initialCountry={params.get("country") ?? "ALL"}
+          // replace, not push: refining a search should not add a history entry per attempt
+          onSearch={(query, country) =>
+            router.replace(appHref("search", chosenTenderId, { query, country }), { scroll: false })
+          }
+          onOpenMarket={() => go("market")}
           onTenderImported={handleTenderImported}
         />
-      ) : activeTab === "sourcing" ? (
+      ) : view === "workspace" ? (
+        <TenderWorkspaceView
+          key={tenderId}
+          tenderId={tenderId}
+          refreshKey={refreshKey}
+          onDataChanged={handleDataChanged}
+          onNavigateTab={(next) => go(next)}
+        />
+      ) : view === "sourcing" ? (
         <SourcingView
-          tenderId={selectedTenderId}
+          key={tenderId}
+          tenderId={tenderId}
           activeTender={activeTender}
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
         />
-      ) : activeTab === "market" ? (
-        <MarketIntelligenceView
-          refreshKey={refreshKey}
-          activeTender={activeTender}
-        />
-      ) : activeTab === "ai-lab" ? (
-        <AiDocumentLabView
-          activeTender={activeTender}
-          activeTenderTitle={activeTender?.title}
-        />
+      ) : view === "market" ? (
+        <MarketIntelligenceView refreshKey={refreshKey} activeTender={activeTender} />
+      ) : view === "ai-lab" ? (
+        <AiDocumentLabView activeTender={activeTender} activeTenderTitle={activeTender?.title} />
       ) : (
         <GovernanceView
-          tenderId={selectedTenderId}
+          key={tenderId}
+          tenderId={tenderId}
           activeTender={activeTender}
           actor={actor}
           refreshKey={refreshKey}
@@ -179,5 +196,14 @@ export default function HomePage() {
         />
       )}
     </AppShell>
+  );
+}
+
+export default function HomePage() {
+  // useSearchParams needs a Suspense boundary for the static prerender.
+  return (
+    <Suspense>
+      <Home />
+    </Suspense>
   );
 }
