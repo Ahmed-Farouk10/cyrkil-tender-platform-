@@ -60,6 +60,7 @@ export function SupplierComparisonMatrix({
   onDataChanged,
 }: SupplierComparisonMatrixProps) {
   const { locale, t } = useI18n();
+  const isFr = locale === "fr";
   const [data, setData] = useState<SupplierComparisonResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +119,44 @@ export function SupplierComparisonMatrix({
     }
   }
 
+  const roleLabel = (role: string): string => {
+    switch (role) {
+      case "FACTORY":
+        return isFr ? "Usine" : "Factory";
+      case "TRADER":
+        return isFr ? "Négociant" : "Trader";
+      case "AGENT":
+        return "Agent";
+      default:
+        return role;
+    }
+  };
+
+  const sanctionsLabel = (status: string): string => {
+    switch (status) {
+      case "CLEAR":
+        return isFr ? "Conforme" : "Clear";
+      case "NEEDS_REVIEW":
+        return isFr ? "À vérifier" : "Needs review";
+      case "FLAGGED":
+        return isFr ? "Signalé" : "Flagged";
+      case "BLOCKED":
+        return isFr ? "Bloqué" : "Blocked";
+      default:
+        return status;
+    }
+  };
+
+  const pricingBasisLabel = (basis: string): string => {
+    if (basis === "CONFIRMED_QUOTE") {
+      return isFr ? "Devis confirmé" : "Confirmed Quote";
+    }
+    if (basis === "INITIAL_ESTIMATE") {
+      return isFr ? "Estimation initiale" : "Initial Estimate";
+    }
+    return basis;
+  };
+
   return (
     <section
       className="glass-panel rounded-xl p-6"
@@ -130,9 +169,13 @@ export function SupplierComparisonMatrix({
           </h2>
           {data && (
             <p className="mt-0.5 font-mono text-xs tabular-nums text-muted">
-              Version v{data.version_number} · Bid validity: {data.bid_validity_days} days
-              {data.validity_end_date ? ` (until ${data.validity_end_date})` : ""} ·{" "}
-              {data.total_suppliers} suppliers
+              {isFr
+                ? `Version v${data.version_number} · Validité de l'offre : ${data.bid_validity_days} jours${
+                    data.validity_end_date ? ` (jusqu'au ${data.validity_end_date})` : ""
+                  } · ${data.total_suppliers} fournisseurs`
+                : `Version v${data.version_number} · Bid validity: ${data.bid_validity_days} days${
+                    data.validity_end_date ? ` (until ${data.validity_end_date})` : ""
+                  } · ${data.total_suppliers} suppliers`}
             </p>
           )}
         </div>
@@ -144,7 +187,13 @@ export function SupplierComparisonMatrix({
             className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
           >
             <Plus className="h-3.5 w-3.5 text-primary" />
-            {showAddForm ? "Close Form" : "Add Supplier / Factory"}
+            {showAddForm
+              ? isFr
+                ? "Fermer le formulaire"
+                : "Close Form"
+              : isFr
+                ? "Ajouter fournisseur / usine"
+                : "Add Supplier / Factory"}
           </button>
           <button
             type="button"
@@ -165,23 +214,33 @@ export function SupplierComparisonMatrix({
           className="mt-4 space-y-3 rounded-lg border border-border bg-surface-raised/60 p-4 text-xs"
         >
           <div className="font-display text-sm font-semibold text-foreground">
-            Qualify &amp; Add Supplier to Active Tender
+            {isFr
+              ? "Qualifier et ajouter un fournisseur à l'appel d'offres"
+              : "Qualify & Add Supplier to Active Tender"}
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="space-y-1">
-              <span className="font-medium text-secondary">Legal Name</span>
+              <span className="font-medium text-secondary">
+                {isFr ? "Raison sociale" : "Legal Name"}
+              </span>
               <input
                 type="text"
                 required
                 value={legalName}
                 onChange={(e) => setLegalName(e.target.value)}
-                placeholder="e.g. Nile Electro-Mechanical Co."
+                placeholder={
+                  isFr
+                    ? "ex. Nile Electro-Mechanical Co."
+                    : "e.g. Nile Electro-Mechanical Co."
+                }
                 data-testid="add-supplier-name"
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
               />
             </label>
             <label className="space-y-1">
-              <span className="font-medium text-secondary">Role</span>
+              <span className="font-medium text-secondary">
+                {isFr ? "Rôle" : "Role"}
+              </span>
               <select
                 value={supplierRole}
                 onChange={(e) =>
@@ -189,13 +248,15 @@ export function SupplierComparisonMatrix({
                 }
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
               >
-                <option value="FACTORY">FACTORY</option>
-                <option value="TRADER">TRADER</option>
-                <option value="AGENT">AGENT</option>
+                <option value="FACTORY">{roleLabel("FACTORY")}</option>
+                <option value="TRADER">{roleLabel("TRADER")}</option>
+                <option value="AGENT">{roleLabel("AGENT")}</option>
               </select>
             </label>
             <label className="space-y-1">
-              <span className="font-medium text-secondary">Origin (ISO-2)</span>
+              <span className="font-medium text-secondary">
+                {isFr ? "Origine (ISO-2)" : "Origin (ISO-2)"}
+              </span>
               <input
                 type="text"
                 required
@@ -207,7 +268,9 @@ export function SupplierComparisonMatrix({
               />
             </label>
             <label className="space-y-1">
-              <span className="font-medium text-secondary">Sanctions Screening</span>
+              <span className="font-medium text-secondary">
+                {t("suppliers.sanctions")}
+              </span>
               <select
                 value={sanctionsStatus}
                 onChange={(e) =>
@@ -215,14 +278,14 @@ export function SupplierComparisonMatrix({
                 }
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
               >
-                <option value="CLEAR">CLEAR</option>
-                <option value="NEEDS_REVIEW">NEEDS_REVIEW</option>
+                <option value="CLEAR">{sanctionsLabel("CLEAR")}</option>
+                <option value="NEEDS_REVIEW">{sanctionsLabel("NEEDS_REVIEW")}</option>
               </select>
             </label>
           </div>
           <label className="block space-y-1">
             <span className="font-medium text-secondary">
-              {locale === "fr"
+              {isFr
                 ? "Certificats déclarés, non vérifiés (séparés par des virgules)"
                 : "Declared certificates, unverified (comma-separated)"}
             </span>
@@ -240,7 +303,7 @@ export function SupplierComparisonMatrix({
               onClick={() => setShowAddForm(false)}
               className="btn-secondary px-3 py-1.5 text-xs"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
@@ -248,7 +311,13 @@ export function SupplierComparisonMatrix({
               data-testid="add-supplier-submit"
               className="btn-cta px-4 py-1.5 text-xs"
             >
-              {submitting ? "Saving…" : "Qualify & Add Supplier"}
+              {submitting
+                ? isFr
+                  ? "Enregistrement…"
+                  : "Saving…"
+                : isFr
+                  ? "Qualifier et ajouter"
+                  : "Qualify & Add Supplier"}
             </button>
           </div>
         </form>
@@ -267,10 +336,14 @@ export function SupplierComparisonMatrix({
       ) : data && data.items.length === 0 ? (
         <div className="mt-4 rounded-lg border border-dashed border-border bg-surface-raised/40 p-6 text-center">
           <p className="text-sm font-medium text-foreground">
-            No suppliers qualified for this tender yet.
+            {isFr
+              ? "Aucun fournisseur qualifié pour cet appel d'offres pour le moment."
+              : "No suppliers qualified for this tender yet."}
           </p>
           <p className="mt-1 text-xs text-muted">
-            Add a factory, trader, or agent above to run deterministic certificate &amp; sanctions compliance checks.
+            {isFr
+              ? "Ajoutez une usine, un négociant ou un agent ci-dessus pour exécuter les contrôles déterministes de certificats et de sanctions."
+              : "Add a factory, trader, or agent above to run deterministic certificate & sanctions compliance checks."}
           </p>
           {!showAddForm && (
             <button
@@ -279,7 +352,7 @@ export function SupplierComparisonMatrix({
               className="btn-cta mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Supplier / Factory
+              {isFr ? "Ajouter fournisseur / usine" : "Add Supplier / Factory"}
             </button>
           )}
         </div>
@@ -303,13 +376,17 @@ export function SupplierComparisonMatrix({
                         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${roleBadgeStyle(item.supplier_role)}`}
                       >
                         {item.is_direct_factory && <Factory className="h-3 w-3" />}
-                        {item.supplier_role}
+                        {roleLabel(item.supplier_role)}
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">
-                      Origin: {item.origin_country}
-                      {item.lei_or_reg_number ? ` · Reg: ${item.lei_or_reg_number}` : ""}
-                      {item.boq_item_code ? ` · BoQ: ${item.boq_item_code}` : ""}
+                      {isFr ? "Origine :" : "Origin:"} {item.origin_country}
+                      {item.lei_or_reg_number
+                        ? ` · ${isFr ? "Imm. :" : "Reg:"} ${item.lei_or_reg_number}`
+                        : ""}
+                      {item.boq_item_code
+                        ? ` · ${isFr ? "DQE :" : "BoQ:"} ${item.boq_item_code}`
+                        : ""}
                     </p>
                   </div>
 
@@ -322,7 +399,10 @@ export function SupplierComparisonMatrix({
                     ) : (
                       <XCircle className="h-3.5 w-3.5" />
                     )}
-                    {item.compliance_status}
+                    <span>{item.compliance_status}</span>
+                    <span className="font-sans font-normal opacity-80">
+                      {codeLabel(item.compliance_status, locale)}
+                    </span>
                   </span>
                 </div>
 
@@ -336,7 +416,7 @@ export function SupplierComparisonMatrix({
                     <span
                       className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold ${sanctionsBadgeStyle(item.sanctions_screening_status)}`}
                     >
-                      {item.sanctions_screening_status}
+                      {sanctionsLabel(item.sanctions_screening_status)}
                     </span>
                     {item.sanctions_source && (
                       <span className="font-mono text-[10px] text-[var(--text-muted)]">
@@ -348,11 +428,13 @@ export function SupplierComparisonMatrix({
 
                 {/* Gap Reasons */}
                 {item.gap_reasons.length > 0 && (
-                  <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3">
-                    <p className="text-xs font-semibold text-rose-300">
-                      Compliance Gaps ({item.gap_reasons.length})
+                  <div className="rounded-lg border border-critical/30 bg-critical/10 p-3">
+                    <p className="text-xs font-semibold text-critical">
+                      {isFr
+                        ? `Écarts de conformité (${item.gap_reasons.length})`
+                        : `Compliance Gaps (${item.gap_reasons.length})`}
                     </p>
-                    <ul className="mt-1 space-y-1 text-xs text-rose-200/90">
+                    <ul className="mt-1 space-y-1 text-xs text-critical">
                       {item.gap_reasons.map((gap, idx) => (
                         <li key={`${gap}-${idx}`}>• {gap}</li>
                       ))}
@@ -383,21 +465,25 @@ export function SupplierComparisonMatrix({
                           <span
                             className={
                               cert.is_expiring_before_validity_end
-                                ? "text-amber-400"
+                                ? "text-caution"
                                 : "text-[var(--text-secondary)]"
                             }
                           >
-                            Exp: {cert.expires_at}
+                            {isFr ? "Exp. :" : "Exp:"} {cert.expires_at}
                           </span>
                           {cert.is_expiring_before_validity_end && (
                             <AlertTriangle
-                              className="h-3.5 w-3.5 text-amber-400"
-                              aria-label="Expires before bid validity end"
+                              className="h-3.5 w-3.5 text-caution"
+                              aria-label={
+                                isFr
+                                  ? "Expire avant la fin de validité de l'offre"
+                                  : "Expires before bid validity end"
+                              }
                             />
                           )}
                           <span
                             className={
-                              cert.is_verified ? "text-emerald-400" : "text-amber-400"
+                              cert.is_verified ? "text-success" : "text-caution"
                             }
                           >
                             {cert.verification_status}
@@ -407,8 +493,8 @@ export function SupplierComparisonMatrix({
                     ))}
                   </div>
                   {item.missing_certs.length > 0 && (
-                    <p className="mt-1.5 font-mono text-[11px] text-rose-400">
-                      Missing: {item.missing_certs.join(", ")}
+                    <p className="mt-1.5 font-mono text-[11px] text-critical">
+                      {isFr ? "Manquants :" : "Missing:"} {item.missing_certs.join(", ")}
                     </p>
                   )}
                 </div>
@@ -416,11 +502,15 @@ export function SupplierComparisonMatrix({
                 {/* Landed Cost Quotes */}
                 <div>
                   <h4 className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                    Landed Cost Quotes ({item.landed_cost_quotes.length})
+                    {isFr
+                      ? `Devis de coût rendu (${item.landed_cost_quotes.length})`
+                      : `Landed Cost Quotes (${item.landed_cost_quotes.length})`}
                   </h4>
                   {item.landed_cost_quotes.length === 0 ? (
                     <p className="mt-1 text-xs text-[var(--text-muted)]">
-                      No landed cost quotes attached.
+                      {isFr
+                        ? "Aucun devis de coût rendu associé."
+                        : "No landed cost quotes attached."}
                     </p>
                   ) : (
                     <div className="mt-2 space-y-2">
@@ -434,14 +524,15 @@ export function SupplierComparisonMatrix({
                               <span
                                 className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                                   quote.pricing_basis === "CONFIRMED_QUOTE"
-                                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
-                                    : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                                    ? "border-success/30 bg-success/10 text-success"
+                                    : "border-caution/30 bg-caution/10 text-caution"
                                 }`}
                               >
-                                {quote.pricing_basis}
+                                {pricingBasisLabel(quote.pricing_basis)}
                               </span>
                               <span className="font-mono text-[var(--text-secondary)]">
-                                {quote.incoterm} · {quote.transit_days}d
+                                {quote.incoterm} · {quote.transit_days}
+                                {isFr ? " j" : "d"}
                               </span>
                             </div>
                             <span className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
@@ -449,12 +540,24 @@ export function SupplierComparisonMatrix({
                             </span>
                           </div>
                           <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[11px] text-[var(--text-muted)] sm:grid-cols-3">
-                            <span>Goods: {quote.goods_value}</span>
-                            <span>Freight: {quote.freight_cost}</span>
-                            <span>Ins: {quote.insurance_cost}</span>
-                            <span>Duty: {quote.customs_duty}</span>
-                            <span>Handling: {quote.handling_inland_cost}</span>
-                            <span>BG Fee: {quote.bank_guarantee_fee}</span>
+                            <span>
+                              {isFr ? "Marchandises :" : "Goods:"} {quote.goods_value}
+                            </span>
+                            <span>
+                              {isFr ? "Fret :" : "Freight:"} {quote.freight_cost}
+                            </span>
+                            <span>
+                              {isFr ? "Assur. :" : "Ins:"} {quote.insurance_cost}
+                            </span>
+                            <span>
+                              {isFr ? "Douane :" : "Duty:"} {quote.customs_duty}
+                            </span>
+                            <span>
+                              {isFr ? "Manut. :" : "Handling:"} {quote.handling_inland_cost}
+                            </span>
+                            <span>
+                              {isFr ? "Gar. banc. :" : "BG Fee:"} {quote.bank_guarantee_fee}
+                            </span>
                           </div>
                         </div>
                       ))}
