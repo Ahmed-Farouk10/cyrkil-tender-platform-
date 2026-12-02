@@ -43,8 +43,41 @@ function getSanctionsBadgeClass(status: BidReadinessResponse["sanctions_gate_sum
   }
 }
 
+function formatReadableDate(
+  iso: string | null | undefined,
+  timeZone?: string,
+  locale?: string
+): string {
+  if (!iso) return "—";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  const tag = locale === "fr" ? "fr-FR" : "en-GB";
+  try {
+    return new Intl.DateTimeFormat(tag, {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      ...(timeZone ? { timeZone } : {}),
+    }).format(parsed);
+  } catch {
+    try {
+      return new Intl.DateTimeFormat(tag, {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(parsed);
+    } catch {
+      return iso;
+    }
+  }
+}
+
 export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [data, setData] = useState<BidReadinessResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -133,7 +166,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
       </div>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+        <div role="alert" className="mt-4 rounded-xl border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
           {t("common.error")}: {error}
         </div>
       )}
@@ -157,8 +190,12 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
                   {data.deadline_summary.buyer_timezone ?? "UNPUBLISHED"}
                 </span>
               </div>
-              <div className="font-mono text-[11px] text-[var(--text-secondary)]">
-                {data.deadline_summary.closing_at_buyer_tz ?? "—"}
+              <div className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                {formatReadableDate(
+                  data.deadline_summary.closing_at_buyer_tz,
+                  data.deadline_summary.buyer_timezone ?? undefined,
+                  locale
+                )}
               </div>
               <div className="flex justify-between gap-2 pt-1">
                 <span className="text-[var(--text-muted)]">{t("readiness.userTz")}:</span>
@@ -166,8 +203,12 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
                   {data.deadline_summary.user_timezone}
                 </span>
               </div>
-              <div className="font-mono text-[11px] text-[var(--text-secondary)]">
-                {data.deadline_summary.closing_at_user_tz ?? "—"}
+              <div className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                {formatReadableDate(
+                  data.deadline_summary.closing_at_user_tz,
+                  data.deadline_summary.user_timezone,
+                  locale
+                )}
               </div>
               <div className="pt-1">
                 <span className="rounded bg-[var(--bg-surface-raised)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
@@ -175,7 +216,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
                 </span>
               </div>
               {data.deadline_summary.warnings.length > 0 && (
-                <ul className="mt-1 space-y-0.5 text-[11px] text-amber-400">
+                <ul className="mt-1 space-y-0.5 text-[11px] text-caution">
                   {data.deadline_summary.warnings.map((w) => (
                     <li key={w}>• {w}</li>
                   ))}
@@ -191,11 +232,11 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
               <span>Suppliers</span>
             </div>
             <div className="mt-3 flex items-baseline gap-3">
-              <span className="font-mono text-2xl font-bold tabular-nums text-emerald-400">
+              <span className="font-mono text-2xl font-bold tabular-nums text-success">
                 {data.supplier_summary.compliant_count}
               </span>
               <span className="text-xs text-[var(--text-secondary)]">compliant</span>
-              <span className="font-mono text-lg font-semibold tabular-nums text-rose-400">
+              <span className="font-mono text-lg font-semibold tabular-nums text-critical">
                 {data.supplier_summary.non_compliant_count}
               </span>
               <span className="text-xs text-[var(--text-secondary)]">non-compliant</span>
@@ -227,7 +268,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
           {/* Sanctions Gate */}
           <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+              <ShieldAlert className="h-3.5 w-3.5 text-caution" />
               <span>{t("readiness.sanctionsGate")}</span>
             </div>
             <div className="mt-2">
@@ -248,13 +289,13 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
           {/* Missing Documents */}
           <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 md:col-span-2 lg:col-span-4">
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              <FileWarning className="h-3.5 w-3.5 text-amber-400" />
+              <FileWarning className="h-3.5 w-3.5 text-caution" />
               <span>
                 {t("readiness.missingDocs")} ({data.missing_documents.length})
               </span>
             </div>
             {data.missing_documents.length === 0 ? (
-              <p className="mt-2 text-xs text-emerald-400">
+              <p className="mt-2 text-xs text-success">
                 All required documents present for active tender version.
               </p>
             ) : (
@@ -262,7 +303,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
                 {data.missing_documents.map((doc, idx) => (
                   <li
                     key={`${doc}-${idx}`}
-                    className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-xs text-amber-300"
+                    className="rounded-lg border border-caution/30 bg-caution/10 px-2.5 py-1 font-mono text-xs text-caution"
                   >
                     {doc}
                   </li>
