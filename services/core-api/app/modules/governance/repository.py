@@ -32,6 +32,16 @@ class GovernanceRepository:
         stmt = select(Tender).where(Tender.tenant_id == tenant_id, Tender.id == tender_id)
         return (await session.execute(stmt)).scalar_one_or_none()
 
+    async def get_user_role(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        user_id: UUID,
+    ) -> str | None:
+        await set_tenant_context(session, tenant_id)
+        stmt = select(User.role).where(User.tenant_id == tenant_id, User.id == user_id)
+        return (await session.execute(stmt)).scalar_one_or_none()
+
     async def get_tender_version(
         self,
         session: AsyncSession,

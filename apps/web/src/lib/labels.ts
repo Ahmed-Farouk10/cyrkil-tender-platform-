@@ -22,6 +22,9 @@ const LABELS: Record<Locale, Record<string, string>> = {
     CANCELLED: "Cancelled",
     DISPATCHED: "Sent",
     SENT: "Sent",
+    TECHNICAL_BID_LEAD: "Technical bid lead",
+    COMMERCIAL_LEAD: "Commercial lead",
+    AUTHORIZED_SIGNATORY: "Authorized signatory",
     COMPLIANT: "Meets requirements",
     NON_COMPLIANT: "Does not meet requirements",
     STALE_VERSION_APPROVAL_BLOCKED: "Approvals are older than the latest addendum",
@@ -46,6 +49,9 @@ const LABELS: Record<Locale, Record<string, string>> = {
     CANCELLED: "Annulé",
     DISPATCHED: "Envoyé",
     SENT: "Envoyé",
+    TECHNICAL_BID_LEAD: "Responsable technique",
+    COMMERCIAL_LEAD: "Responsable commercial",
+    AUTHORIZED_SIGNATORY: "Signataire habilité",
     COMPLIANT: "Conforme aux exigences",
     NON_COMPLIANT: "Non conforme aux exigences",
     STALE_VERSION_APPROVAL_BLOCKED: "Les approbations sont antérieures au dernier additif",
@@ -56,4 +62,17 @@ const LABELS: Record<Locale, Record<string, string>> = {
 export function codeLabel(code: string, locale: Locale): string {
   const key = code.toUpperCase().replace(/^DEADLINE_REMINDER_V\d+$/, "DEADLINE_REMINDER");
   return LABELS[locale][key] ?? code;
+}
+
+/** Message for a 403 ROLE_NOT_PERMITTED detail; null for any other error. */
+export function roleDeniedMessage(detail: unknown, locale: Locale): string | null {
+  const d = detail as { code?: string; required_roles?: string[]; actor_role?: string | null } | null;
+  if (d?.code !== "ROLE_NOT_PERMITTED") return null;
+  const required = (d.required_roles ?? [])
+    .map((r) => codeLabel(r, locale))
+    .join(locale === "fr" ? " ou " : " or ");
+  const own = d.actor_role ? codeLabel(d.actor_role, locale) : locale === "fr" ? "inconnu" : "unknown";
+  return locale === "fr"
+    ? `Action refusée (HTTP 403) : votre rôle (${own}) n'est pas autorisé. Rôle requis : ${required}.`
+    : `Not permitted (HTTP 403): your role (${own}) cannot do this. Required role: ${required}.`;
 }

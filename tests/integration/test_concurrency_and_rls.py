@@ -20,6 +20,7 @@ from app.seed.trial_seed import (
     TENDER_SEED_ID,
     TENDER_V1_ID,
     USER_CLAIRE_ID,
+    USER_JEANLUC_ID,
     USER_KARIM_ID,
 )
 from conftest import ADDENDUM_V2_PAYLOAD, CORE_API_URL, PG_ADMIN_DSN, PG_APP_DSN, PG_READONLY_DSN, core_headers
@@ -70,7 +71,7 @@ def _assert_post_race_invariants(approval: httpx.Response, addendum: httpx.Respo
 
     export = httpx.post(
         f"{CORE_API_URL}{TENDER}/bids/export",
-        headers=core_headers(USER_CLAIRE_ID, f"race-export-{uuid4()}"),
+        headers=core_headers(USER_JEANLUC_ID, f"race-export-{uuid4()}"),
         json={"draft_preview": False},
         timeout=30.0,
     )

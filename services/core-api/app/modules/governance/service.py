@@ -1,5 +1,6 @@
 """Business logic for bid section state machine, optimistic locking, and export gate."""
 
+from datetime import UTC, datetime
 import hashlib
 import json
 from typing import Any
@@ -10,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
-from app.core.metrics import EXPORT_LOCK_BLOCKS, OPTIMISTIC_LOCK_CONFLICTS
+from app.core.metrics import EXPORT_LOCK_BLOCKS, OPTIMISTIC_LOCK_CONFLICTS, ROLE_DENIALS
 from app.db.models import ApprovalRecord, OutboxEvent
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
@@ -22,6 +23,15 @@ ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     "APPROVED": {"NEEDS_REAPPROVAL", "BLOCKED"},
     "NEEDS_REAPPROVAL": {"IN_REVIEW", "APPROVED", "BLOCKED"},
     "BLOCKED": {"DRAFT", "IN_REVIEW"},
+}
+
+SIGNATORY_ROLE = "AUTHORIZED_SIGNATORY"
+# Who may approve each section besides the signatory; unlisted sections are signatory-only.
+SECTION_APPROVER_ROLES: dict[str, str] = {
+    "TECHNICAL_OFFER": "TECHNICAL_BID_LEAD",
+    "SUPPLIER_SELECTION": "TECHNICAL_BID_LEAD",
+    "FINANCIAL_OFFER": "COMMERCIAL_LEAD",
+    "ADMINISTRATIVE_FILE": SIGNATORY_ROLE,
 }
 
 
@@ -88,6 +98,26 @@ class GovernanceService:
         self._audit = audit_service or AuditService()
         self._idempotency = idempotency_service or IdempotencyService()
 
+    async def _require_role(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        required_roles: list[str],
+    ) -> None:
+        """Reject unless the actor's stored role (never the request header) is permitted."""
+        actor_role = await self._repository.get_user_role(session, tenant_id, actor_id)
+        if actor_role not in required_roles:
+            ROLE_DENIALS.inc()
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "ROLE_NOT_PERMITTED",
+                    "required_roles": required_roles,
+                    "actor_role": actor_role,
+                },
+            )
+
     async def list_bid_sections(
         self,
         session: AsyncSession,
@@ -133,6 +163,21 @@ class GovernanceService:
         endpoint = f"POST:/api/v1/tenders/{tender_id}/bid-sections/{section_id}/transition"
         request_hash = self._idempotency.compute_request_hash(payload.model_dump(mode="json"))
 
+        tender = await self._repository.get_tender(session, tenant_id, tender_id)
+        if tender is None:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+
+        section = await self._repository.get_bid_section(session, tenant_id, tender_id, section_id)
+        if section is None:
+            raise HTTPException(status_code=404, detail="Bid section not found.")
+
+        # Authorize before the idempotency replay: cached responses are not keyed by actor.
+        if payload.target_status == "APPROVED":
+            approver = SECTION_APPROVER_ROLES.get(section.section_key, SIGNATORY_ROLE)
+            await self._require_role(
+                session, tenant_id, actor_id, list(dict.fromkeys([approver, SIGNATORY_ROLE]))
+            )
+
         cached = await self._idempotency.get_cached_response(
             session=session,
             tenant_id=tenant_id,
@@ -142,14 +187,6 @@ class GovernanceService:
         )
         if cached is not None:
             return cached["status_code"], cached["body"]
-
-        tender = await self._repository.get_tender(session, tenant_id, tender_id)
-        if tender is None:
-            raise HTTPException(status_code=404, detail="Tender not found.")
-
-        section = await self._repository.get_bid_section(session, tenant_id, tender_id, section_id)
-        if section is None:
-            raise HTTPException(status_code=404, detail="Bid section not found.")
 
         previous_status = section.status
         allowed = ALLOWED_TRANSITIONS.get(previous_status, set())
@@ -170,6 +207,13 @@ class GovernanceService:
         reviewer_id = (
             actor_id if payload.target_status in ("IN_REVIEW", "APPROVED") else None
         )
+        # Snapshot before the UPDATE, which rewrites the in-memory section.
+        read_version = section.version
+        acknowledged_items = (
+            list(section.missing_items_json or [])
+            if payload.target_status == "APPROVED" and payload.clear_missing_items
+            else []
+        )
         rowcount = await self._repository.atomic_transition_section(
             session=session,
             tenant_id=tenant_id,
@@ -181,7 +225,8 @@ class GovernanceService:
             clear_missing_items=payload.clear_missing_items,
             assigned_reviewer_id=reviewer_id,
         )
-        if rowcount == 0:
+        # A version that moved after our read would clear items we never recorded.
+        if rowcount == 0 or read_version != payload.expected_version:
             OPTIMISTIC_LOCK_CONFLICTS.inc()
             raise HTTPException(
                 status_code=409,
@@ -189,7 +234,7 @@ class GovernanceService:
                     "code": "OPTIMISTIC_LOCK_CONFLICT",
                     "section_id": str(section_id),
                     "expected_version": payload.expected_version,
-                    "actual_version": section.version,
+                    "actual_version": read_version,
                 },
             )
 
@@ -242,6 +287,15 @@ class GovernanceService:
             ),
         )
 
+        acknowledgement: dict[str, Any] = (
+            {
+                "acknowledged_missing_items": acknowledged_items,
+                "acknowledged_by": str(actor_id),
+                "acknowledged_at": datetime.now(UTC).isoformat(),
+            }
+            if acknowledged_items
+            else {}
+        )
         await self._audit.append_audit_event(
             session=session,
             tenant_id=tenant_id,
@@ -261,6 +315,7 @@ class GovernanceService:
                     if updated_section.approved_tender_version_id
                     else None
                 ),
+                **acknowledgement,
             },
         )
 
@@ -301,6 +356,9 @@ class GovernanceService:
         await set_tenant_context(session, tenant_id)
         endpoint = f"POST:/api/v1/tenders/{tender_id}/bids/export"
         request_hash = self._idempotency.compute_request_hash(payload.model_dump(mode="json"))
+
+        if not payload.draft_preview:
+            await self._require_role(session, tenant_id, actor_id, [SIGNATORY_ROLE])
 
         cached = await self._idempotency.get_cached_response(
             session=session,

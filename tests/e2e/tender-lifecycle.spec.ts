@@ -8,6 +8,12 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 const BACKEND_PORTS = new Set(["8000", "8001", "8002", "8003"]);
 const SEED_TENDER_ID = "33333333-3333-4333-8333-333333333301";
 const SECTION_KEYS = ["TECHNICAL_OFFER", "SUPPLIER_SELECTION", "FINANCIAL_OFFER", "ADMINISTRATIVE_FILE"];
+const SECTION_APPROVERS: Record<string, string> = {
+  TECHNICAL_OFFER: "claire",
+  SUPPLIER_SELECTION: "claire",
+  FINANCIAL_OFFER: "karim",
+  ADMINISTRATIVE_FILE: "jeanluc",
+};
 // The only console error the walkthrough is allowed: Chrome logging the deliberate 409 export block
 // (HTTP/1.1 prints "409 (Conflict)"; HTTP/2 on Vercel omits reason phrase and prints "409 ()").
 const EXPECTED_409_CONSOLE = /status of 409 \((Conflict)?\)/;
@@ -34,6 +40,16 @@ function monitor(page: Page): Monitor {
 const bff = (fragment: string, method: string) => (res: Response) =>
   res.url().includes(fragment) && res.request().method() === method;
 
+async function switchActor(page: Page, key: string): Promise<void> {
+  const select = page.getByTestId("actor-select");
+  if ((await select.inputValue()) === key) return;
+  const switched = page.waitForResponse(bff("/api/bff/actor", "POST"));
+  await select.selectOption(key);
+  expect((await switched).status()).toBe(200);
+  await expect(select).toHaveValue(key);
+  await expect(select).toBeEnabled();
+}
+
 async function approveSection(page: Page, key: string): Promise<void> {
   const section = page.getByTestId(`bid-section-${key}`);
   const submit = page.getByTestId(`submit-review-${key}`);
@@ -43,8 +59,11 @@ async function approveSection(page: Page, key: string): Promise<void> {
   }
   const approve = page.getByTestId(`approve-section-${key}`);
   if (await approve.isVisible()) {
+    await switchActor(page, SECTION_APPROVERS[key]);
+    const hasMissingItems = (await section.getByText("No missing items").count()) === 0;
     const done = page.waitForResponse(bff(`/bid-sections/`, "POST"));
     await approve.click();
+    if (hasMissingItems) await page.getByTestId(`confirm-approve-${key}`).click();
     expect((await done).status()).toBe(200);
   }
   await expect(section.getByText("APPROVED", { exact: true })).toBeVisible();
@@ -110,6 +129,7 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
 
   await test.step("official export is blocked with 409 card", async () => {
     await page.getByTestId("nav-governance").click();
+    await switchActor(page, "jeanluc");
     const exported = page.waitForResponse(bff("/bids/export", "POST"));
     await page.getByTestId("export-official-btn").click();
     expect((await exported).status()).toBe(409);
@@ -123,6 +143,7 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
   });
 
   await test.step("official export unlocks (200 OK)", async () => {
+    await switchActor(page, "jeanluc");
     const exported = page.waitForResponse(bff("/bids/export", "POST"));
     await page.getByTestId("export-official-btn").click();
     expect((await exported).status()).toBe(200);
