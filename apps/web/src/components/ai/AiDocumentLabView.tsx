@@ -48,6 +48,11 @@ const PRESETS = [
   },
 ];
 
+function buildActiveSummary(activeTender?: TenderSummaryItem): string | null {
+  if (!activeTender || activeTender.is_simulated_seed) return null;
+  return `Notice ${activeTender.external_ref} (${activeTender.source_portal} · ${activeTender.buyer_country}) — Buyer: ${activeTender.buyer_name}. Requirement: ${activeTender.title}`;
+}
+
 export function AiDocumentLabView({
   activeTender,
   activeTenderTitle,
@@ -61,8 +66,10 @@ export function AiDocumentLabView({
     "extract"
   );
 
+  const initialSummary = buildActiveSummary(activeTender);
+
   // Tool 1: Clause Extractor
-  const [sourceText, setSourceText] = useState(PRESETS[0].text);
+  const [sourceText, setSourceText] = useState(initialSummary ?? PRESETS[0].text);
   const [extractResult, setExtractResult] =
     useState<AiExtractClausesResponse | null>(null);
   const [extractLoading, setExtractLoading] = useState(false);
@@ -70,10 +77,13 @@ export function AiDocumentLabView({
 
   // Tool 2: HS/CPV Matcher + Guardrail Demo
   const [hsSourceText, setHsSourceText] = useState(
-    "Supply 45 Municipal Submersible Sewage Pumping Units, 75 kW separately testable motor assemblies conforming to IEC 60034-30-1 IE4."
+    initialSummary ??
+      "Supply 45 Municipal Submersible Sewage Pumping Units, 75 kW separately testable motor assemblies conforming to IEC 60034-30-1 IE4."
   );
   const [hsQuote, setHsQuote] = useState(
-    "45 Municipal Submersible Sewage Pumping Units, 75 kW"
+    activeTender && !activeTender.is_simulated_seed
+      ? activeTender.title.slice(0, 120)
+      : "45 Municipal Submersible Sewage Pumping Units, 75 kW"
   );
   const [hsResult, setHsResult] = useState<AiHsMatchResponse | null>(null);
   const [hsLoading, setHsLoading] = useState(false);
@@ -81,7 +91,9 @@ export function AiDocumentLabView({
 
   // Tool 3: Translator
   const [trText, setTrText] = useState(
-    "Clause 2.4: Factories must hold valid ISO 9001:2015 and IEC 60034-30-1 IE4 certification through the 120-day bid validity period."
+    activeTender && !activeTender.is_simulated_seed
+      ? `Notice ${activeTender.external_ref}: ${activeTender.title} — Buyer: ${activeTender.buyer_name} (${activeTender.buyer_country}).`
+      : "Clause 2.4: Factories must hold valid ISO 9001:2015 and IEC 60034-30-1 IE4 certification through the 120-day bid validity period."
   );
   const [sourceLang, setSourceLang] = useState<"EN" | "FR" | "AR">("EN");
   const [targetLang, setTargetLang] = useState<"EN" | "FR" | "AR">("AR");
