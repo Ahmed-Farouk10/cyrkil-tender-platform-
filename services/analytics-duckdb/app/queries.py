@@ -4,6 +4,7 @@ from typing import Any
 
 import duckdb
 
+# Global public reference data (no tenant_id): deliberately not tenant-scoped.
 TABLE = "pg.public.market_award_records"
 
 SEASON_EXPR = (
