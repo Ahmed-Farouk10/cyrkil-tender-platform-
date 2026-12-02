@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Bell, RefreshCw, X, CheckCircle2, Clock, Ban, Radio } from "lucide-react";
 import { listTenderAlerts } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
+import { appHref } from "@/lib/navigation";
 import type { OutboxAlertItem } from "@/lib/types";
 
 interface AlertsDrawerProps {
@@ -33,7 +35,7 @@ function getStatusStyle(status: string): {
     };
   }
   return {
-    badgeClass: "border-caution/40 bg-caution/10 text-caution",
+    badgeClass: "border-border bg-surface text-secondary",
     Icon: Clock,
   };
 }
@@ -177,6 +179,12 @@ export function AlertsDrawer({
           </div>
         </div>
 
+        <div className="border-b border-border bg-surface-raised/50 px-5 py-2.5 text-[11px] leading-snug text-muted">
+          {locale === "fr"
+            ? "Les notifications sont enregistrées dans l'outbox ; la livraison n'est pas activée dans ce déploiement."
+            : "Notifications are recorded in the outbox; delivery is not enabled in this deployment."}
+        </div>
+
         <div className="flex-1 space-y-3 overflow-y-auto p-5">
           {error ? (
             <div className="rounded-xl border border-critical/40 bg-critical/10 p-3 text-xs text-critical">
@@ -195,6 +203,12 @@ export function AlertsDrawer({
           {alerts.map((alert) => {
             const { badgeClass, Icon } = getStatusStyle(alert.status);
             const isCancelled = alert.status.toUpperCase() === "CANCELLED";
+            const statusLabel =
+              alert.status.toUpperCase() === "PENDING"
+                ? locale === "fr"
+                  ? "Enregistré"
+                  : "Recorded"
+                : codeLabel(alert.status, locale);
             const reason =
               typeof alert.payload_json?.reason === "string"
                 ? alert.payload_json.reason
@@ -204,13 +218,8 @@ export function AlertsDrawer({
                 ? alert.payload_json.version_number
                 : null;
 
-            return (
-              <div
-                key={alert.id}
-                className={`rounded-xl border border-border bg-surface-raised/80 p-3.5 transition ${
-                  isCancelled ? "opacity-75" : ""
-                }`}
-              >
+            const cardContent = (
+              <>
                 <div className="flex items-start justify-between gap-2">
                   <span
                     title={alert.event_type}
@@ -224,7 +233,7 @@ export function AlertsDrawer({
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${badgeClass}`}
                   >
                     <Icon className="h-3 w-3" aria-hidden="true" />
-                    <span title={alert.status}>{codeLabel(alert.status, locale)}</span>
+                    <span title={alert.status}>{statusLabel}</span>
                   </span>
                 </div>
 
@@ -244,6 +253,29 @@ export function AlertsDrawer({
                     <div className="text-[11px] text-muted">{reason}</div>
                   ) : null}
                 </div>
+              </>
+            );
+
+            const baseClass = `block rounded-xl border border-border bg-surface-raised/80 p-3.5 transition ${
+              isCancelled ? "opacity-75" : ""
+            }`;
+
+            if (alert.tender_id) {
+              return (
+                <Link
+                  key={alert.id}
+                  href={appHref("workspace", alert.tender_id)}
+                  onClick={onClose}
+                  className={`${baseClass} hover:border-highlight/50`}
+                >
+                  {cardContent}
+                </Link>
+              );
+            }
+
+            return (
+              <div key={alert.id} className={baseClass}>
+                {cardContent}
               </div>
             );
           })}
