@@ -116,12 +116,12 @@ export function PartnerConsortiumPanel({
                       ({partner.country})
                     </span>
                     {partner.eligible ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-400">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-success/35 bg-success/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-success">
                         <CheckCircle2 className="h-3 w-3" />
                         ELIGIBLE
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-400">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-critical/35 bg-critical/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-critical">
                         <XCircle className="h-3 w-3" />
                         INELIGIBLE (STAGE 1)
                       </span>
@@ -149,7 +149,7 @@ export function PartnerConsortiumPanel({
                       </div>
                     </div>
                   ) : (
-                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-mono text-xs text-rose-300">
+                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-critical/30 bg-critical/10 px-3 py-1.5 font-mono text-xs text-critical">
                       <ShieldAlert className="h-3.5 w-3.5" />
                       Disqualified
                     </div>
@@ -158,7 +158,7 @@ export function PartnerConsortiumPanel({
               </div>
 
               {partner.disqualification_reasons.length > 0 && (
-                <ul className="mt-3 space-y-1 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-200">
+                <ul className="mt-3 space-y-1 rounded-lg border border-critical/30 bg-critical/10 p-2.5 text-xs text-critical">
                   {partner.disqualification_reasons.map((reason, idx) => (
                     <li key={`${reason}-${idx}`}>• {reason}</li>
                   ))}
@@ -199,7 +199,7 @@ export function PartnerConsortiumPanel({
                   {partner.covers.map((c) => (
                     <span
                       key={c}
-                      className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-300"
+                      className="rounded border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-success"
                     >
                       + {c}
                     </span>
@@ -207,7 +207,7 @@ export function PartnerConsortiumPanel({
                   {partner.missing_gaps.map((g) => (
                     <span
                       key={g}
-                      className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-amber-300"
+                      className="rounded border border-caution/30 bg-caution/10 px-2 py-0.5 font-mono text-caution"
                     >
                       Gap: {g}
                     </span>

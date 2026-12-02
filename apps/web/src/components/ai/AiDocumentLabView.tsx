@@ -90,6 +90,10 @@ export function AiDocumentLabView({
   const [hsResult, setHsResult] = useState<AiHsMatchResponse | null>(null);
   const [hsLoading, setHsLoading] = useState(false);
   const [hsError, setHsError] = useState<string | null>(null);
+  const [lastTestedQuote, setLastTestedQuote] = useState<{
+    quote: string;
+    isSyntheticTest: boolean;
+  } | null>(null);
 
   // Tool 3: Translator
   const [trText, setTrText] = useState(
@@ -149,9 +153,12 @@ export function AiDocumentLabView({
 
   async function handleHsMatch(quoteOverride?: string) {
     const activeQuote = quoteOverride ?? hsQuote;
-    if (quoteOverride) setHsQuote(quoteOverride);
     setHsLoading(true);
     setHsError(null);
+    setLastTestedQuote({
+      quote: activeQuote,
+      isSyntheticTest: Boolean(quoteOverride),
+    });
     try {
       const res = await aiMatchHsCode({
         document_version_id: DEMO_DOC_ID,
@@ -187,9 +194,34 @@ export function AiDocumentLabView({
   }
 
   const activeProvider = health?.ai_worker?.provider ?? "checking…";
+  const isOfflineFixture =
+    activeProvider.toLowerCase() === "offline_fixture" ||
+    extractResult?.provider?.toLowerCase() === "offline_fixture";
 
   return (
     <div className="space-y-5" data-testid="ai-document-lab-view">
+      {isOfflineFixture ? (
+        <div
+          role="status"
+          data-testid="ai-offline-fixture-banner"
+          className="flex items-start gap-2.5 rounded-lg border border-caution/35 bg-caution/10 px-4 py-3 text-xs text-caution"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <strong className="font-semibold">
+              {locale === "fr"
+                ? "Sortie de démonstration : réponses prédéfinies, pas une vraie IA."
+                : "Demo output: canned, not real AI."}
+            </strong>{" "}
+            <span>
+              {locale === "fr"
+                ? "ai-worker fonctionne avec offline_fixture ; les résultats sont des exemples statiques et non une inférence en direct."
+                : "ai-worker is running with offline_fixture; responses are static demo fixtures rather than live model inference."}
+            </span>
+          </div>
+        </div>
+      ) : null}
+
       {/* Executive Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
@@ -539,6 +571,15 @@ export function AiDocumentLabView({
                   </div>
                 </div>
               </div>
+
+              {lastTestedQuote?.isSyntheticTest ? (
+                <div className="rounded-md border border-caution/30 bg-caution/10 px-3 py-2 font-mono text-[11px] text-caution">
+                  {locale === "fr"
+                    ? "Citation synthétique testée (votre saisie reste intacte) :"
+                    : "Tested synthetic ungrounded quote (your input was preserved):"}{" "}
+                  “{lastTestedQuote.quote}”
+                </div>
+              ) : null}
 
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-wider text-muted">

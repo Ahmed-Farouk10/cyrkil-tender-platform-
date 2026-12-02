@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, ExternalLink, Info, Radio, RefreshCw, Search, Trophy } from "lucide-react";
 import { BffHttpError, getLiveMarketAwards, getMarketAwards, getMarketDemand } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
@@ -105,15 +105,30 @@ export function MarketIntelligenceView({
   const [reasonFilter, setReasonFilter] = useState<"ALL" | "PUBLISHED" | "UNPUBLISHED">("ALL");
   const [liveAwards, setLiveAwards] = useState<LiveMarketAwardItem[]>([]);
   const [liveAwardsQuery, setLiveAwardsQuery] = useState(derivedTopic);
+  const [liveAwardsLoading, setLiveAwardsLoading] = useState(true);
+  const [liveAwardsError, setLiveAwardsError] = useState<string | null>(null);
+  const liveAwardsQueryRef = useRef(liveAwardsQuery);
+  liveAwardsQueryRef.current = liveAwardsQuery;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchLiveAwards = useCallback(async (query: string) => {
+    setLiveAwardsLoading(true);
+    setLiveAwardsError(null);
+    try {
+      const res = await getLiveMarketAwards(query.trim() || "all");
+      setLiveAwards(res.items);
+    } catch (err) {
+      setLiveAwardsError(err instanceof BffHttpError ? err.message : String(err));
+    } finally {
+      setLiveAwardsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     setLiveAwardsQuery(derivedTopic);
-    void getLiveMarketAwards(derivedTopic)
-      .then((res) => setLiveAwards(res.items))
-      .catch(() => {});
-  }, [activeTender?.id, derivedTopic]);
+    void fetchLiveAwards(derivedTopic);
+  }, [activeTender?.id, derivedTopic, fetchLiveAwards]);
 
   const awardCountries = useMemo(() => {
     if (!awards) return ["ALL"];
@@ -152,15 +167,13 @@ export function MarketIntelligenceView({
       const [d, a] = await Promise.all([getMarketDemand(), getMarketAwards()]);
       setDemand(d);
       setAwards(a);
-      void getLiveMarketAwards(liveAwardsQuery)
-        .then((res) => setLiveAwards(res.items))
-        .catch(() => {});
+      void fetchLiveAwards(liveAwardsQueryRef.current);
     } catch (err) {
       setError(err instanceof BffHttpError ? err.message : String(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchLiveAwards]);
 
   useEffect(() => {
     void load();
@@ -184,30 +197,77 @@ export function MarketIntelligenceView({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void fetchLiveAwards(liveAwardsQuery);
+          }}
+          className="flex items-center gap-2"
+        >
           <input
             type="text"
             value={liveAwardsQuery}
             onChange={(e) => setLiveAwardsQuery(e.target.value)}
-            placeholder="Topic (e.g. water, solar, all)"
+            placeholder={
+              locale === "fr"
+                ? "Thème (ex. eau, solaire, all)"
+                : "Topic (e.g. water, solar, all)"
+            }
             className="h-8 rounded-lg border border-border bg-surface-raised px-3 text-xs text-foreground focus:border-primary focus:outline-none"
           />
           <button
-            type="button"
-            onClick={() =>
-              void getLiveMarketAwards(liveAwardsQuery)
-                .then((r) => setLiveAwards(r.items))
-                .catch(() => {})
-            }
-            className="btn-secondary h-8 px-3 font-mono text-xs"
+            type="submit"
+            disabled={liveAwardsLoading}
+            className="btn-secondary h-8 px-3 font-mono text-xs disabled:opacity-50"
           >
-            Fetch Live
+            {liveAwardsLoading
+              ? locale === "fr"
+                ? "Chargement…"
+                : "Loading…"
+              : locale === "fr"
+                ? "Actualiser"
+                : "Fetch Live"}
           </button>
-        </div>
+        </form>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        {liveAwards.map((la) => (
+      {liveAwardsError ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical"
+        >
+          <span>
+            {t("common.error")}: {liveAwardsError}
+          </span>
+          <button
+            type="button"
+            onClick={() => void fetchLiveAwards(liveAwardsQuery)}
+            className="rounded-md border border-critical/40 bg-critical/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-critical transition-colors hover:bg-critical/20"
+          >
+            {locale === "fr" ? "Réessayer" : "Retry"}
+          </button>
+        </div>
+      ) : null}
+
+      {liveAwardsLoading && liveAwards.length === 0 ? (
+        <div className="py-8 text-center text-xs text-muted">
+          {locale === "fr"
+            ? "Chargement des attributions officielles en direct…"
+            : "Loading live official awards…"}
+        </div>
+      ) : !liveAwardsLoading && !liveAwardsError && liveAwards.length === 0 ? (
+        <div className="mt-4 rounded-lg border border-dashed border-border bg-surface-raised/40 p-6 text-center text-xs text-muted">
+          {locale === "fr"
+            ? "Aucune attribution officielle en direct ne correspond à cette recherche."
+            : "No live official contract awards matched this query."}
+        </div>
+      ) : liveAwards.length > 0 ? (
+        <div
+          className={`mt-4 grid gap-3 transition-opacity duration-150 md:grid-cols-2 ${
+            liveAwardsLoading ? "opacity-60" : "opacity-100"
+          }`}
+        >
+          {liveAwards.map((la) => (
           <div
             key={la.id}
             className="rounded-lg border border-border bg-surface-raised/50 p-4 text-xs"
@@ -237,8 +297,9 @@ export function MarketIntelligenceView({
               </a>
             </div>
           </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 
