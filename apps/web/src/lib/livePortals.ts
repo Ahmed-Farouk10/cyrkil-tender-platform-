@@ -511,14 +511,14 @@ async function querySamGov(
     api_key: apiKey,
     postedFrom: samDate(new Date(now.getTime() - SAM_LOOKBACK_DAYS * 86_400_000)),
     postedTo: samDate(now),
-    limit: String(limit),
+    limit: String(Math.min(Math.max(limit, 1), 1000)), // the API rejects limit > 1000
     offset: "0",
     ...filter,
   });
 
   // The URL carries the key: never put it in an error or a log.
   const res = await portalFetch(
-    `https://api.sam.gov/opportunities/v2/search?${params.toString()}`,
+    `${process.env.SAM_GOV_API_BASE_URL?.trim() || "https://api.sam.gov/opportunities/v2/search"}?${params.toString()}`,
     { method: "GET", headers: { Accept: "application/json" } }
   );
   if (res.status === 404) return { total: 0, items: [] }; // documented as "no data found"
