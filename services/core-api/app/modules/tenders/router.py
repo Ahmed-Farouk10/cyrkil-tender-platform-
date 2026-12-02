@@ -9,6 +9,7 @@ from app.db.session import get_db_session
 from app.modules.tenders.service import (
     ImportLiveTenderRequest,
     ImportLiveTenderResponse,
+    TenderClausesResponse,
     TenderListResponse,
     TenderSearchResponse,
     TenderService,
@@ -63,4 +64,18 @@ async def search_tenders(
         tenant_id=x_tenant_id,
         query=q,
         limit=limit,
+    )
+
+
+@router.get("/{tender_id}/clauses", response_model=TenderClausesResponse)
+async def list_tender_clauses(
+    tender_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> TenderClausesResponse:
+    """List active-version clauses for the given tender."""
+    return await _service.list_clauses(
+        session=session,
+        tenant_id=x_tenant_id,
+        tender_id=tender_id,
     )

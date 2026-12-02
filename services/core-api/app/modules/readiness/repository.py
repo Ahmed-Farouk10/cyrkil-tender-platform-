@@ -140,3 +140,29 @@ class ReadinessRepository:
         session.add(enquiry)
         await session.flush()
         return enquiry
+
+    async def list_bid_enquiries(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+    ) -> list[tuple[BidEnquiry, str | None]] | None:
+        """List saved BidEnquiry rows for a tender under tenant RLS."""
+        await set_tenant_context(session, tenant_id)
+
+        tender_stmt = select(Tender).where(Tender.tenant_id == tenant_id, Tender.id == tender_id)
+        tender = (await session.execute(tender_stmt)).scalar_one_or_none()
+        if tender is None:
+            return None
+
+        stmt = (
+            select(BidEnquiry, TenderClause.clause_ref)
+            .outerjoin(TenderClause, BidEnquiry.clause_id == TenderClause.id)
+            .where(
+                BidEnquiry.tenant_id == tenant_id,
+                BidEnquiry.tender_id == tender_id,
+            )
+            .order_by(BidEnquiry.created_at.desc(), BidEnquiry.id.desc())
+        )
+        rows = (await session.execute(stmt)).all()
+        return [(row[0], row[1]) for row in rows]

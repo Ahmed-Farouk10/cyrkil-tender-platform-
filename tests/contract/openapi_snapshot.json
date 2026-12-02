@@ -77,6 +77,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/clauses": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/diff": {
       "get": [
         "200",
@@ -84,6 +90,10 @@
       ]
     },
     "/api/v1/tenders/{tender_id}/enquiries": {
+      "get": [
+        "200",
+        "422"
+      ],
       "post": [
         "201",
         "422"
@@ -400,6 +410,42 @@
         "timezone_published",
         "user_timezone",
         "warnings"
+      ]
+    },
+    "EnquiryItem": {
+      "required": [
+        "ai_disclosure",
+        "auto_submitted",
+        "clause_id",
+        "draft_question",
+        "id",
+        "requires_human_approval",
+        "status",
+        "tender_id"
+      ],
+      "properties": [
+        "ai_disclosure",
+        "auto_submitted",
+        "clause_id",
+        "clause_ref",
+        "draft_question",
+        "id",
+        "official_reply",
+        "requires_human_approval",
+        "status",
+        "tender_id"
+      ]
+    },
+    "EnquiryListResponse": {
+      "required": [
+        "items",
+        "tender_id",
+        "total"
+      ],
+      "properties": [
+        "items",
+        "tender_id",
+        "total"
       ]
     },
     "HTTPValidationError": {
@@ -840,6 +886,24 @@
         "total"
       ]
     },
+    "TenderClauseItem": {
+      "required": [
+        "category",
+        "clause_ref",
+        "id",
+        "page",
+        "requirement_text",
+        "verification_status"
+      ],
+      "properties": [
+        "category",
+        "clause_ref",
+        "id",
+        "page",
+        "requirement_text",
+        "verification_status"
+      ]
+    },
     "TenderClauseSearchHit": {
       "required": [
         "category",
@@ -856,6 +920,18 @@
         "page_number",
         "requirement_text",
         "verification_status"
+      ]
+    },
+    "TenderClausesResponse": {
+      "required": [
+        "items",
+        "tender_id",
+        "total"
+      ],
+      "properties": [
+        "items",
+        "tender_id",
+        "total"
       ]
     },
     "TenderDiffResponse": {

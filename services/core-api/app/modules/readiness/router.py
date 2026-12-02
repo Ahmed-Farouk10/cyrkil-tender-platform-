@@ -11,6 +11,7 @@ from app.modules.readiness.service import (
     BidReadinessResponse,
     CreateEnquiryRequest,
     CreateEnquiryResponse,
+    EnquiryListResponse,
     ReadinessService,
 )
 
@@ -60,3 +61,17 @@ async def create_enquiry(
         payload=payload,
     )
     return JSONResponse(status_code=status_code, content=body)
+
+
+@router.get("/{tender_id}/enquiries", response_model=EnquiryListResponse)
+async def list_enquiries(
+    tender_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> EnquiryListResponse:
+    """List saved buyer clarification enquiry drafts for a tender."""
+    return await _service.list_enquiries(
+        session=session,
+        tenant_id=x_tenant_id,
+        tender_id=tender_id,
+    )
