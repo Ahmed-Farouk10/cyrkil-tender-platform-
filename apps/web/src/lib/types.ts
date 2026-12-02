@@ -732,6 +732,9 @@ export interface TenderSummaryItem {
   status: string;
   is_simulated_seed: boolean;
   seed_badge: string | null;
+  closing_at_utc?: string | null;
+  closing_time_published?: boolean;
+  buyer_timezone?: string | null;
 }
 
 export interface TenderListResponse {
