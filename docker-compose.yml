@@ -31,6 +31,8 @@ services:
       DATABASE_ADMIN_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres_dev_password}@postgres:5432/${POSTGRES_DB:-cyrkil_tenders}
       # Used by the sync trial seed / reset (python -m app.seed.reset_trial) inside the container.
       DATABASE_APP_SYNC_URL: postgresql+psycopg://cyrkil_app:${CYRKIL_APP_PASSWORD:-cyrkil_app_dev_password}@postgres:5432/${POSTGRES_DB:-cyrkil_tenders}
+      # Every browser request reaches core-api through the one web container, so the dev/CI stack gets headroom.
+      RATE_LIMIT_RPM: ${RATE_LIMIT_RPM:-1200}
       AI_WORKER_URL: http://ai-worker:8001
     ports:
       - "8000:8000"
