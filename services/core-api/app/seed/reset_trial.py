@@ -27,6 +27,8 @@ _PURGE_TEST_ROWS = (
     f"DELETE FROM tender_versions WHERE tender_id IN ({_T})",
     "DELETE FROM supplier_certificates WHERE supplier_id IN (SELECT id FROM suppliers WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t)",
     "DELETE FROM suppliers WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t AND id NOT IN (SELECT supplier_id FROM supplier_evaluations)",
+    "DELETE FROM partner_evaluations WHERE partner_id IN (SELECT id FROM local_partners WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t)",
+    "DELETE FROM local_partners WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t",
 )
 
 
@@ -42,6 +44,7 @@ def reset_trial_to_v1() -> None:
                 "DELETE FROM landed_cost_quotes WHERE supplier_evaluation_id IN (SELECT id FROM supplier_evaluations WHERE tender_version_id != :v1 AND tenant_id = :t)",
                 "DELETE FROM supplier_evaluations WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM boq_items WHERE tender_version_id != :v1 AND tenant_id = :t",
+                "DELETE FROM partner_evaluations WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM tender_clauses WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM tender_documents WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM outbox_events WHERE tender_id = :tid",

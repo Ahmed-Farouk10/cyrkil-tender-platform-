@@ -2,12 +2,16 @@
 
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.idempotency import IdempotencyService
+from app.db.rls import set_tenant_context
+from app.modules.audit.service import AuditService
 from app.modules.partners.repository import PartnerRepository
 
 _QUANT_4 = Decimal("0.0001")
@@ -105,11 +109,141 @@ class PartnerScoreResponse(BaseModel):
     items: list[PartnerScoreItem] = Field(default_factory=list)
 
 
+_ListEntry = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+
+
+class AddPartnerRequest(BaseModel):
+    """Request payload for manually adding a local partner to a tender."""
+
+    legal_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
+    country: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{2}$")]
+    covers: list[_ListEntry] = Field(default_factory=list, max_length=20)
+    certifications: list[_ListEntry] = Field(default_factory=list, max_length=20)
+    sanctions_screening_status: Literal["CLEAR", "NEEDS_REVIEW", "FLAGGED", "BLOCKED"] = "NEEDS_REVIEW"
+    tax_clearance_expires_at: date
+
+
+class AddPartnerResponse(BaseModel):
+    """Response returned after adding a partner and scoring it on the active tender version."""
+
+    partner_id: UUID
+    evaluation_id: UUID
+    sanctions_screening_status: str
+    eligible: bool
+    disqualification_reasons: list[str] = Field(default_factory=list)
+
+
 class PartnerService:
     """Service layer implementing Stage 1 hard eligibility filter and Stage 2 Decimal scoring."""
 
-    def __init__(self, repository: PartnerRepository | None = None) -> None:
+    def __init__(
+        self,
+        repository: PartnerRepository | None = None,
+        audit_service: AuditService | None = None,
+        idempotency_service: IdempotencyService | None = None,
+    ) -> None:
         self._repository = repository or PartnerRepository()
+        self._audit = audit_service or AuditService()
+        self._idempotency = idempotency_service or IdempotencyService()
+
+    async def add_partner_idempotent(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        idempotency_key: str,
+        tender_id: UUID,
+        payload: AddPartnerRequest,
+    ) -> AddPartnerResponse:
+        """Add and score a partner; partner, audit event and Idempotency-Key commit together."""
+        endpoint = f"POST /api/v1/tenders/{tender_id}/partners"
+        request_hash = self._idempotency.compute_request_hash(payload.model_dump(mode="json"))
+        await set_tenant_context(session, tenant_id)
+        cached = await self._idempotency.get_cached_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+        )
+        if cached is not None:
+            return AddPartnerResponse.model_validate(cached["body"])
+
+        result = await self._add_partner(session, tenant_id, actor_id, tender_id, payload)
+        stored = await self._idempotency.save_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+            response_status=201,
+            response_body_json=result.model_dump(mode="json"),
+        )
+        winner = AddPartnerResponse.model_validate(stored["body"])
+        if winner.partner_id != result.partner_id:
+            await session.rollback()  # a concurrent request with the same key committed first
+        else:
+            await session.commit()
+        return winner
+
+    async def _add_partner(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        payload: AddPartnerRequest,
+    ) -> AddPartnerResponse:
+        """Insert, score and audit a partner in the caller's transaction (no commit)."""
+        # Rule 10: a client can never assert CLEAR; stricter statuses are kept.
+        sanctions = payload.sanctions_screening_status
+        if sanctions == "CLEAR":
+            sanctions = "NEEDS_REVIEW"
+        certifications = [c for c in payload.certifications if c]
+        created = await self._repository.add_partner(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            legal_name=payload.legal_name,
+            country=payload.country,
+            sanctions_screening_status=sanctions,
+            tax_clearance_expires_at=payload.tax_clearance_expires_at,
+            covers=[c for c in payload.covers if c],
+            gaps=["Registration and local license not yet verified."]
+            + [f"Certification declared, not yet verified (NEEDS_REVIEW): {c}" for c in certifications],
+        )
+        if created is None:
+            raise HTTPException(status_code=404, detail="Tender or active version not found.")
+        partner, evaluation = created
+
+        scores = await self.score_partners(session=session, tenant_id=tenant_id, tender_id=tender_id)
+        item = next(i for i in scores.items if i.partner_id == partner.id)
+        evaluation.eligible = item.eligible
+        evaluation.weighted_score = Decimal(item.weighted_score) if item.weighted_score else None
+
+        await self._audit.append_audit_event(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            actor_id=actor_id,
+            action="PARTNER_ADDED",
+            entity_type="LOCAL_PARTNER",
+            entity_id=partner.id,
+            payload={
+                "legal_name": partner.legal_name,
+                "country": partner.country,
+                "sanctions_screening_status": sanctions,
+                "declared_certifications": certifications,
+                "eligible": item.eligible,
+            },
+        )
+        return AddPartnerResponse(
+            partner_id=partner.id,
+            evaluation_id=evaluation.id,
+            sanctions_screening_status=sanctions,
+            eligible=item.eligible,
+            disqualification_reasons=item.disqualification_reasons,
+        )
 
     async def score_partners(
         self,
