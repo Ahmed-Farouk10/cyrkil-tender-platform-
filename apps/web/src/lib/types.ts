@@ -496,3 +496,91 @@ export interface DraftPreviewResponse {
 }
 
 export type BidExportResponse = ExportSuccessResponse | DraftPreviewResponse;
+
+export interface TenderDiffEnvelope {
+  has_addendum: boolean;
+  diff: TenderDiffResponse | null;
+}
+
+// Phase B · Market Intelligence (read-only DuckDB analytics). Decimals arrive as exact strings.
+export interface MarketDataScope {
+  seed_badge: string | null;
+  is_simulated_seed: boolean;
+  source_datasets: string[];
+  record_count: number;
+  buyer_countries: string[];
+  cpv_codes: string[];
+  hs_codes: string[];
+  disclaimer: string;
+}
+
+export interface MarketPeriodCovered {
+  from: string | null;
+  to: string | null;
+  basis: string;
+}
+
+export type DemandDimension = "buyer" | "country" | "season" | "code";
+
+export interface DemandRow {
+  group_key: string;
+  quantity_unit: string;
+  tender_notices: number;
+  quantity_requested_in_tenders: string;
+  awards_with_published_quantity: number;
+  quantity_proven_awarded: string;
+}
+
+export interface MarketDemandResponse {
+  data_scope: MarketDataScope;
+  period_covered: MarketPeriodCovered;
+  definitions: Record<"quantity_requested_in_tenders" | "quantity_proven_awarded", string>;
+  breakdowns: Record<DemandDimension, DemandRow[]>;
+}
+
+export interface AnalyticalInference {
+  statement: string;
+  is_official: false;
+  method: string;
+  evidence_basis: string[];
+}
+
+export interface MarketAwardRecord {
+  notice_ref: string;
+  title: string;
+  buyer_name: string;
+  buyer_country: string;
+  cpv_code: string;
+  hs_code: string | null;
+  notice_published_on: string;
+  awarded_on: string | null;
+  award_status: "AWARDED" | "NO_AWARD_PUBLISHED" | "CANCELLED";
+  quantity_requested: string;
+  quantity_awarded: string | null;
+  quantity_unit: string;
+  winner_name: string | null;
+  winner_country: string | null;
+  awarded_value: string | null;
+  currency: string | null;
+  bidders_count: number | null;
+  official_reasons_published: boolean;
+  official_award_reason: string;
+  official_exclusion_reasons: string;
+  analytical_inference: AnalyticalInference | null;
+  seed_badge: string | null;
+}
+
+export interface MarketCompetitor {
+  winner_name: string;
+  winner_country: string | null;
+  wins: number;
+  buyers: string[];
+  awarded_value_by_currency: Record<string, string>;
+}
+
+export interface MarketAwardsResponse {
+  data_scope: MarketDataScope;
+  period_covered: MarketPeriodCovered;
+  awards: MarketAwardRecord[];
+  competitors: MarketCompetitor[];
+}

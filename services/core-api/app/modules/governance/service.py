@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
+from app.core.metrics import EXPORT_LOCK_BLOCKS, OPTIMISTIC_LOCK_CONFLICTS
 from app.db.models import ApprovalRecord, OutboxEvent
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
@@ -177,6 +178,7 @@ class GovernanceService:
             clear_missing_items=payload.clear_missing_items,
         )
         if rowcount == 0:
+            OPTIMISTIC_LOCK_CONFLICTS.inc()
             raise HTTPException(
                 status_code=409,
                 detail={
@@ -383,6 +385,7 @@ class GovernanceService:
             return saved["status_code"], saved["body"]
 
         if blocking_sections or missing_documents or compliant_count < 1:
+            EXPORT_LOCK_BLOCKS.inc()
             raise HTTPException(
                 status_code=409,
                 detail={

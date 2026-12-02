@@ -14,6 +14,7 @@ from starlette.types import ASGIApp
 
 from app.config import settings
 from app.core.logging import request_id_ctx
+from app.core.metrics import HTTP_REQUEST_DURATION
 
 logger = logging.getLogger("cyrkil.http")
 
@@ -32,7 +33,10 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             response.headers["X-Request-ID"] = request_id
             return response
         finally:
-            duration_ms = round((time.perf_counter() - start) * 1000, 2)
+            elapsed = time.perf_counter() - start
+            duration_ms = round(elapsed * 1000, 2)
+            route = getattr(request.scope.get("route"), "path", "unmatched")
+            HTTP_REQUEST_DURATION.labels(request.method, route, str(status_code)).observe(elapsed)
             logger.info(
                 "http_request",
                 extra={

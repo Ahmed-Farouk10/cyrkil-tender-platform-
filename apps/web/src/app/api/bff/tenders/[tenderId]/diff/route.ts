@@ -1,4 +1,4 @@
-import type { NextRequest, NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { proxyCoreApiJson } from "@/lib/coreApi";
 
 export async function GET(
@@ -14,8 +14,19 @@ export async function GET(
     to_version: toVersion,
     user_timezone: userTimezone,
   });
-  return proxyCoreApiJson(
+  const upstream = await proxyCoreApiJson(
     `/api/v1/tenders/${encodeURIComponent(tenderId)}/diff?${params.toString()}`,
     { method: "GET" }
   );
+  if (upstream.ok) {
+    return NextResponse.json({ has_addendum: true, diff: await upstream.json() });
+  }
+  if (upstream.status === 404) {
+    const body = (await upstream.clone().json()) as { detail?: { code?: string } };
+    // Only "base exists, addendum not yet ingested" is a normal state; unknown tenders stay 404.
+    if (body.detail?.code === "ADDENDUM_NOT_INGESTED") {
+      return NextResponse.json({ has_addendum: false, diff: null });
+    }
+  }
+  return upstream;
 }

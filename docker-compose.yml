@@ -55,6 +55,20 @@ services:
     ports:
       - "8002:8002"
 
+  analytics-duckdb:
+    build:
+      context: ./services/analytics-duckdb
+    container_name: cyrkil-analytics-duckdb
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # DuckDB attaches Postgres READ_ONLY as the SELECT-only cyrkil_readonly role.
+      ANALYTICS_PG_DSN: host=postgres port=5432 dbname=${POSTGRES_DB:-cyrkil_tenders} user=cyrkil_readonly password=${CYRKIL_READONLY_PASSWORD:-cyrkil_ro_dev_password}
+    ports:
+      - "8003:8003"
+
   web:
     build:
       context: ./apps/web
@@ -62,8 +76,10 @@ services:
     profiles: ["app"]
     depends_on:
       - core-api
+      - analytics-duckdb
     environment:
       CORE_API_URL: http://core-api:8000
+      ANALYTICS_URL: http://analytics-duckdb:8003
     ports:
       - "3000:3000"
 

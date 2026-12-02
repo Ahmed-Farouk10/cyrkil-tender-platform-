@@ -1,6 +1,14 @@
 """Deterministic citation and confidence guardrails for AI outputs."""
 
+from prometheus_client import Counter
+
 from app.schemas import ExtractedClause, HsMatchResponse
+
+GUARDRAIL_REJECTIONS = Counter(
+    "cyrkil_ai_guardrail_rejections_total",
+    "AI outputs downgraded to NEEDS_REVIEW by citation/confidence guardrails.",
+    ["kind"],
+)
 
 CONFIDENCE_THRESHOLD = 0.80
 
@@ -28,6 +36,7 @@ def verify_clause_citation(
         )
 
     if reasons:
+        GUARDRAIL_REJECTIONS.labels("clause").inc()
         return clause.model_copy(
             update={
                 "verification_status": "NEEDS_REVIEW",
@@ -61,6 +70,7 @@ def verify_hs_match_citation(
         )
 
     if reasons:
+        GUARDRAIL_REJECTIONS.labels("hs_match").inc()
         return match.model_copy(
             update={
                 "verification_status": "NEEDS_REVIEW",

@@ -18,7 +18,9 @@ import type {
   PartnerScoreResponse,
   SupplierComparisonResponse,
   TenderAlertsResponse,
-  TenderDiffResponse,
+  MarketAwardsResponse,
+  MarketDemandResponse,
+  TenderDiffEnvelope,
   TenderSearchResponse,
   TransitionSectionRequest,
   TransitionSectionResponse,
@@ -225,13 +227,13 @@ export async function getTenderDiff(
   fromVersion = 1,
   toVersion = 2,
   userTimezone = "UTC"
-): Promise<TenderDiffResponse> {
+): Promise<TenderDiffEnvelope> {
   const params = new URLSearchParams({
     from_version: String(fromVersion),
     to_version: String(toVersion),
     user_timezone: userTimezone,
   });
-  return requestBff<TenderDiffResponse>(
+  return requestBff<TenderDiffEnvelope>(
     `/api/bff/tenders/${encodeURIComponent(tenderId)}/diff?${params.toString()}`
   );
 }
@@ -258,4 +260,12 @@ export async function listTenderAlerts(
   return requestBff<TenderAlertsResponse>(
     `/api/bff/tenders/${encodeURIComponent(tenderId)}/alerts`
   );
+}
+
+export async function getMarketDemand(): Promise<MarketDemandResponse> {
+  return requestBff<MarketDemandResponse>("/api/bff/analytics/demand");
+}
+
+export async function getMarketAwards(): Promise<MarketAwardsResponse> {
+  return requestBff<MarketAwardsResponse>("/api/bff/analytics/awards");
 }

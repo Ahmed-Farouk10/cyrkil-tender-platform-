@@ -14,6 +14,10 @@ export function getCoreApiBaseUrl(): string {
   return (process.env.CORE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 }
 
+export function getAnalyticsBaseUrl(): string {
+  return (process.env.ANALYTICS_URL || "http://127.0.0.1:8003").replace(/\/+$/, "");
+}
+
 export function resolveDemoActorFromKey(key: string | undefined | null): DemoActor {
   if (key && key in DEMO_ACTORS) {
     return DEMO_ACTORS[key as DemoActorKey];
@@ -58,9 +62,10 @@ export async function proxyCoreApiJson(
     method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
     idempotencyKey?: string | null;
+    baseUrl?: string;
   }
 ): Promise<NextResponse> {
-  const url = `${getCoreApiBaseUrl()}${path}`;
+  const url = `${init.baseUrl ?? getCoreApiBaseUrl()}${path}`;
   const isMutating = init.method !== "GET";
   const hasBody = init.body !== undefined;
 

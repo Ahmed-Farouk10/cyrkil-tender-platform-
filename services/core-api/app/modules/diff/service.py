@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
+from app.core.metrics import ADDENDUM_DIFF_DURATION
 from app.db.models import (
     BoqItem,
     LandedCostQuote,
@@ -494,12 +495,34 @@ class DiffService:
         user_timezone: str = "UTC",
     ) -> TenderDiffResponse:
         """Compute structured clause, BOQ, supplier, deadline, and section diff between versions."""
+        with ADDENDUM_DIFF_DURATION.time():
+            return await self._compute_version_diff(
+                session, tenant_id, tender_id, from_version, to_version, user_timezone
+            )
+
+    async def _compute_version_diff(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+        from_version: int,
+        to_version: int,
+        user_timezone: str,
+    ) -> TenderDiffResponse:
         v_from = await self._repository.get_version_with_clauses(
             session, tenant_id, tender_id, from_version
         )
         v_to = await self._repository.get_version_with_clauses(
             session, tenant_id, tender_id, to_version
         )
+        if v_from is not None and v_to is None:
+            raise HTTPException(
+                status_code=404,
+                detail={
+                    "code": "ADDENDUM_NOT_INGESTED",
+                    "message": f"Tender version {to_version} has not been ingested yet.",
+                },
+            )
         if v_from is None or v_to is None:
             raise HTTPException(
                 status_code=404,

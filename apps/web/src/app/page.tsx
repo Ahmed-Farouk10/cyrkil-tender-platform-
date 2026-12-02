@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { GovernanceView } from "@/components/governance/GovernanceView";
+import { MarketIntelligenceView } from "@/components/market/MarketIntelligenceView";
 import { AppShell, type WorkspaceTab } from "@/components/shell/AppShell";
 import { SourcingView } from "@/components/sourcing/SourcingView";
 import { TenderWorkspaceView } from "@/components/tender/TenderWorkspaceView";
@@ -53,6 +54,8 @@ export default function HomePage() {
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
         />
+      ) : activeTab === "market" ? (
+        <MarketIntelligenceView refreshKey={refreshKey} />
       ) : (
         <GovernanceView
           tenderId={DEFAULT_TENDER_ID}

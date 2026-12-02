@@ -1,7 +1,8 @@
 """FastAPI entrypoint for the CYRKIL Isolated AI Sidecar Worker."""
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import ValidationError
 
 from app.config import settings
@@ -32,6 +33,12 @@ async def pydantic_validation_exception_handler(
 def get_llm_provider() -> LLMProvider:
     """Dependency providing the active LLMProvider."""
     return get_provider(settings)
+
+
+@app.get("/metrics", include_in_schema=False)
+async def metrics() -> Response:
+    """Prometheus scrape endpoint (guardrail rejection counter)."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/healthz")

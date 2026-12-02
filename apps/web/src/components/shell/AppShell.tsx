@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import {
+  BarChart3,
   Bell,
   FileSearch,
   Scale,
@@ -16,7 +17,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import type { DemoActor, DemoActorKey } from "@/lib/types";
 
-export type WorkspaceTab = "workspace" | "sourcing" | "governance";
+export type WorkspaceTab = "workspace" | "sourcing" | "governance" | "market";
 
 interface AppShellProps {
   activeTab: WorkspaceTab;
@@ -91,6 +92,16 @@ export function AppShell({
           ? "Sections, Export & Chaîne SHA-256"
           : "Approvals, Export Gate & SHA-256 Log",
       Icon: ShieldCheck,
+    },
+    {
+      id: "market",
+      testId: "nav-market",
+      label: locale === "fr" ? "Intelligence Marché" : "Market Intelligence",
+      subtitle:
+        locale === "fr"
+          ? "Couches 06/09 · Demande & Attributions"
+          : "Layer 06/09 · Demand & Award Register",
+      Icon: BarChart3,
     },
   ];
 

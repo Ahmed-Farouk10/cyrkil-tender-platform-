@@ -212,3 +212,25 @@ def test_translate_handles_en_fr_ar_and_preserves_refs() -> None:
         },
     )
     assert invalid.status_code == 422
+
+
+def test_guardrail_rejection_counter_exposed_on_metrics() -> None:
+    from prometheus_client import REGISTRY
+
+    sample = "cyrkil_ai_guardrail_rejections_total"
+    before = REGISTRY.get_sample_value(sample, {"kind": "hs_match"}) or 0.0
+    match = HsMatchResponse(
+        document_version_id=uuid4(),
+        page_number=1,
+        clause_ref="Section 3.1",
+        verbatim_quote="ungrounded quote",
+        proposed_hs_code="8413.70",
+        proposed_cpv_code="42122220-8",
+        rationale="Pump classification",
+        confidence=0.95,
+        verification_status="VERIFIED",
+    )
+    verify_hs_match_citation(match, source_text="Different tender text")
+    assert REGISTRY.get_sample_value(sample, {"kind": "hs_match"}) == before + 1
+    body = client.get("/metrics").text
+    assert 'cyrkil_ai_guardrail_rejections_total{kind="hs_match"}' in body

@@ -1,0 +1,21 @@
+"""Prometheus metrics for HTTP latency and CYRKIL governance invariants (Layer 09)."""
+
+from prometheus_client import Counter, Histogram
+
+HTTP_REQUEST_DURATION = Histogram(
+    "cyrkil_http_request_duration_seconds",
+    "HTTP request latency by route template (p50/p95/p99 via histogram_quantile).",
+    ["method", "route", "status"],
+)
+EXPORT_LOCK_BLOCKS = Counter(
+    "cyrkil_export_lock_blocks_total",
+    "Bid exports blocked with 409 STALE_VERSION_APPROVAL_BLOCKED.",
+)
+OPTIMISTIC_LOCK_CONFLICTS = Counter(
+    "cyrkil_optimistic_lock_conflicts_total",
+    "Bid section transitions rejected with 409 OPTIMISTIC_LOCK_CONFLICT.",
+)
+ADDENDUM_DIFF_DURATION = Histogram(
+    "cyrkil_addendum_diff_duration_seconds",
+    "Time to compute a tender version (addendum) diff.",
+)

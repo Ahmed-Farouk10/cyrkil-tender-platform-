@@ -62,7 +62,7 @@ export function AddendumDiffPanel({
     setError(null);
     try {
       const res = await getTenderDiff(tenderId, 1, 2, userTimezone);
-      setDiff(res);
+      setDiff(res.diff);
     } catch (err: unknown) {
       if (err instanceof BffHttpError && err.status === 404) {
         setDiff(null);
