@@ -362,18 +362,6 @@ class GeminiCloudProvider(LLMProvider):
         )
         return str(raw.get("answer") or "")
 
-    async def answer_grounded(self, request: GroundedAskRequest) -> str:
-        notices_text = "\n".join(
-            f"[{n.external_ref}] ({n.portal}, {n.country}) Title: {n.title} | Buyer: {n.buyer_name} | Deadline: {n.deadline or 'See notice'}"
-            for n in request.notices[:8]
-        )
-        prompt = (
-            f"Answer ONLY using these live notices in {request.response_lang}. Cite exact [external_ref] brackets. "
-            f'Return JSON {{"answer": str}}. Question: {request.question}\nNotices:\n{notices_text}'
-        )
-        raw = await self._generate_json(prompt)
-        return str(raw.get("answer") or "")
-
 
 class CloudflareWorkersAIProvider(LLMProvider):
     """Cloudflare Workers AI REST provider with SHA-256 response cache."""

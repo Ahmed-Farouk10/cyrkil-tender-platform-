@@ -90,6 +90,7 @@ class ImportLiveTenderRequest(BaseModel):
     buyer_country: str = Field(..., min_length=2, max_length=8)
     sector_code: str = "UNCLASSIFIED"
     hs_code: str | None = None
+    hs_verification_status: Literal["VERIFIED", "NEEDS_REVIEW"] = "NEEDS_REVIEW"
     closing_at_utc: datetime | None = None
     buyer_timezone: str | None = None
     closing_time_published: bool = False
@@ -188,6 +189,7 @@ class TenderService:
             buyer_country=payload.buyer_country.strip(),
             sector_code=payload.sector_code.strip() or "UNCLASSIFIED",
             hs_code=payload.hs_code.strip() if payload.hs_code else None,
+            hs_verification_status=payload.hs_verification_status,
             closing_at_utc=payload.closing_at_utc,
             buyer_timezone=payload.buyer_timezone,
             closing_time_published=payload.closing_time_published,

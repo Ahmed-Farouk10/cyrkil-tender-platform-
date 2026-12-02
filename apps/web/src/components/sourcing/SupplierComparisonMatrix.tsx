@@ -58,7 +58,7 @@ export function SupplierComparisonMatrix({
   refreshKey,
   onDataChanged,
 }: SupplierComparisonMatrixProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [data, setData] = useState<SupplierComparisonResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,8 +67,8 @@ export function SupplierComparisonMatrix({
   const [legalName, setLegalName] = useState("");
   const [supplierRole, setSupplierRole] = useState<"FACTORY" | "TRADER" | "AGENT">("FACTORY");
   const [originCountry, setOriginCountry] = useState("DE");
-  const [sanctionsStatus, setSanctionsStatus] = useState<"CLEAR" | "NEEDS_REVIEW">("CLEAR");
-  const [certCodesInput, setCertCodesInput] = useState("ISO 9001:2015, CE");
+  const [sanctionsStatus, setSanctionsStatus] = useState<"CLEAR" | "NEEDS_REVIEW">("NEEDS_REVIEW");
+  const [certCodesInput, setCertCodesInput] = useState("");
 
   const loadComparison = useCallback(async () => {
     setLoading(true);
@@ -105,6 +105,8 @@ export function SupplierComparisonMatrix({
         cert_codes: certs,
       });
       setLegalName("");
+      setSanctionsStatus("NEEDS_REVIEW");
+      setCertCodesInput("");
       setShowAddForm(false);
       await loadComparison();
       onDataChanged?.();
@@ -219,7 +221,9 @@ export function SupplierComparisonMatrix({
           </div>
           <label className="block space-y-1">
             <span className="font-medium text-secondary">
-              Verified Certificates (comma-separated)
+              {locale === "fr"
+                ? "Certificats déclarés, non vérifiés (séparés par des virgules)"
+                : "Declared certificates, unverified (comma-separated)"}
             </span>
             <input
               type="text"

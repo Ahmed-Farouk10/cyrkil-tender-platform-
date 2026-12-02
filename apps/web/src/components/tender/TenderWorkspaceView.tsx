@@ -31,7 +31,8 @@ interface TenderWorkspaceViewProps {
 
 function formatReadableDate(
   iso: string | null | undefined,
-  timeZone?: string
+  timeZone?: string,
+  dateOnly = false
 ): string {
   if (!iso) return "—";
   const parsed = new Date(iso);
@@ -41,8 +42,7 @@ function formatReadableDate(
       day: "2-digit",
       month: "short",
       year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+      ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit" }),
       ...(timeZone ? { timeZone } : {}),
     }).format(parsed);
   } catch {
@@ -179,12 +179,15 @@ export function TenderWorkspaceView({
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <div className="min-w-0">
               <div className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
-                {t("readiness.buyerTz")} ({dl.buyer_timezone ?? "Europe/Paris"})
+                {t("readiness.buyerTz")} (
+                {dl.buyer_timezone ?? (locale === "fr" ? "NON PUBLIÉ" : "UNPUBLISHED")})
               </div>
               <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
+                {/* No published zone: UTC rendering keeps the notice's own digits. */}
                 {formatReadableDate(
                   dl.closing_at_buyer_tz ?? dl.closing_at_utc,
-                  dl.buyer_timezone ?? "Europe/Paris"
+                  dl.buyer_timezone ?? "UTC",
+                  !dl.closing_time_published
                 )}
               </div>
             </div>
@@ -197,10 +200,13 @@ export function TenderWorkspaceView({
                 {t("readiness.userTz")} ({dl.user_timezone})
               </div>
               <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {formatReadableDate(
-                  dl.closing_at_user_tz ?? dl.closing_at_utc,
-                  dl.user_timezone
-                )}
+                {/* Converting needs both a published time and a published zone. */}
+                {dl.closing_time_published && dl.timezone_published
+                  ? formatReadableDate(
+                      dl.closing_at_user_tz ?? dl.closing_at_utc,
+                      dl.user_timezone
+                    )
+                  : "—"}
               </div>
             </div>
           </div>
@@ -324,12 +330,13 @@ export function TenderWorkspaceView({
       ) : (
         <section className="glass-panel rounded-2xl p-5">
           <div className="font-mono text-xs font-semibold text-success uppercase">
-            Live Portal Monitoring Active · v{readiness.current_version_number}
+            {locale === "fr" ? "Avis importé" : "Imported notice"} · v
+            {readiness.current_version_number}
           </div>
           <p className="mt-1 text-xs text-secondary">
             {locale === "fr"
-              ? "Cet appel d'offres réel a été importé depuis le portail officiel avec extraction Cloudflare Workers AI et journal SHA-256 actif."
-              : "This live official tender was imported directly from the public procurement portal with Cloudflare Workers AI extraction and an active SHA-256 Evidence Vault."}
+              ? "Importé depuis un portail public de marchés. Les additifs ne sont pas surveillés : vérifiez l'avis officiel."
+              : "Imported from a public procurement portal. Addenda are not monitored: check the official notice."}
           </p>
         </section>
       )}

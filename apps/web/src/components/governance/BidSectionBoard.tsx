@@ -23,7 +23,7 @@ interface BidSectionBoardProps {
 const ROLE_QUEUE_MAP: Record<string, string[]> = {
   claire: ["TECHNICAL_OFFER", "SUPPLIER_SELECTION"],
   karim: ["FINANCIAL_OFFER"],
-  sophie: ["ADMINISTRATIVE_FILE"],
+  jeanluc: ["ADMINISTRATIVE_FILE"],
 };
 
 function sectionStatusStyle(status: string): string {

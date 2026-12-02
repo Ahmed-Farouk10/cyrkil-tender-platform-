@@ -206,7 +206,7 @@ class SupplierRepository:
                     cert_scope=f"Tender {tender.external_ref} qualification",
                     issued_at=today,
                     expires_at=cert_expires_at,
-                    verification_status="VERIFIED",
+                    verification_status="NEEDS_REVIEW",
                 )
             )
 
@@ -221,10 +221,10 @@ class SupplierRepository:
             gap_reasons.append(f"Sanctions screening status is {sanctions_screening_status}.")
 
         required_certs = [str(c) for c in (boq_item.required_certs_json or [])]
-        present_set = set(cleaned_codes)
+        # Typed certificates are unverified, so (as on addendum re-evaluation) none satisfies a requirement.
         for req in required_certs:
-            if req not in present_set:
-                gap_reasons.append(f"Missing required certificate: {req}.")
+            note = " (declared, not yet verified)" if req in cleaned_codes else ""
+            gap_reasons.append(f"Missing required certificate: {req}{note}.")
 
         if cleaned_codes and validity_end_date is not None and cert_expires_at < validity_end_date:
             gap_reasons.append(

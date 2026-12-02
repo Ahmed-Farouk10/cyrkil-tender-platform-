@@ -73,7 +73,15 @@ const COUNTRY_OPTIONS: Array<{ code: string; label: string }> = [
   { code: "BR", label: "BR — Brazil" },
   { code: "PL", label: "PL — Poland" },
   { code: "NL", label: "NL — Netherlands" },
+  { code: "SA", label: "SA — Saudi Arabia" },
 ];
+
+const SOURCE_NAMES: Record<keyof LivePortalSearchResponse["sources"], string> = {
+  ted: "TED EU",
+  boamp: "BOAMP",
+  worldbank: "World Bank",
+  sam: "SAM.gov",
+};
 
 function portalBadgeLabel(portal: LivePortalNotice["portal"]): string {
   switch (portal) {
@@ -513,6 +521,16 @@ export function ClauseSearchPanel({
           ))}
         </div>
       )}
+
+      {mode === "search" && liveData
+        ? (Object.keys(SOURCE_NAMES) as Array<keyof typeof SOURCE_NAMES>)
+            .filter((key) => liveData.sources[key] === "error")
+            .map((key) => (
+              <p key={key} role="status" className="mt-2 text-[11px] text-caution">
+                {SOURCE_NAMES[key]} {locale === "fr" ? "indisponible" : "unavailable"}
+              </p>
+            ))
+        : null}
 
       {/* Grounded Q&A Answer Card */}
       {mode === "ask" && askResult ? (

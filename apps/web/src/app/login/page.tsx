@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
 import { useI18n } from "@/lib/i18n";
+import { safeNextPath } from "@/lib/safeNext";
 import { useTheme } from "@/lib/theme";
 
 export default function LoginPage() {
@@ -37,10 +38,7 @@ export default function LoginPage() {
       }
 
       const params = new URLSearchParams(window.location.search);
-      const next = params.get("next");
-      const safeNext =
-        next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
-      window.location.assign(safeNext);
+      window.location.assign(safeNextPath(params.get("next")));
     } catch {
       setError(
         locale === "fr"
@@ -206,7 +204,6 @@ export default function LoginPage() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin"
                   className="h-10 w-full rounded-lg border border-border bg-surface-raised px-3.5 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
                 />
               </div>
@@ -272,6 +269,12 @@ export default function LoginPage() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
+
+            <p className="mt-3 text-center text-[11px] text-muted">
+              {locale === "fr"
+                ? "Accès sur invitation — contactez l'équipe CYRKIL pour obtenir des identifiants de démonstration."
+                : "Access is by invitation — contact the CYRKIL team for demo credentials."}
+            </p>
 
             <div className="mt-6 flex items-center gap-2 border-t border-border pt-4 text-[11px] text-muted">
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
