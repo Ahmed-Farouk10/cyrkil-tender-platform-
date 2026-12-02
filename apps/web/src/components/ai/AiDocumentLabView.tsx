@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Bot,
+  Check,
   CheckCircle2,
+  Copy,
   Cpu,
   FileText,
   Languages,
@@ -100,6 +102,13 @@ export function AiDocumentLabView({
   const [trResult, setTrResult] = useState<AiTranslateResponse | null>(null);
   const [trLoading, setTrLoading] = useState(false);
   const [trError, setTrError] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  function copyWithFeedback(key: string, text: string) {
+    void navigator.clipboard?.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
+  }
 
   useEffect(() => {
     void getAiWorkerHealth()
@@ -334,39 +343,90 @@ export function AiDocumentLabView({
           ) : null}
 
           {extractResult ? (
-            <div className="mt-4 space-y-2.5" data-testid="ai-extract-results">
-              <div className="font-mono text-[11px] text-muted">
-                Provider: <strong className="text-foreground">{extractResult.provider}</strong> ·{" "}
-                {extractResult.clauses.length} clauses extracted · {extractResult.ai_disclosure}
-              </div>
-              {extractResult.clauses.map((cl, idx) => (
-                <div
-                  key={`${cl.clause_ref}-${idx}`}
-                  className="rounded-lg border border-border bg-surface-raised/60 p-3.5 text-xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 font-mono">
-                      <span className="font-semibold text-foreground">{cl.clause_ref}</span>
-                      <span className="rounded bg-surface px-1.5 py-0.5 text-[10px] text-secondary">
-                        p. {cl.page_number} · {cl.category}
-                      </span>
-                      <span className="text-[10px] tabular-nums text-muted">
-                        conf: {(cl.confidence * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    <AiDisclosureBadge verificationStatus={cl.verification_status} compact />
-                  </div>
-                  <p className="mt-2 text-sm text-foreground">{cl.requirement_text}</p>
-                  <p className="mt-1.5 rounded bg-surface px-2.5 py-1.5 font-mono text-[11px] text-secondary">
-                    “{cl.verbatim_quote}”
-                  </p>
-                  {cl.guardrail_reason ? (
-                    <p className="mt-1.5 font-mono text-[11px] text-caution">
-                      Guardrail: {cl.guardrail_reason}
-                    </p>
-                  ) : null}
+            <div className="mt-5 space-y-3" data-testid="ai-extract-results">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised/60 px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-secondary">
+                  <span className="font-semibold text-foreground">
+                    Extracted {extractResult.clauses.length} Clauses
+                  </span>
+                  <span>·</span>
+                  <span>Engine: {extractResult.provider.toUpperCase()}</span>
+                  <span>·</span>
+                  <span className="text-success">Verbatim Guardrail Active</span>
                 </div>
-              ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    copyWithFeedback(
+                      "extract",
+                      extractResult.clauses
+                        .map(
+                          (c) =>
+                            `[${c.clause_ref} | p.${c.page_number} | ${c.category} | ${c.verification_status}]\n${c.requirement_text}\nQuote: "${c.verbatim_quote}"`
+                        )
+                        .join("\n\n")
+                    )
+                  }
+                  className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
+                >
+                  {copiedKey === "extract" ? (
+                    <Check className="h-3 w-3 text-success" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  {copiedKey === "extract" ? "Copied Brief" : "Copy Structured Brief"}
+                </button>
+              </div>
+
+              {extractResult.clauses.map((cl, idx) => {
+                const pct = Math.round(cl.confidence * 100);
+                return (
+                  <div
+                    key={`${cl.clause_ref}-${idx}`}
+                    className="rounded-lg border border-border bg-surface-raised/50 p-4 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 font-mono">
+                        <span className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary uppercase">
+                          {cl.category}
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          {cl.clause_ref}
+                        </span>
+                        <span className="rounded bg-surface px-1.5 py-0.5 text-[10px] text-secondary">
+                          p. {cl.page_number}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted">
+                          <span>{pct}%</span>
+                          <span className="h-1.5 w-14 overflow-hidden rounded-full bg-surface">
+                            <span
+                              className="block h-full rounded-full bg-primary"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </span>
+                        </div>
+                        <AiDisclosureBadge
+                          verificationStatus={cl.verification_status}
+                          compact
+                        />
+                      </div>
+                    </div>
+                    <p className="mt-2.5 text-sm font-medium leading-snug text-foreground">
+                      {cl.requirement_text}
+                    </p>
+                    <blockquote className="mt-2 border-l-2 border-primary bg-surface py-2 pr-3 pl-3 font-mono text-[11px] leading-relaxed text-secondary">
+                      “{cl.verbatim_quote}”
+                    </blockquote>
+                    {cl.guardrail_reason ? (
+                      <p className="mt-2 font-mono text-[11px] text-caution">
+                        Guardrail: {cl.guardrail_reason}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           ) : null}
         </section>
@@ -438,33 +498,65 @@ export function AiDocumentLabView({
           ) : null}
 
           {hsResult ? (
-            <div className="mt-4 rounded-lg border border-border bg-surface-raised/60 p-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-mono">
-                  <span className="rounded-md border border-primary/35 bg-primary/10 px-2.5 py-0.5 font-semibold text-primary">
-                    HS {hsResult.proposed_hs_code}
+            <div className="mt-5 space-y-3 rounded-lg border border-border bg-surface-raised/50 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Customs &amp; Procurement Classification
+                </span>
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-[11px] tabular-nums text-muted">
+                    Confidence: {Math.round(hsResult.confidence * 100)}%
                   </span>
-                  <span className="rounded-md border border-border bg-surface px-2.5 py-0.5 font-semibold text-foreground">
-                    CPV {hsResult.proposed_cpv_code}
-                  </span>
+                  {hsResult.verification_status === "VERIFIED" ? (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-success/30 bg-success/10 px-2.5 py-0.5 font-mono font-semibold text-success">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      VERIFIED
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-caution/30 bg-caution/10 px-2.5 py-0.5 font-mono font-semibold text-caution">
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      NEEDS_REVIEW
+                    </span>
+                  )}
                 </div>
-                {hsResult.verification_status === "VERIFIED" ? (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-success/30 bg-success/10 px-2.5 py-0.5 font-mono font-semibold text-success">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    VERIFIED
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-caution/30 bg-caution/10 px-2.5 py-0.5 font-mono font-semibold text-caution">
-                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                    NEEDS_REVIEW
-                  </span>
-                )}
               </div>
-              <p className="mt-2 text-sm text-secondary">{hsResult.rationale}</p>
-              {hsResult.guardrail_reason ? (
-                <p className="mt-1.5 font-mono text-[11px] text-caution">
-                  Guardrail blocked unverified claim: {hsResult.guardrail_reason}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-border bg-surface p-3">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                    HS Tariff Code
+                  </div>
+                  <div className="mt-1 font-mono text-lg font-bold tabular-nums text-primary">
+                    {hsResult.proposed_hs_code}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-surface p-3">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                    EU CPV Code
+                  </div>
+                  <div className="mt-1 font-mono text-lg font-bold tabular-nums text-foreground">
+                    {hsResult.proposed_cpv_code}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                  Classification Rationale
+                </div>
+                <p className="mt-1 text-sm leading-relaxed text-secondary">
+                  {hsResult.rationale}
                 </p>
+              </div>
+
+              {hsResult.guardrail_reason ? (
+                <div className="flex items-start gap-2 rounded-lg border border-caution/35 bg-caution/10 p-3 font-mono text-[11px] text-caution">
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <div>
+                    <strong>Guardrail Audit Alert:</strong>{" "}
+                    {hsResult.guardrail_reason}
+                  </div>
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -537,15 +629,49 @@ export function AiDocumentLabView({
           ) : null}
 
           {trResult ? (
-            <div className="mt-4 rounded-lg border border-border bg-surface-raised/60 p-4 text-xs">
-              <p
-                dir={trResult.target_lang === "AR" ? "rtl" : "ltr"}
-                className="text-sm leading-relaxed text-foreground"
-              >
-                {trResult.translated_text}
-              </p>
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-                <span className="text-muted">Preserved refs:</span>
+            <div className="mt-5 space-y-3 rounded-lg border border-border bg-surface-raised/50 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Side-by-Side Verified Translation ({trResult.source_lang} → {trResult.target_lang})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyWithFeedback("translate", trResult.translated_text)}
+                  className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
+                >
+                  {copiedKey === "translate" ? (
+                    <Check className="h-3 w-3 text-success" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  {copiedKey === "translate" ? "Copied" : "Copy Translation"}
+                </button>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="rounded-lg border border-border bg-surface p-3">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                    Source ({trResult.source_lang})
+                  </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-secondary">
+                    {trText}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-primary/25 bg-surface p-3">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-primary">
+                    Translated ({trResult.target_lang})
+                  </div>
+                  <p
+                    dir={trResult.target_lang === "AR" ? "rtl" : "ltr"}
+                    className="mt-1.5 text-sm leading-relaxed text-foreground"
+                  >
+                    {trResult.translated_text}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                <span className="text-muted">Preserved Clause Refs &amp; Standards:</span>
                 {trResult.preserved_clause_refs.map((ref) => (
                   <span
                     key={ref}

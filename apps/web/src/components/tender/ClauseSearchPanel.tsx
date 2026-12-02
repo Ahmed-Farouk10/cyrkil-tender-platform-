@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight,
+  Check,
+  Copy,
   Database,
   Download,
   ExternalLink,
@@ -118,6 +120,64 @@ function highlightMatch(text: string, query: string) {
   );
 }
 
+function renderBracketCitations(text: string) {
+  const cleaned = text.replace(/\*\*/g, "");
+  const parts = cleaned.split(/(\[[A-Za-z0-9._/-]+\])/g);
+  return (
+    <>
+      {parts.map((part, idx) =>
+        /^\[[A-Za-z0-9._/-]+\]$/.test(part) ? (
+          <span
+            key={idx}
+            className="mx-0.5 inline-flex items-center rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary"
+          >
+            {part.slice(1, -1)}
+          </span>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
+
+function GroundedAnswerLines({ answer }: { answer: string }) {
+  const lines = answer
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-foreground">
+      {lines.map((line, idx) => {
+        const isBullet = /^[-•*]\s+/.test(line);
+        if (isBullet) {
+          const content = line.replace(/^[-•*]\s+/, "");
+          return (
+            <div
+              key={idx}
+              className="flex items-start gap-2.5 rounded-lg border border-border bg-surface p-2.5 text-xs"
+            >
+              <span
+                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 flex-1 text-secondary">
+                {renderBracketCitations(content)}
+              </div>
+            </div>
+          );
+        }
+        return (
+          <p key={idx} className="font-medium text-foreground">
+            {renderBracketCitations(line)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ClauseSearchPanel({
   refreshKey,
   externalCountry,
@@ -137,6 +197,7 @@ export function ClauseSearchPanel({
   const [awards, setAwards] = useState<MarketAwardRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [importingId, setImportingId] = useState<string | null>(null);
+  const [copiedAnswer, setCopiedAnswer] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const runSearch = useCallback(async (q: string, country: string) => {
@@ -456,26 +517,46 @@ export function ClauseSearchPanel({
       {/* Grounded Q&A Answer Card */}
       {mode === "ask" && askResult ? (
         <div
-          className="mt-4 rounded-lg border border-primary/30 bg-surface-raised/70 p-4 text-xs"
+          className="mt-4 rounded-xl border border-primary/30 bg-surface-raised/60 p-4 text-xs"
           data-testid="grounded-ask-card"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-            <div className="flex items-center gap-2 font-mono">
+            <div className="flex flex-wrap items-center gap-2 font-mono">
               <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
               <span className="font-semibold text-success">
-                {askResult.grounding_status}
+                {askResult.grounding_status === "VERIFIED_ZERO_HALLUCINATION"
+                  ? "Verified Grounded · Zero Fabricated Refs"
+                  : askResult.grounding_status === "NO_MATCHING_NOTICES"
+                    ? "No Matching Live Notices"
+                    : "Deterministic Verified Summary"}
               </span>
               <span className="text-muted">
                 · query=&quot;{askResult.extracted_query}&quot; · country={askResult.extracted_country}
               </span>
             </div>
-            <span className="font-mono text-[10px] text-muted">
-              {askResult.provider.toUpperCase()} · {askResult.ai_disclosure}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[10px] text-muted">
+                {askResult.provider.toUpperCase()} · {askResult.ai_disclosure}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(askResult.answer);
+                  setCopiedAnswer(true);
+                  setTimeout(() => setCopiedAnswer(false), 2000);
+                }}
+                className="btn-secondary inline-flex items-center gap-1 px-2 py-1 text-[10px]"
+              >
+                {copiedAnswer ? (
+                  <Check className="h-3 w-3 text-success" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+                {copiedAnswer ? "Copied" : "Copy"}
+              </button>
+            </div>
           </div>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground">
-            {askResult.answer}
-          </p>
+          <GroundedAnswerLines answer={askResult.answer} />
         </div>
       ) : null}
 

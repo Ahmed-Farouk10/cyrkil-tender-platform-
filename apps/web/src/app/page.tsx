@@ -173,6 +173,7 @@ export default function HomePage() {
         <GovernanceView
           tenderId={selectedTenderId}
           activeTender={activeTender}
+          actor={actor}
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
         />

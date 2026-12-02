@@ -11,13 +11,20 @@ import {
 } from "lucide-react";
 import { BffHttpError, listBidSections, transitionBidSection } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
-import type { BidSectionItem } from "@/lib/types";
+import type { BidSectionItem, DemoActor } from "@/lib/types";
 
 interface BidSectionBoardProps {
   tenderId: string;
+  actor?: DemoActor;
   refreshKey: number;
   onDataChanged: () => void;
 }
+
+const ROLE_QUEUE_MAP: Record<string, string[]> = {
+  claire: ["TECHNICAL_OFFER", "SUPPLIER_SELECTION"],
+  karim: ["FINANCIAL_OFFER"],
+  sophie: ["ADMINISTRATIVE_FILE"],
+};
 
 function sectionStatusStyle(status: string): string {
   switch (status) {
@@ -36,6 +43,7 @@ function sectionStatusStyle(status: string): string {
 
 export function BidSectionBoard({
   tenderId,
+  actor,
   refreshKey,
   onDataChanged,
 }: BidSectionBoardProps) {
@@ -44,6 +52,7 @@ export function BidSectionBoard({
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [actionToast, setActionToast] = useState<string | null>(null);
   const [rationales, setRationales] = useState<Record<string, string>>({});
 
   const loadSections = useCallback(async () => {
@@ -69,12 +78,14 @@ export function BidSectionBoard({
   ) {
     setBusyId(sec.id);
     setErrorBanner(null);
+    setActionToast(null);
     const customRationale = rationales[sec.id]?.trim();
+    const actorLabel = actor ? `${actor.name} (${actor.title})` : "Human reviewer";
     const rationale =
       customRationale ||
       (targetStatus === "IN_REVIEW"
-        ? `Submitted ${sec.section_key} for human governance review.`
-        : `Human reviewer verified and approved ${sec.section_key}.`);
+        ? `${actorLabel} submitted ${sec.section_key} for governance review.`
+        : `${actorLabel} verified and approved ${sec.section_key}.`);
 
     try {
       await transitionBidSection(tenderId, sec.id, {
@@ -83,6 +94,11 @@ export function BidSectionBoard({
         rationale,
         clear_missing_items: clearMissingItems,
       });
+      setActionToast(
+        targetStatus === "APPROVED"
+          ? `Signed off ${sec.section_key} as ${actor?.name ?? "Reviewer"}`
+          : `Submitted ${sec.section_key} for review as ${actor?.name ?? "Reviewer"}`
+      );
       await loadSections();
       onDataChanged();
     } catch (err) {
@@ -103,19 +119,22 @@ export function BidSectionBoard({
     }
   }
 
+  const actorFirstName = actor?.name.split(" ")[0] ?? "Reviewer";
+  const actorQueue = actor ? ROLE_QUEUE_MAP[actor.key] ?? [] : [];
+
   return (
     <section
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel rounded-xl p-6"
       data-testid="bid-section-board"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2.5">
-          <ClipboardCheck className="h-5 w-5 text-[var(--accent-highlight)]" />
+          <ClipboardCheck className="h-4 w-4 text-primary" />
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
               {t("governance.title")}
             </h2>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-xs text-muted">
               Optimistic-locked section state machine · Human sign-off required
             </p>
           </div>
@@ -124,27 +143,59 @@ export function BidSectionBoard({
           type="button"
           onClick={() => void loadSections()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-highlight)] hover:text-[var(--text-primary)] disabled:opacity-50"
+          className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {t("common.refresh")}
         </button>
       </div>
 
+      {actor ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised/60 px-3.5 py-2.5 text-xs">
+          <div className="flex items-center gap-2">
+            <UserCheck className="h-3.5 w-3.5 text-primary" />
+            <span className="text-muted">Active Sign-Off Identity:</span>
+            <strong className="text-foreground">{actor.name}</strong>
+            <span className="text-secondary">· {actor.title}</span>
+          </div>
+          {actorQueue.length > 0 ? (
+            <span className="font-mono text-[11px] text-primary">
+              Queue: {actorQueue.join(" · ")}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {actionToast ? (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-success/30 bg-success/10 px-3.5 py-2 text-xs text-success">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            {actionToast}
+          </span>
+          <button
+            type="button"
+            onClick={() => setActionToast(null)}
+            className="font-mono text-[11px] underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
       {errorBanner && (
         <div
           role="alert"
           data-testid="section-transition-error"
-          className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200"
+          className="mt-4 flex items-start justify-between gap-3 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical"
         >
           <div className="flex items-start gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-critical" />
             <span>{errorBanner}</span>
           </div>
           <button
             type="button"
             onClick={() => setErrorBanner(null)}
-            className="font-mono text-[11px] text-rose-300 underline"
+            className="font-mono text-[11px] text-critical underline"
           >
             Dismiss
           </button>
@@ -152,7 +203,7 @@ export function BidSectionBoard({
       )}
 
       {loading && sections.length === 0 ? (
-        <div className="py-8 text-center text-sm text-[var(--text-muted)]">
+        <div className="py-8 text-center text-sm text-muted">
           {t("common.loading")}
         </div>
       ) : (
@@ -162,55 +213,63 @@ export function BidSectionBoard({
             const canSubmitReview = sec.status === "DRAFT";
             const canApprove =
               sec.status === "IN_REVIEW" || sec.status === "NEEDS_REAPPROVAL";
+            const isInQueue = actorQueue.includes(sec.section_key);
 
             return (
               <article
                 key={sec.id}
                 data-testid={`bid-section-${sec.section_key}`}
-                className="flex flex-col justify-between rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4"
+                className="flex flex-col justify-between rounded-lg border border-border bg-surface-raised/40 p-4"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-mono text-sm font-semibold text-[var(--text-primary)]">
-                      {sec.section_key}
-                    </h3>
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-[var(--bg-surface-raised)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                      <h3 className="font-mono text-sm font-semibold text-foreground">
+                        {sec.section_key}
+                      </h3>
+                      {isInQueue ? (
+                        <span className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
+                          Your Queue
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-surface px-2 py-0.5 font-mono text-[11px] tabular-nums text-muted">
                         v{sec.version}
                       </span>
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${sectionStatusStyle(sec.status)}`}
+                        className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${sectionStatusStyle(sec.status)}`}
                       >
                         {sec.status}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                    <UserCheck className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  <div className="flex items-center gap-2 text-xs text-secondary">
+                    <UserCheck className="h-3.5 w-3.5 text-primary" />
                     <span>
                       Reviewer:{" "}
-                      <strong className="text-[var(--text-primary)]">
+                      <strong className="text-foreground">
                         {sec.assigned_reviewer_name ?? "Unassigned"}
                       </strong>
                     </span>
                   </div>
 
                   <div>
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
                       Checklist / Missing Items ({sec.missing_items_json.length})
                     </p>
                     {sec.missing_items_json.length === 0 ? (
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-emerald-400">
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         No missing items
                       </p>
                     ) : (
-                      <ul className="mt-1.5 space-y-1 text-xs text-amber-300">
+                      <ul className="mt-1.5 space-y-1 text-xs text-caution">
                         {sec.missing_items_json.map((item, idx) => (
                           <li
                             key={`${item}-${idx}`}
-                            className="rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px]"
+                            className="rounded border border-caution/30 bg-caution/10 px-2.5 py-1 font-mono text-[11px]"
                           >
                             {item}
                           </li>
@@ -221,7 +280,7 @@ export function BidSectionBoard({
                 </div>
 
                 {(canSubmitReview || canApprove) && (
-                  <div className="mt-4 space-y-2 border-t border-[var(--border-default)] pt-3">
+                  <div className="mt-4 space-y-2 border-t border-border pt-3">
                     <input
                       type="text"
                       value={rationales[sec.id] ?? ""}
@@ -232,7 +291,7 @@ export function BidSectionBoard({
                         }))
                       }
                       placeholder={t("governance.rationalePlaceholder")}
-                      className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-highlight)] focus:outline-none"
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
                     />
                     <div className="flex flex-wrap gap-2">
                       {canSubmitReview && (
@@ -243,7 +302,7 @@ export function BidSectionBoard({
                           onClick={() =>
                             void handleTransition(sec, "IN_REVIEW", false)
                           }
-                          className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-1.5 text-xs font-medium text-cyan-300 transition hover:bg-cyan-500/25 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
                         >
                           <Send className="h-3.5 w-3.5" />
                           Submit for Review
@@ -257,10 +316,10 @@ export function BidSectionBoard({
                           onClick={() =>
                             void handleTransition(sec, "APPROVED", true)
                           }
-                          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/10 px-3.5 py-1.5 text-xs font-medium text-success transition-colors hover:bg-success/20 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve Section
+                          Approve as {actorFirstName}
                         </button>
                       )}
                     </div>

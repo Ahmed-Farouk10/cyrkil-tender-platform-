@@ -536,7 +536,10 @@ class CloudflareWorkersAIProvider(LLMProvider):
         system_prompt = (
             "You are a zero-hallucination public procurement analyst. "
             "Answer ONLY using the exact notices provided below. "
-            "Every tender you mention MUST be cited with its exact bracketed reference like [836134-2026]. "
+            "Format cleanly in plain text (NO markdown ** bold asterisks): "
+            "Line 1: a concise 1-sentence executive summary of matching open tenders. "
+            "Following lines: a bullet list '- [external_ref] Title — Buyer (Country) | Deadline: ...' "
+            "citing ONLY exact bracketed [external_ref] values from the list. "
             "NEVER invent notice numbers, buyers, deadlines, or facts not in the list. "
             'Output ONLY valid JSON: {"answer": str}.'
         )

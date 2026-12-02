@@ -87,12 +87,15 @@ class GovernanceRepository:
         target_status: str,
         approved_tender_version_id: UUID | None,
         clear_missing_items: bool,
+        assigned_reviewer_id: UUID | None = None,
     ) -> int:
         """Execute optimistic-locked UPDATE on bid_sections; return affected rowcount."""
         values: dict[str, Any] = {
             "status": target_status,
             "version": BidSection.version + 1,
         }
+        if assigned_reviewer_id is not None:
+            values["assigned_reviewer_id"] = assigned_reviewer_id
         if target_status == "APPROVED":
             values["approved_tender_version_id"] = approved_tender_version_id
             if clear_missing_items:

@@ -4,16 +4,18 @@ import { BidSectionBoard } from "@/components/governance/BidSectionBoard";
 import { EnquiryDrafterModal } from "@/components/governance/EnquiryDrafterModal";
 import { EvidenceVaultPanel } from "@/components/governance/EvidenceVaultPanel";
 import { ExportLockGate } from "@/components/governance/ExportLockGate";
-import type { TenderSummaryItem } from "@/lib/types";
+import type { DemoActor, TenderSummaryItem } from "@/lib/types";
 
 export function GovernanceView({
   tenderId,
   activeTender,
+  actor,
   refreshKey,
   onDataChanged,
 }: {
   tenderId: string;
   activeTender?: TenderSummaryItem;
+  actor?: DemoActor;
   refreshKey: number;
   onDataChanged: () => void;
 }) {
@@ -46,10 +48,16 @@ export function GovernanceView({
       </div>
       <BidSectionBoard
         tenderId={tenderId}
+        actor={actor}
         refreshKey={refreshKey}
         onDataChanged={onDataChanged}
       />
-      <ExportLockGate tenderId={tenderId} onDataChanged={onDataChanged} />
+      <ExportLockGate
+        tenderId={tenderId}
+        activeTender={activeTender}
+        actor={actor}
+        onDataChanged={onDataChanged}
+      />
       <EnquiryDrafterModal
         tenderId={tenderId}
         activeTender={activeTender}

@@ -195,7 +195,7 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
             {loading ? t("common.loading") : t("suppliers.calculate")}
           </button>
           {error && (
-            <span className="text-xs text-rose-400">
+            <span className="text-xs text-critical">
               {t("common.error")}: {error}
             </span>
           )}
@@ -204,32 +204,32 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
 
       {result && (
         <div
-          className="mt-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4"
+          className="mt-5 rounded-lg border border-border bg-surface-raised/40 p-4"
           data-testid="landed-cost-result"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <div className="flex items-center gap-2">
               <span
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${
                   result.pricing_basis === "CONFIRMED_QUOTE"
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
-                    : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                    ? "border-success/30 bg-success/10 text-success"
+                    : "border-caution/30 bg-caution/10 text-caution"
                 }`}
               >
                 {result.pricing_basis}
               </span>
-              <span className="font-mono text-xs text-[var(--text-secondary)]">
+              <span className="font-mono text-xs text-secondary">
                 {result.incoterm} · {result.transit_days}d · Rate {result.customs_duty_rate}
               </span>
             </div>
-            <div className="font-mono text-lg font-bold tabular-nums text-[var(--accent-highlight)]">
+            <div className="font-mono text-lg font-bold tabular-nums text-primary">
               {result.breakdown.total_landed_cost} {result.currency}
             </div>
           </div>
 
           {result.normalized_legs.length > 0 && (
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-200">
-              <Info className="h-4 w-4 shrink-0 text-cyan-400" />
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 text-xs text-primary">
+              <Info className="h-4 w-4 shrink-0 text-primary" />
               <span>
                 {t("suppliers.normalizedNotice")}: {result.normalized_legs.join(", ")}
               </span>

@@ -167,6 +167,9 @@ class GovernanceService:
         approved_ver_id = (
             tender.current_version_id if payload.target_status == "APPROVED" else None
         )
+        reviewer_id = (
+            actor_id if payload.target_status in ("IN_REVIEW", "APPROVED") else None
+        )
         rowcount = await self._repository.atomic_transition_section(
             session=session,
             tenant_id=tenant_id,
@@ -176,6 +179,7 @@ class GovernanceService:
             target_status=payload.target_status,
             approved_tender_version_id=approved_ver_id,
             clear_missing_items=payload.clear_missing_items,
+            assigned_reviewer_id=reviewer_id,
         )
         if rowcount == 0:
             OPTIMISTIC_LOCK_CONFLICTS.inc()

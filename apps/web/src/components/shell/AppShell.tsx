@@ -11,7 +11,6 @@ import {
   LogOut,
   Scale,
   ShieldCheck,
-  UserCheck,
   X,
 } from "lucide-react";
 import { AlertsDrawer } from "@/components/shell/AlertsDrawer";
@@ -129,6 +128,13 @@ export function AppShell({
 
   const activeTender = tenders.find((item) => item.id === tenderId);
   const isLiveTender = activeTender ? !activeTender.is_simulated_seed : false;
+  const actorInitials = actor.name
+    .split(" ")
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
     <div className="min-h-screen bg-canvas text-foreground">
@@ -184,8 +190,38 @@ export function AppShell({
             )}
           </div>
 
-          {/* Right: Compact Utility Controls */}
+          {/* Right: Compact Utility Controls + Active Reviewer Identity */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <div
+              className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-surface-raised px-2 sm:inline-flex"
+              title={t("header.actorLabel")}
+            >
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/15 font-mono text-[10px] font-bold text-primary">
+                {actorInitials}
+              </span>
+              <label htmlFor="demo-actor-select" className="sr-only">
+                {t("header.actorLabel")}
+              </label>
+              <select
+                id="demo-actor-select"
+                data-testid="actor-select"
+                value={actor.key}
+                disabled={switchingActor}
+                onChange={(e) => void handleActorSelect(e.target.value as DemoActorKey)}
+                className="max-w-[210px] truncate bg-transparent text-xs font-medium text-foreground focus:outline-none"
+              >
+                {Object.values(DEMO_ACTORS).map((item) => (
+                  <option
+                    key={item.key}
+                    value={item.key}
+                    className="bg-surface text-foreground"
+                  >
+                    {item.name} · {item.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <button
               type="button"
               onClick={() => setGuideOpen((prev) => !prev)}
@@ -259,7 +295,7 @@ export function AppShell({
       {/* Main Layout */}
       <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
         {/* Linear-style Left Navigation */}
-        <aside className="flex w-full shrink-0 flex-col justify-between gap-4 lg:w-60">
+        <aside className="flex w-full shrink-0 flex-col gap-5 lg:w-60">
           <nav aria-label="Workspace navigation" className="space-y-5">
             <div>
               <div className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
@@ -338,41 +374,12 @@ export function AppShell({
             </div>
           </nav>
 
-          {/* Sidebar Footer: Reviewer Switcher & Governance Note */}
-          <div className="hidden space-y-3 rounded-xl border border-border bg-surface p-3 lg:block">
-            <div>
-              <label
-                htmlFor="demo-actor-select"
-                className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase"
-              >
-                <UserCheck className="h-3 w-3 text-primary" aria-hidden="true" />
-                <span>{locale === "fr" ? "Rôle actif" : "Active Reviewer"}</span>
-              </label>
-              <select
-                id="demo-actor-select"
-                data-testid="actor-select"
-                value={actor.key}
-                disabled={switchingActor}
-                onChange={(e) => void handleActorSelect(e.target.value as DemoActorKey)}
-                className="w-full rounded-lg border border-border bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
-              >
-                {Object.values(DEMO_ACTORS).map((item) => (
-                  <option
-                    key={item.key}
-                    value={item.key}
-                    className="bg-surface text-foreground"
-                  >
-                    {item.name} ({item.title})
-                  </option>
-                ))}
-              </select>
+          {/* Governance & Compliance Note */}
+          <div className="hidden rounded-xl border border-border bg-surface p-3 text-[11px] leading-relaxed text-muted lg:block">
+            <div className="font-medium text-secondary">
+              {t("header.governancePill")}
             </div>
-            <div className="border-t border-border pt-2.5 text-[11px] leading-relaxed text-muted">
-              <div className="font-medium text-secondary">
-                {t("header.governancePill")}
-              </div>
-              <div className="mt-0.5">{t("header.humanLoop")}</div>
-            </div>
+            <div className="mt-1">{t("header.humanLoop")}</div>
           </div>
         </aside>
 
