@@ -53,16 +53,31 @@ class PartnerRepository:
                 "evaluations_by_partner": {},
             }
 
-        partners_stmt = select(LocalPartner).where(LocalPartner.tenant_id == tenant_id)
-        partners = list((await session.execute(partners_stmt)).scalars().all())
-
         eval_stmt = select(PartnerEvaluation).where(
             PartnerEvaluation.tenant_id == tenant_id,
             PartnerEvaluation.tender_id == tender_id,
             PartnerEvaluation.tender_version_id == active_version.id,
         )
-        evaluations = (await session.execute(eval_stmt)).scalars().all()
+        evaluations = list((await session.execute(eval_stmt)).scalars().all())
         evaluations_by_partner = {ev.partner_id: ev for ev in evaluations}
+
+        if tender.is_simulated_seed:
+            partners_stmt = select(LocalPartner).where(LocalPartner.tenant_id == tenant_id)
+            partners = list((await session.execute(partners_stmt)).scalars().all())
+        else:
+            evaluated_ids = list(evaluations_by_partner.keys())
+            if evaluated_ids:
+                partners_stmt = select(LocalPartner).where(
+                    LocalPartner.tenant_id == tenant_id,
+                    (LocalPartner.id.in_(evaluated_ids))
+                    | (LocalPartner.country == tender.buyer_country),
+                )
+            else:
+                partners_stmt = select(LocalPartner).where(
+                    LocalPartner.tenant_id == tenant_id,
+                    LocalPartner.country == tender.buyer_country,
+                )
+            partners = list((await session.execute(partners_stmt)).scalars().all())
 
         return {
             "tender": tender,

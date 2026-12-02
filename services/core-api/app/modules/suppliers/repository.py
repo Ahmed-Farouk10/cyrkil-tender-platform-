@@ -1,7 +1,9 @@
 """Data access repository for supplier comparison under tenant RLS."""
 
+from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -121,3 +123,126 @@ class SupplierRepository:
             "quotes_by_eval": quotes_by_eval,
             "boq_items": boq_items,
         }
+
+    async def add_supplier_evaluation(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+        *,
+        legal_name: str,
+        supplier_role: str,
+        origin_country: str,
+        lei_or_reg_number: str | None,
+        sanctions_screening_status: str,
+        cert_codes: list[str],
+        cert_expires_at: date,
+    ) -> tuple[Supplier, SupplierEvaluation, list[str]] | None:
+        """Create a Supplier, SupplierCertificate rows, and SupplierEvaluation on the active version."""
+        await set_tenant_context(session, tenant_id)
+
+        tender_stmt = select(Tender).where(
+            Tender.tenant_id == tenant_id,
+            Tender.id == tender_id,
+        )
+        tender = (await session.execute(tender_stmt)).scalar_one_or_none()
+        if tender is None or tender.current_version_id is None:
+            return None
+
+        ver_stmt = select(TenderVersion).where(
+            TenderVersion.tenant_id == tenant_id,
+            TenderVersion.id == tender.current_version_id,
+        )
+        active_version = (await session.execute(ver_stmt)).scalar_one_or_none()
+        if active_version is None:
+            return None
+
+        boq_stmt = (
+            select(BoqItem)
+            .where(
+                BoqItem.tenant_id == tenant_id,
+                BoqItem.tender_version_id == active_version.id,
+            )
+            .limit(1)
+        )
+        boq_item = (await session.execute(boq_stmt)).scalar_one_or_none()
+        if boq_item is None:
+            boq_item = BoqItem(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                tender_version_id=active_version.id,
+                item_code="LOT-1",
+                description=tender.title[:300],
+                quantity=Decimal("1.0000"),
+                unit_of_measure="LOT",
+                required_certs_json=[],
+                match_status="NEEDS_REVIEW",
+            )
+            session.add(boq_item)
+            await session.flush()
+
+        supplier = Supplier(
+            id=uuid4(),
+            tenant_id=tenant_id,
+            legal_name=legal_name,
+            supplier_role=supplier_role,
+            origin_country=origin_country.upper(),
+            lei_or_reg_number=lei_or_reg_number,
+            sanctions_screening_status=sanctions_screening_status,
+            sanctions_source="Manual qualification intake",
+        )
+        session.add(supplier)
+        await session.flush()
+
+        cleaned_codes = [c.strip() for c in cert_codes if c.strip()]
+        today = date.today()
+        for code in cleaned_codes:
+            session.add(
+                SupplierCertificate(
+                    id=uuid4(),
+                    tenant_id=tenant_id,
+                    supplier_id=supplier.id,
+                    cert_code=code,
+                    cert_scope=f"Tender {tender.external_ref} qualification",
+                    issued_at=today,
+                    expires_at=cert_expires_at,
+                    verification_status="VERIFIED",
+                )
+            )
+
+        validity_end_date: date | None = None
+        if active_version.closing_at_utc is not None:
+            validity_end_date = active_version.closing_at_utc.date() + timedelta(
+                days=active_version.bid_validity_days
+            )
+
+        gap_reasons: list[str] = []
+        if sanctions_screening_status in ("FLAGGED", "BLOCKED"):
+            gap_reasons.append(f"Sanctions screening status is {sanctions_screening_status}.")
+
+        required_certs = [str(c) for c in (boq_item.required_certs_json or [])]
+        present_set = set(cleaned_codes)
+        for req in required_certs:
+            if req not in present_set:
+                gap_reasons.append(f"Missing required certificate: {req}.")
+
+        if cleaned_codes and validity_end_date is not None and cert_expires_at < validity_end_date:
+            gap_reasons.append(
+                f"Certificates expire ({cert_expires_at}) before bid validity end ({validity_end_date})."
+            )
+
+        compliance_status = "NON_COMPLIANT" if gap_reasons else "COMPLIANT"
+
+        evaluation = SupplierEvaluation(
+            id=uuid4(),
+            tenant_id=tenant_id,
+            boq_item_id=boq_item.id,
+            supplier_id=supplier.id,
+            tender_version_id=active_version.id,
+            compliance_status=compliance_status,
+            gap_reasons_json=gap_reasons,
+            version=1,
+        )
+        session.add(evaluation)
+        await session.flush()
+        return supplier, evaluation, gap_reasons

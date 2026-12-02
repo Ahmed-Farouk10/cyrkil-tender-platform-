@@ -1,950 +1,4016 @@
 {
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CYRKIL Core API",
+    "version": "0.1.0"
+  },
   "paths": {
-    "/api/v1/alerts/stream": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/system/ai-worker": {
-      "get": [
-        "200"
-      ]
-    },
-    "/api/v1/tenders": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/import": {
-      "post": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/search": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/addenda/ingest": {
-      "post": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/alerts": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/audit-log": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/audit-log/verify": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/bid-readiness": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/bid-sections": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/bid-sections/{section_id}/transition": {
-      "post": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/bids/export": {
-      "post": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/diff": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/enquiries": {
-      "post": [
-        "201",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/landed-cost/calculate": {
-      "post": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/partners/score": {
-      "get": [
-        "200",
-        "422"
-      ],
-      "post": [
-        "200",
-        "422"
-      ]
-    },
-    "/api/v1/tenders/{tender_id}/suppliers/compare": {
-      "get": [
-        "200",
-        "422"
-      ]
-    },
     "/healthz": {
-      "get": [
-        "200"
-      ]
+      "get": {
+        "summary": "Healthz",
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Healthz Healthz Get"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/readyz": {
-      "get": [
-        "200"
-      ]
+      "get": {
+        "summary": "Readyz",
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/ai-worker": {
+      "get": {
+        "summary": "Ai Worker Health",
+        "description": "Probe the internal ai-worker over its binding (the sidecar has no public route).",
+        "operationId": "ai_worker_health_api_v1_system_ai_worker_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders": {
+      "get": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "List Tenders",
+        "description": "List all tenders in the workspace for the authenticated tenant.",
+        "operationId": "list_tenders_api_v1_tenders_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/import": {
+      "post": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "Import Live Tender",
+        "description": "Import a live official portal notice into the tenant workspace.",
+        "operationId": "import_live_tender_api_v1_tenders_import_post",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "X-Actor-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Actor-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLiveTenderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportLiveTenderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/search": {
+      "get": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "Search Tenders",
+        "description": "Search tenders and clauses for the authenticated tenant.",
+        "operationId": "search_tenders_api_v1_tenders_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Full-text search query",
+              "title": "Q"
+            },
+            "description": "Full-text search query"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/bid-sections": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "summary": "List Bid Sections",
+        "description": "List all bid sections for a tender with assigned reviewer names.",
+        "operationId": "list_bid_sections_api_v1_tenders__tender_id__bid_sections_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BidSectionListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/bid-sections/{section_id}/transition": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "summary": "Transition Bid Section",
+        "description": "Transition a bid section with optimistic locking and audit logging.",
+        "operationId": "transition_bid_section_api_v1_tenders__tender_id__bid_sections__section_id__transition_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Section Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "X-Actor-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Actor-Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionSectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/bids/export": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "summary": "Export Bid Package",
+        "description": "Export final submittable bid package or generate non-submittable draft preview.",
+        "operationId": "export_bid_package_api_v1_tenders__tender_id__bids_export_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "X-Actor-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Actor-Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BidExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/addenda/ingest": {
+      "post": {
+        "tags": [
+          "diff"
+        ],
+        "summary": "Ingest Addendum",
+        "description": "Ingest an official addendum atomically and propagate impact across all modules.",
+        "operationId": "ingest_addendum_api_v1_tenders__tender_id__addenda_ingest_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "X-Actor-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Actor-Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddendumIngestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/diff": {
+      "get": {
+        "tags": [
+          "diff"
+        ],
+        "summary": "Get Tender Diff",
+        "description": "Return structured clause, BOQ, supplier, deadline, and section diff between versions.",
+        "operationId": "get_tender_diff_api_v1_tenders__tender_id__diff_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "from_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "From Version"
+            }
+          },
+          {
+            "name": "to_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 2,
+              "title": "To Version"
+            }
+          },
+          {
+            "name": "user_timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "UTC",
+              "title": "User Timezone"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderDiffResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/audit-log": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Get Tender Audit Log",
+        "description": "List hash-chained audit events for a tender.",
+        "operationId": "get_tender_audit_log_api_v1_tenders__tender_id__audit_log_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/audit-log/verify": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Verify Tender Audit Log",
+        "description": "Verify the cryptographic SHA-256 hash chain for a tender's audit log.",
+        "operationId": "verify_tender_audit_log_api_v1_tenders__tender_id__audit_log_verify_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditVerifyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/alerts": {
+      "get": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "List Tender Alerts",
+        "description": "Return all outbox events for a tender ordered by creation time.",
+        "operationId": "list_tender_alerts_api_v1_tenders__tender_id__alerts_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderAlertsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/stream": {
+      "get": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Stream Tenant Alerts",
+        "description": "Stream tenant-scoped outbox events as Server-Sent Events (SSE).",
+        "operationId": "stream_tenant_alerts_api_v1_alerts_stream_get",
+        "parameters": [
+          {
+            "name": "once",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Exit after streaming current snapshot events",
+              "default": true,
+              "title": "Once"
+            },
+            "description": "Exit after streaming current snapshot events"
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/suppliers/compare": {
+      "get": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Compare Suppliers",
+        "description": "Compare supplier evaluations, certificates, sanctions status, and landed costs.",
+        "operationId": "compare_suppliers_api_v1_tenders__tender_id__suppliers_compare_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierComparisonResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/suppliers": {
+      "post": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Add Supplier",
+        "description": "Qualify and add a supplier evaluation to the tender's active version.",
+        "operationId": "add_supplier_api_v1_tenders__tender_id__suppliers_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "X-Actor-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Actor-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSupplierRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddSupplierResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/partners/score": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Get Partner Scores",
+        "description": "Evaluate and rank local partners using default Stage 2 weights.",
+        "operationId": "get_partner_scores_api_v1_tenders__tender_id__partners_score_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerScoreResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Score Partners",
+        "description": "Evaluate and rank local partners with optional dimension inputs and weights.",
+        "operationId": "score_partners_api_v1_tenders__tender_id__partners_score_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PartnerScoreRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerScoreResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/landed-cost/calculate": {
+      "post": {
+        "tags": [
+          "costing"
+        ],
+        "summary": "Calculate Landed Cost",
+        "description": "Calculate itemized landed cost breakdown using exact Decimal arithmetic.",
+        "operationId": "calculate_landed_cost_api_v1_tenders__tender_id__landed_cost_calculate_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandedCostCalculateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandedCostCalculateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/bid-readiness": {
+      "get": {
+        "tags": [
+          "readiness"
+        ],
+        "summary": "Get Bid Readiness",
+        "description": "Aggregate the Bid / No-Bid Readiness Card for the tender.",
+        "operationId": "get_bid_readiness_api_v1_tenders__tender_id__bid_readiness_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "user_timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional user local IANA timezone (defaults to tenant default_timezone)",
+              "title": "User Timezone"
+            },
+            "description": "Optional user local IANA timezone (defaults to tenant default_timezone)"
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BidReadinessResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/enquiries": {
+      "post": {
+        "tags": [
+          "readiness"
+        ],
+        "summary": "Create Enquiry",
+        "description": "Draft a buyer clarification enquiry (requires human approval, never auto-submitted).",
+        "operationId": "create_enquiry_api_v1_tenders__tender_id__enquiries_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "X-Actor-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Actor-Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnquiryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateEnquiryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
-  "schemas": {
-    "AddendumIngestRequest": {
-      "required": [
-        "addendum_ref",
-        "document_filename",
-        "document_sha256",
-        "official_source_url"
-      ],
-      "properties": [
-        "addendum_ref",
-        "bid_validity_days",
-        "buyer_timezone",
-        "changes_summary",
-        "clause_updates",
-        "closing_at_utc",
-        "closing_time_published",
-        "document_filename",
-        "document_sha256",
-        "eforms_tags",
-        "enquiry_deadline_utc",
-        "official_source_url",
-        "required_certs",
-        "timezone_published",
-        "version_number"
-      ]
-    },
-    "AuditLogItem": {
-      "required": [
-        "action",
-        "actor_id",
-        "created_at",
-        "entity_id",
-        "entity_type",
-        "id",
-        "payload_json",
-        "prev_hash",
-        "record_hash",
-        "tenant_id",
-        "tender_id"
-      ],
-      "properties": [
-        "action",
-        "actor_id",
-        "created_at",
-        "entity_id",
-        "entity_type",
-        "id",
-        "payload_json",
-        "prev_hash",
-        "record_hash",
-        "tenant_id",
-        "tender_id"
-      ]
-    },
-    "AuditLogListResponse": {
-      "required": [
-        "events",
-        "tender_id",
-        "total"
-      ],
-      "properties": [
-        "events",
-        "tender_id",
-        "total"
-      ]
-    },
-    "AuditVerifyResponse": {
-      "required": [
-        "event_count",
-        "latest_hash",
-        "tender_id",
-        "valid"
-      ],
-      "properties": [
-        "event_count",
-        "latest_hash",
-        "tender_id",
-        "valid"
-      ]
-    },
-    "BidExportRequest": {
-      "required": [],
-      "properties": [
-        "draft_preview"
-      ]
-    },
-    "BidReadinessResponse": {
-      "required": [
-        "current_version_number",
-        "deadline_summary",
-        "external_ref",
-        "is_simulated_seed",
-        "partner_summary",
-        "recommendation",
-        "sanctions_gate_summary",
-        "status",
-        "supplier_summary",
-        "tender_id",
-        "title"
-      ],
-      "properties": [
-        "bid_sections",
-        "current_version_number",
-        "deadline_summary",
-        "external_ref",
-        "is_simulated_seed",
-        "missing_documents",
-        "partner_summary",
-        "recommendation",
-        "sanctions_gate_summary",
-        "seed_badge",
-        "status",
-        "supplier_summary",
-        "tender_id",
-        "title"
-      ]
-    },
-    "BidSectionItem": {
-      "required": [
-        "id",
-        "missing_items_json",
-        "section_key",
-        "status",
-        "tender_id",
-        "version"
-      ],
-      "properties": [
-        "approved_tender_version_id",
-        "assigned_reviewer_id",
-        "assigned_reviewer_name",
-        "id",
-        "missing_items_json",
-        "section_key",
-        "status",
-        "tender_id",
-        "version"
-      ]
-    },
-    "BidSectionListResponse": {
-      "required": [
-        "sections",
-        "tender_id",
-        "total"
-      ],
-      "properties": [
-        "sections",
-        "tender_id",
-        "total"
-      ]
-    },
-    "BidSectionStatusDTO": {
-      "required": [
-        "id",
-        "section_key",
-        "status"
-      ],
-      "properties": [
-        "approved_tender_version_id",
-        "assigned_reviewer_id",
-        "id",
-        "missing_items",
-        "section_key",
-        "status"
-      ]
-    },
-    "ClauseDiffItem": {
-      "required": [
-        "category",
-        "change_kind",
-        "clause_ref"
-      ],
-      "properties": [
-        "category",
-        "change_kind",
-        "clause_ref",
-        "from_requirement_text",
-        "from_verbatim_quote",
-        "to_requirement_text",
-        "to_verbatim_quote"
-      ]
-    },
-    "ClauseUpdateInput": {
-      "required": [
-        "clause_ref",
-        "requirement_text",
-        "verbatim_quote"
-      ],
-      "properties": [
-        "category",
-        "clause_ref",
-        "page_number",
-        "requirement_text",
-        "verbatim_quote"
-      ]
-    },
-    "CreateEnquiryRequest": {
-      "required": [
-        "clause_id",
-        "draft_question"
-      ],
-      "properties": [
-        "clause_id",
-        "draft_question"
-      ]
-    },
-    "CreateEnquiryResponse": {
-      "required": [
-        "ai_disclosure",
-        "auto_submitted",
-        "clause_id",
-        "draft_question",
-        "id",
-        "requires_human_approval",
-        "status",
-        "tender_id"
-      ],
-      "properties": [
-        "ai_disclosure",
-        "auto_submitted",
-        "clause_id",
-        "draft_question",
-        "id",
-        "requires_human_approval",
-        "status",
-        "tender_id"
-      ]
-    },
-    "DeadlineSummaryDTO": {
-      "required": [
-        "closing_time_published",
-        "deadline_status",
-        "timezone_published",
-        "user_timezone"
-      ],
-      "properties": [
-        "buyer_timezone",
-        "closing_at_buyer_tz",
-        "closing_at_user_tz",
-        "closing_at_utc",
-        "closing_time_published",
-        "deadline_status",
-        "timezone_published",
-        "user_timezone",
-        "warnings"
-      ]
-    },
-    "HTTPValidationError": {
-      "required": [],
-      "properties": [
-        "detail"
-      ]
-    },
-    "ImportClauseInput": {
-      "required": [
-        "clause_ref",
-        "requirement_text",
-        "verbatim_quote"
-      ],
-      "properties": [
-        "category",
-        "clause_ref",
-        "page_number",
-        "requirement_text",
-        "verbatim_quote",
-        "verification_status"
-      ]
-    },
-    "ImportLiveTenderRequest": {
-      "required": [
-        "buyer_country",
-        "buyer_name",
-        "external_ref",
-        "official_source_url",
-        "source_portal",
-        "title"
-      ],
-      "properties": [
-        "buyer_country",
-        "buyer_name",
-        "buyer_timezone",
-        "clauses",
-        "closing_at_utc",
-        "closing_time_published",
-        "description",
-        "external_ref",
-        "hs_code",
-        "official_source_url",
-        "sector_code",
-        "source_portal",
-        "timezone_published",
-        "title"
-      ]
-    },
-    "ImportLiveTenderResponse": {
-      "required": [
-        "clauses_imported",
-        "created",
-        "external_ref",
-        "tender_id"
-      ],
-      "properties": [
-        "clauses_imported",
-        "created",
-        "external_ref",
-        "is_simulated_seed",
-        "tender_id"
-      ]
-    },
-    "LandedCostBreakdown": {
-      "required": [
-        "bank_guarantee_fee",
-        "customs_duty",
-        "export_freight",
-        "goods_value",
-        "inland_transport",
-        "marine_insurance",
-        "port_handling",
-        "total_landed_cost"
-      ],
-      "properties": [
-        "bank_guarantee_fee",
-        "customs_duty",
-        "export_freight",
-        "goods_value",
-        "inland_transport",
-        "marine_insurance",
-        "port_handling",
-        "total_landed_cost"
-      ]
-    },
-    "LandedCostCalculateRequest": {
-      "required": [
-        "goods_value",
-        "incoterm",
-        "pricing_basis"
-      ],
-      "properties": [
-        "bank_guarantee_fee",
-        "currency",
-        "customs_duty_rate",
-        "duty_exempt",
-        "export_freight",
-        "goods_value",
-        "incoterm",
-        "inland_transport",
-        "marine_insurance",
-        "port_handling",
-        "pricing_basis",
-        "transit_days"
-      ]
-    },
-    "LandedCostCalculateResponse": {
-      "required": [
-        "breakdown",
-        "currency",
-        "customs_duty_rate",
-        "duty_exempt",
-        "incoterm",
-        "pricing_basis",
-        "tenant_id",
-        "tender_id",
-        "transit_days"
-      ],
-      "properties": [
-        "breakdown",
-        "currency",
-        "customs_duty_rate",
-        "duty_exempt",
-        "incoterm",
-        "normalized_legs",
-        "pricing_basis",
-        "tenant_id",
-        "tender_id",
-        "transit_days"
-      ]
-    },
-    "LandedCostQuoteDTO": {
-      "required": [
-        "bank_guarantee_fee",
-        "currency",
-        "customs_duty",
-        "duty_exempt",
-        "freight_cost",
-        "goods_value",
-        "handling_inland_cost",
-        "id",
-        "incoterm",
-        "insurance_cost",
-        "pricing_basis",
-        "total_landed_cost",
-        "transit_days",
-        "version"
-      ],
-      "properties": [
-        "bank_guarantee_fee",
-        "currency",
-        "customs_duty",
-        "duty_exempt",
-        "freight_cost",
-        "goods_value",
-        "handling_inland_cost",
-        "id",
-        "incoterm",
-        "insurance_cost",
-        "pricing_basis",
-        "total_landed_cost",
-        "transit_days",
-        "version"
-      ]
-    },
-    "OutboxAlertItem": {
-      "required": [
-        "created_at",
-        "event_type",
-        "id",
-        "payload_json",
-        "scheduled_for_utc",
-        "status",
-        "tenant_id",
-        "tender_id"
-      ],
-      "properties": [
-        "created_at",
-        "event_type",
-        "id",
-        "payload_json",
-        "scheduled_for_utc",
-        "status",
-        "tenant_id",
-        "tender_id"
-      ]
-    },
-    "PartnerDimensionBreakdown": {
-      "required": [
-        "compliance_maturity",
-        "delivery_reliability",
-        "financial_capacity",
-        "sector_execution"
-      ],
-      "properties": [
-        "compliance_maturity",
-        "delivery_reliability",
-        "financial_capacity",
-        "sector_execution"
-      ]
-    },
-    "PartnerDimensionInput": {
-      "required": [
-        "compliance_maturity",
-        "delivery_reliability",
-        "financial_capacity",
-        "partner_id",
-        "sector_execution"
-      ],
-      "properties": [
-        "compliance_maturity",
-        "delivery_reliability",
-        "financial_capacity",
-        "partner_id",
-        "sector_execution"
-      ]
-    },
-    "PartnerReadinessSummaryDTO": {
-      "required": [
-        "eligible_count",
-        "total_evaluated"
-      ],
-      "properties": [
-        "eligible_count",
-        "total_evaluated"
-      ]
-    },
-    "PartnerScoreItem": {
-      "required": [
-        "active_registration",
-        "country",
-        "eligible",
-        "has_required_license",
-        "legal_name",
-        "partner_id",
-        "rank",
-        "sanctions_screening_status",
-        "tax_clearance_expires_at"
-      ],
-      "properties": [
-        "active_registration",
-        "country",
-        "covers",
-        "dimension_scores",
-        "disqualification_reasons",
-        "eligible",
-        "has_required_license",
-        "legal_name",
-        "lei_or_reg_number",
-        "missing_gaps",
-        "partner_id",
-        "rank",
-        "sanctions_screening_status",
-        "tax_clearance_expires_at",
-        "weighted_score"
-      ]
-    },
-    "PartnerScoreRequest": {
-      "required": [],
-      "properties": [
-        "partner_inputs",
-        "weights"
-      ]
-    },
-    "PartnerScoreResponse": {
-      "required": [
-        "eligible_count",
-        "tender_id",
-        "tender_version_id",
-        "total_partners",
-        "validity_end_date",
-        "weights"
-      ],
-      "properties": [
-        "eligible_count",
-        "governance_notice",
-        "items",
-        "tender_id",
-        "tender_version_id",
-        "total_partners",
-        "validity_end_date",
-        "weights"
-      ]
-    },
-    "PartnerScoreWeights": {
-      "required": [],
-      "properties": [
-        "compliance_maturity",
-        "delivery_reliability",
-        "financial_capacity",
-        "sector_execution"
-      ]
-    },
-    "SanctionsGateSummaryDTO": {
-      "required": [
-        "blocked_count",
-        "clear_count",
-        "flagged_count",
-        "needs_review_count",
-        "status"
-      ],
-      "properties": [
-        "blocked_count",
-        "clear_count",
-        "flagged_count",
-        "needs_review_count",
-        "status"
-      ]
-    },
-    "SectionReapprovalItem": {
-      "required": [
-        "section_id",
-        "section_key",
-        "status",
-        "version"
-      ],
-      "properties": [
-        "assigned_reviewer_id",
-        "assigned_reviewer_name",
-        "section_id",
-        "section_key",
-        "status",
-        "version"
-      ]
-    },
-    "SupplierCertificateDTO": {
-      "required": [
-        "cert_code",
-        "cert_scope",
-        "expires_at",
-        "id",
-        "is_expiring_before_validity_end",
-        "is_verified",
-        "issued_at",
-        "verification_status"
-      ],
-      "properties": [
-        "cert_code",
-        "cert_scope",
-        "expires_at",
-        "id",
-        "is_expiring_before_validity_end",
-        "is_verified",
-        "issued_at",
-        "verification_status"
-      ]
-    },
-    "SupplierComparisonItem": {
-      "required": [
-        "boq_item_id",
-        "compliance_status",
-        "evaluation_id",
-        "is_direct_factory",
-        "legal_name",
-        "origin_country",
-        "sanctions_screening_status",
-        "supplier_id",
-        "supplier_role"
-      ],
-      "properties": [
-        "boq_item_code",
-        "boq_item_id",
-        "certificates",
-        "compliance_status",
-        "evaluation_id",
-        "expiring_certs",
-        "gap_reasons",
-        "is_direct_factory",
-        "landed_cost_quotes",
-        "legal_name",
-        "lei_or_reg_number",
-        "missing_certs",
-        "origin_country",
-        "sanctions_checked_at",
-        "sanctions_screening_status",
-        "sanctions_source",
-        "supplier_id",
-        "supplier_role"
-      ]
-    },
-    "SupplierComparisonResponse": {
-      "required": [
-        "bid_validity_days",
-        "tender_id",
-        "tender_version_id",
-        "total_suppliers",
-        "version_number"
-      ],
-      "properties": [
-        "bid_validity_days",
-        "closing_at_utc",
-        "items",
-        "tender_id",
-        "tender_version_id",
-        "total_suppliers",
-        "validity_end_date",
-        "version_number"
-      ]
-    },
-    "SupplierDeltaItem": {
-      "required": [
-        "from_status",
-        "legal_name",
-        "supplier_id",
-        "to_status"
-      ],
-      "properties": [
-        "from_status",
-        "gap_reasons",
-        "legal_name",
-        "supplier_id",
-        "to_status"
-      ]
-    },
-    "SupplierReadinessSummaryDTO": {
-      "required": [
-        "compliant_count",
-        "non_compliant_count",
-        "total_evaluations"
-      ],
-      "properties": [
-        "compliant_count",
-        "non_compliant_count",
-        "total_evaluations"
-      ]
-    },
-    "TenderAlertsResponse": {
-      "required": [
-        "alerts",
-        "tender_id",
-        "total"
-      ],
-      "properties": [
-        "alerts",
-        "tender_id",
-        "total"
-      ]
-    },
-    "TenderClauseSearchHit": {
-      "required": [
-        "category",
-        "clause_ref",
-        "id",
-        "page_number",
-        "requirement_text",
-        "verification_status"
-      ],
-      "properties": [
-        "category",
-        "clause_ref",
-        "id",
-        "page_number",
-        "requirement_text",
-        "verification_status"
-      ]
-    },
-    "TenderDiffResponse": {
-      "required": [
-        "affected_boq_items",
-        "clause_diffs",
-        "deadline_delta",
-        "from_version",
-        "needs_reapproval_sections",
-        "supplier_compliance_deltas",
-        "tender_id",
-        "to_version"
-      ],
-      "properties": [
-        "affected_boq_items",
-        "clause_diffs",
-        "deadline_delta",
-        "eforms_tags",
-        "from_version",
-        "needs_reapproval_sections",
-        "supplier_compliance_deltas",
-        "tender_id",
-        "to_version"
-      ]
-    },
-    "TenderListResponse": {
-      "required": [
-        "items",
-        "total"
-      ],
-      "properties": [
-        "items",
-        "total"
-      ]
-    },
-    "TenderSearchItem": {
-      "required": [
-        "buyer_country",
-        "buyer_name",
-        "external_ref",
-        "id",
-        "is_simulated_seed",
-        "sector_code",
-        "source_portal",
-        "status",
-        "title"
-      ],
-      "properties": [
-        "buyer_country",
-        "buyer_name",
-        "external_ref",
-        "id",
-        "is_simulated_seed",
-        "matching_clauses",
-        "sector_code",
-        "seed_badge",
-        "source_portal",
-        "status",
-        "title"
-      ]
-    },
-    "TenderSearchResponse": {
-      "required": [
-        "items",
-        "query",
-        "total"
-      ],
-      "properties": [
-        "items",
-        "query",
-        "total"
-      ]
-    },
-    "TenderSummaryItem": {
-      "required": [
-        "buyer_country",
-        "buyer_name",
-        "external_ref",
-        "id",
-        "is_simulated_seed",
-        "sector_code",
-        "source_portal",
-        "status",
-        "title"
-      ],
-      "properties": [
-        "buyer_country",
-        "buyer_name",
-        "external_ref",
-        "id",
-        "is_simulated_seed",
-        "sector_code",
-        "seed_badge",
-        "source_portal",
-        "status",
-        "title"
-      ]
-    },
-    "TransitionSectionRequest": {
-      "required": [
-        "expected_version",
-        "rationale",
-        "target_status"
-      ],
-      "properties": [
-        "clear_missing_items",
-        "expected_version",
-        "rationale",
-        "target_status"
-      ]
-    },
-    "ValidationError": {
-      "required": [
-        "loc",
-        "msg",
-        "type"
-      ],
-      "properties": [
-        "ctx",
-        "input",
-        "loc",
-        "msg",
-        "type"
-      ]
+  "components": {
+    "schemas": {
+      "AddSupplierRequest": {
+        "properties": {
+          "legal_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Legal Name"
+          },
+          "supplier_role": {
+            "type": "string",
+            "enum": [
+              "FACTORY",
+              "TRADER",
+              "AGENT"
+            ],
+            "title": "Supplier Role",
+            "default": "FACTORY"
+          },
+          "origin_country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Origin Country"
+          },
+          "lei_or_reg_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lei Or Reg Number"
+          },
+          "sanctions_screening_status": {
+            "type": "string",
+            "enum": [
+              "CLEAR",
+              "NEEDS_REVIEW",
+              "FLAGGED",
+              "BLOCKED"
+            ],
+            "title": "Sanctions Screening Status",
+            "default": "NEEDS_REVIEW"
+          },
+          "cert_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cert Codes"
+          },
+          "cert_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cert Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "legal_name",
+          "origin_country"
+        ],
+        "title": "AddSupplierRequest",
+        "description": "Request payload for qualifying and adding a supplier to a tender."
+      },
+      "AddSupplierResponse": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "evaluation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Evaluation Id"
+          },
+          "compliance_status": {
+            "type": "string",
+            "title": "Compliance Status"
+          },
+          "gap_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gap Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "evaluation_id",
+          "compliance_status"
+        ],
+        "title": "AddSupplierResponse",
+        "description": "Response returned after adding a supplier evaluation to the active tender version."
+      },
+      "AddendumIngestRequest": {
+        "properties": {
+          "version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Number"
+          },
+          "addendum_ref": {
+            "type": "string",
+            "title": "Addendum Ref"
+          },
+          "eforms_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Eforms Tags"
+          },
+          "required_certs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Certs"
+          },
+          "closing_at_utc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At Utc"
+          },
+          "buyer_timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Timezone"
+          },
+          "closing_time_published": {
+            "type": "boolean",
+            "title": "Closing Time Published",
+            "default": true
+          },
+          "timezone_published": {
+            "type": "boolean",
+            "title": "Timezone Published",
+            "default": true
+          },
+          "enquiry_deadline_utc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enquiry Deadline Utc"
+          },
+          "bid_validity_days": {
+            "type": "integer",
+            "title": "Bid Validity Days",
+            "default": 120
+          },
+          "official_source_url": {
+            "type": "string",
+            "title": "Official Source Url"
+          },
+          "changes_summary": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes Summary"
+          },
+          "clause_updates": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseUpdateInput"
+            },
+            "type": "array",
+            "title": "Clause Updates"
+          },
+          "document_filename": {
+            "type": "string",
+            "title": "Document Filename"
+          },
+          "document_sha256": {
+            "type": "string",
+            "title": "Document Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "addendum_ref",
+          "official_source_url",
+          "document_filename",
+          "document_sha256"
+        ],
+        "title": "AddendumIngestRequest",
+        "description": "Payload for ingesting an official corrigendum/addendum under the same tender."
+      },
+      "AuditLogItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tender_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tender Id"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Actor Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entity Id"
+          },
+          "payload_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload Json"
+          },
+          "prev_hash": {
+            "type": "string",
+            "title": "Prev Hash"
+          },
+          "record_hash": {
+            "type": "string",
+            "title": "Record Hash"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "tender_id",
+          "actor_id",
+          "action",
+          "entity_type",
+          "entity_id",
+          "payload_json",
+          "prev_hash",
+          "record_hash",
+          "created_at"
+        ],
+        "title": "AuditLogItem",
+        "description": "Serialized audit log record."
+      },
+      "AuditLogListResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditLogItem"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "total",
+          "events"
+        ],
+        "title": "AuditLogListResponse",
+        "description": "Response envelope for tender audit log listing."
+      },
+      "AuditVerifyResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "latest_hash": {
+            "type": "string",
+            "title": "Latest Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "valid",
+          "event_count",
+          "latest_hash"
+        ],
+        "title": "AuditVerifyResponse",
+        "description": "Response envelope for cryptographic audit chain verification."
+      },
+      "BidExportRequest": {
+        "properties": {
+          "draft_preview": {
+            "type": "boolean",
+            "title": "Draft Preview",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "BidExportRequest",
+        "description": "Request payload for bid package export or draft preview."
+      },
+      "BidReadinessResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "external_ref": {
+            "type": "string",
+            "title": "External Ref"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "is_simulated_seed": {
+            "type": "boolean",
+            "title": "Is Simulated Seed"
+          },
+          "seed_badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed Badge"
+          },
+          "current_version_number": {
+            "type": "integer",
+            "title": "Current Version Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "deadline_summary": {
+            "$ref": "#/components/schemas/DeadlineSummaryDTO"
+          },
+          "supplier_summary": {
+            "$ref": "#/components/schemas/SupplierReadinessSummaryDTO"
+          },
+          "partner_summary": {
+            "$ref": "#/components/schemas/PartnerReadinessSummaryDTO"
+          },
+          "bid_sections": {
+            "items": {
+              "$ref": "#/components/schemas/BidSectionStatusDTO"
+            },
+            "type": "array",
+            "title": "Bid Sections"
+          },
+          "missing_documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Documents"
+          },
+          "sanctions_gate_summary": {
+            "$ref": "#/components/schemas/SanctionsGateSummaryDTO"
+          },
+          "recommendation": {
+            "type": "string",
+            "enum": [
+              "GO",
+              "CONDITIONAL_GO",
+              "BLOCKED"
+            ],
+            "title": "Recommendation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "external_ref",
+          "title",
+          "is_simulated_seed",
+          "current_version_number",
+          "status",
+          "deadline_summary",
+          "supplier_summary",
+          "partner_summary",
+          "sanctions_gate_summary",
+          "recommendation"
+        ],
+        "title": "BidReadinessResponse",
+        "description": "Bid / No-Bid Readiness Card response."
+      },
+      "BidSectionItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "section_key": {
+            "type": "string",
+            "title": "Section Key"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "approved_tender_version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Tender Version Id"
+          },
+          "assigned_reviewer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Reviewer Id"
+          },
+          "assigned_reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Reviewer Name"
+          },
+          "missing_items_json": {
+            "items": {},
+            "type": "array",
+            "title": "Missing Items Json"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tender_id",
+          "section_key",
+          "status",
+          "missing_items_json",
+          "version"
+        ],
+        "title": "BidSectionItem",
+        "description": "Serialized bid section with reviewer metadata."
+      },
+      "BidSectionListResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BidSectionItem"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "total",
+          "sections"
+        ],
+        "title": "BidSectionListResponse",
+        "description": "Response envelope for listing tender bid sections."
+      },
+      "BidSectionStatusDTO": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "section_key": {
+            "type": "string",
+            "title": "Section Key"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "approved_tender_version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Tender Version Id"
+          },
+          "assigned_reviewer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Reviewer Id"
+          },
+          "missing_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "section_key",
+          "status"
+        ],
+        "title": "BidSectionStatusDTO",
+        "description": "Status and missing items for a bid section."
+      },
+      "ClauseDiffItem": {
+        "properties": {
+          "clause_ref": {
+            "type": "string",
+            "title": "Clause Ref"
+          },
+          "change_kind": {
+            "type": "string",
+            "title": "Change Kind"
+          },
+          "from_requirement_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Requirement Text"
+          },
+          "to_requirement_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Requirement Text"
+          },
+          "from_verbatim_quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Verbatim Quote"
+          },
+          "to_verbatim_quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Verbatim Quote"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clause_ref",
+          "change_kind",
+          "category"
+        ],
+        "title": "ClauseDiffItem",
+        "description": "Structured clause difference between two versions."
+      },
+      "ClauseUpdateInput": {
+        "properties": {
+          "clause_ref": {
+            "type": "string",
+            "title": "Clause Ref"
+          },
+          "page_number": {
+            "type": "integer",
+            "title": "Page Number",
+            "default": 1
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "TECHNICAL"
+          },
+          "requirement_text": {
+            "type": "string",
+            "title": "Requirement Text"
+          },
+          "verbatim_quote": {
+            "type": "string",
+            "title": "Verbatim Quote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clause_ref",
+          "requirement_text",
+          "verbatim_quote"
+        ],
+        "title": "ClauseUpdateInput",
+        "description": "Clause created or updated by an official addendum."
+      },
+      "CreateEnquiryRequest": {
+        "properties": {
+          "clause_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clause Id"
+          },
+          "draft_question": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Draft Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clause_id",
+          "draft_question"
+        ],
+        "title": "CreateEnquiryRequest",
+        "description": "Request payload for drafting a buyer clarification enquiry."
+      },
+      "CreateEnquiryResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "clause_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clause Id"
+          },
+          "draft_question": {
+            "type": "string",
+            "title": "Draft Question"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "requires_human_approval": {
+            "type": "boolean",
+            "title": "Requires Human Approval"
+          },
+          "auto_submitted": {
+            "type": "boolean",
+            "title": "Auto Submitted"
+          },
+          "ai_disclosure": {
+            "type": "string",
+            "title": "Ai Disclosure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tender_id",
+          "clause_id",
+          "draft_question",
+          "status",
+          "requires_human_approval",
+          "auto_submitted",
+          "ai_disclosure"
+        ],
+        "title": "CreateEnquiryResponse",
+        "description": "Response payload for a drafted buyer enquiry (never auto-submitted)."
+      },
+      "DeadlineSummaryDTO": {
+        "properties": {
+          "closing_at_utc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At Utc"
+          },
+          "buyer_timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Timezone"
+          },
+          "closing_at_buyer_tz": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At Buyer Tz"
+          },
+          "user_timezone": {
+            "type": "string",
+            "title": "User Timezone"
+          },
+          "closing_at_user_tz": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At User Tz"
+          },
+          "closing_time_published": {
+            "type": "boolean",
+            "title": "Closing Time Published"
+          },
+          "timezone_published": {
+            "type": "boolean",
+            "title": "Timezone Published"
+          },
+          "deadline_status": {
+            "type": "string",
+            "title": "Deadline Status"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_timezone",
+          "closing_time_published",
+          "timezone_published",
+          "deadline_status"
+        ],
+        "title": "DeadlineSummaryDTO",
+        "description": "Buyer and user-local deadline representation with unpublished-time warnings."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ImportClauseInput": {
+        "properties": {
+          "clause_ref": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Clause Ref"
+          },
+          "page_number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page Number",
+            "default": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Category",
+            "default": "TECHNICAL"
+          },
+          "requirement_text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Requirement Text"
+          },
+          "verbatim_quote": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Verbatim Quote"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "NEEDS_REVIEW"
+            ],
+            "title": "Verification Status",
+            "default": "NEEDS_REVIEW"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clause_ref",
+          "requirement_text",
+          "verbatim_quote"
+        ],
+        "title": "ImportClauseInput",
+        "description": "Clause extracted from a live portal notice."
+      },
+      "ImportLiveTenderRequest": {
+        "properties": {
+          "external_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "External Ref"
+          },
+          "source_portal": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Source Portal"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "buyer_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Buyer Name"
+          },
+          "buyer_country": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 2,
+            "title": "Buyer Country"
+          },
+          "sector_code": {
+            "type": "string",
+            "title": "Sector Code",
+            "default": "UNCLASSIFIED"
+          },
+          "hs_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hs Code"
+          },
+          "closing_at_utc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At Utc"
+          },
+          "buyer_timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Timezone"
+          },
+          "closing_time_published": {
+            "type": "boolean",
+            "title": "Closing Time Published",
+            "default": false
+          },
+          "timezone_published": {
+            "type": "boolean",
+            "title": "Timezone Published",
+            "default": false
+          },
+          "official_source_url": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Official Source Url"
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/ImportClauseInput"
+            },
+            "type": "array",
+            "title": "Clauses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "external_ref",
+          "source_portal",
+          "title",
+          "buyer_name",
+          "buyer_country",
+          "official_source_url"
+        ],
+        "title": "ImportLiveTenderRequest",
+        "description": "Payload to import a live EU TED or BOAMP notice into Neon."
+      },
+      "ImportLiveTenderResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "external_ref": {
+            "type": "string",
+            "title": "External Ref"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created"
+          },
+          "clauses_imported": {
+            "type": "integer",
+            "title": "Clauses Imported"
+          },
+          "is_simulated_seed": {
+            "type": "boolean",
+            "title": "Is Simulated Seed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "external_ref",
+          "created",
+          "clauses_imported"
+        ],
+        "title": "ImportLiveTenderResponse",
+        "description": "Result of importing a live portal notice."
+      },
+      "LandedCostBreakdown": {
+        "properties": {
+          "goods_value": {
+            "type": "string",
+            "title": "Goods Value"
+          },
+          "export_freight": {
+            "type": "string",
+            "title": "Export Freight"
+          },
+          "marine_insurance": {
+            "type": "string",
+            "title": "Marine Insurance"
+          },
+          "customs_duty": {
+            "type": "string",
+            "title": "Customs Duty"
+          },
+          "port_handling": {
+            "type": "string",
+            "title": "Port Handling"
+          },
+          "inland_transport": {
+            "type": "string",
+            "title": "Inland Transport"
+          },
+          "bank_guarantee_fee": {
+            "type": "string",
+            "title": "Bank Guarantee Fee"
+          },
+          "total_landed_cost": {
+            "type": "string",
+            "title": "Total Landed Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goods_value",
+          "export_freight",
+          "marine_insurance",
+          "customs_duty",
+          "port_handling",
+          "inland_transport",
+          "bank_guarantee_fee",
+          "total_landed_cost"
+        ],
+        "title": "LandedCostBreakdown",
+        "description": "Itemized 7-component landed cost breakdown as exact Decimal strings."
+      },
+      "LandedCostCalculateRequest": {
+        "properties": {
+          "incoterm": {
+            "type": "string",
+            "enum": [
+              "EXW",
+              "FOB",
+              "CIF",
+              "CIP",
+              "DAP",
+              "DDP"
+            ],
+            "title": "Incoterm"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "EUR"
+          },
+          "pricing_basis": {
+            "type": "string",
+            "enum": [
+              "INITIAL_ESTIMATE",
+              "CONFIRMED_QUOTE"
+            ],
+            "title": "Pricing Basis"
+          },
+          "goods_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Goods Value"
+          },
+          "export_freight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Export Freight",
+            "default": "0.0000"
+          },
+          "marine_insurance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Marine Insurance",
+            "default": "0.0000"
+          },
+          "customs_duty_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Customs Duty Rate",
+            "default": "0.0000"
+          },
+          "port_handling": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Port Handling",
+            "default": "0.0000"
+          },
+          "inland_transport": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Inland Transport",
+            "default": "0.0000"
+          },
+          "bank_guarantee_fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Bank Guarantee Fee",
+            "default": "0.0000"
+          },
+          "duty_exempt": {
+            "type": "boolean",
+            "title": "Duty Exempt",
+            "default": false
+          },
+          "transit_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Transit Days",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "incoterm",
+          "pricing_basis",
+          "goods_value"
+        ],
+        "title": "LandedCostCalculateRequest",
+        "description": "Input payload for deterministic landed cost calculation."
+      },
+      "LandedCostCalculateResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "incoterm": {
+            "type": "string",
+            "enum": [
+              "EXW",
+              "FOB",
+              "CIF",
+              "CIP",
+              "DAP",
+              "DDP"
+            ],
+            "title": "Incoterm"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "pricing_basis": {
+            "type": "string",
+            "enum": [
+              "INITIAL_ESTIMATE",
+              "CONFIRMED_QUOTE"
+            ],
+            "title": "Pricing Basis"
+          },
+          "duty_exempt": {
+            "type": "boolean",
+            "title": "Duty Exempt"
+          },
+          "customs_duty_rate": {
+            "type": "string",
+            "title": "Customs Duty Rate"
+          },
+          "transit_days": {
+            "type": "integer",
+            "title": "Transit Days"
+          },
+          "normalized_legs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Normalized Legs"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/LandedCostBreakdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "tenant_id",
+          "incoterm",
+          "currency",
+          "pricing_basis",
+          "duty_exempt",
+          "customs_duty_rate",
+          "transit_days",
+          "breakdown"
+        ],
+        "title": "LandedCostCalculateResponse",
+        "description": "Response envelope for landed cost calculation."
+      },
+      "LandedCostQuoteDTO": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "incoterm": {
+            "type": "string",
+            "title": "Incoterm"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "pricing_basis": {
+            "type": "string",
+            "title": "Pricing Basis"
+          },
+          "goods_value": {
+            "type": "string",
+            "title": "Goods Value"
+          },
+          "freight_cost": {
+            "type": "string",
+            "title": "Freight Cost"
+          },
+          "insurance_cost": {
+            "type": "string",
+            "title": "Insurance Cost"
+          },
+          "customs_duty": {
+            "type": "string",
+            "title": "Customs Duty"
+          },
+          "handling_inland_cost": {
+            "type": "string",
+            "title": "Handling Inland Cost"
+          },
+          "bank_guarantee_fee": {
+            "type": "string",
+            "title": "Bank Guarantee Fee"
+          },
+          "total_landed_cost": {
+            "type": "string",
+            "title": "Total Landed Cost"
+          },
+          "transit_days": {
+            "type": "integer",
+            "title": "Transit Days"
+          },
+          "duty_exempt": {
+            "type": "boolean",
+            "title": "Duty Exempt"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "incoterm",
+          "currency",
+          "pricing_basis",
+          "goods_value",
+          "freight_cost",
+          "insurance_cost",
+          "customs_duty",
+          "handling_inland_cost",
+          "bank_guarantee_fee",
+          "total_landed_cost",
+          "transit_days",
+          "duty_exempt",
+          "version"
+        ],
+        "title": "LandedCostQuoteDTO",
+        "description": "Exact Decimal landed cost breakdown for a supplier evaluation."
+      },
+      "OutboxAlertItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tender_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tender Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "payload_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload Json"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "scheduled_for_utc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For Utc"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "tender_id",
+          "event_type",
+          "payload_json",
+          "status",
+          "scheduled_for_utc",
+          "created_at"
+        ],
+        "title": "OutboxAlertItem",
+        "description": "Serialized outbox alert event."
+      },
+      "PartnerDimensionBreakdown": {
+        "properties": {
+          "sector_execution": {
+            "type": "string",
+            "title": "Sector Execution"
+          },
+          "delivery_reliability": {
+            "type": "string",
+            "title": "Delivery Reliability"
+          },
+          "financial_capacity": {
+            "type": "string",
+            "title": "Financial Capacity"
+          },
+          "compliance_maturity": {
+            "type": "string",
+            "title": "Compliance Maturity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector_execution",
+          "delivery_reliability",
+          "financial_capacity",
+          "compliance_maturity"
+        ],
+        "title": "PartnerDimensionBreakdown",
+        "description": "Exact Decimal dimension scores used in Stage 2 calculation."
+      },
+      "PartnerDimensionInput": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "sector_execution": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Sector Execution"
+          },
+          "delivery_reliability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Delivery Reliability"
+          },
+          "financial_capacity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Financial Capacity"
+          },
+          "compliance_maturity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Compliance Maturity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "sector_execution",
+          "delivery_reliability",
+          "financial_capacity",
+          "compliance_maturity"
+        ],
+        "title": "PartnerDimensionInput",
+        "description": "Optional per-partner dimension scores (0-100) for Stage 2 weighted scoring."
+      },
+      "PartnerReadinessSummaryDTO": {
+        "properties": {
+          "total_evaluated": {
+            "type": "integer",
+            "title": "Total Evaluated"
+          },
+          "eligible_count": {
+            "type": "integer",
+            "title": "Eligible Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_evaluated",
+          "eligible_count"
+        ],
+        "title": "PartnerReadinessSummaryDTO",
+        "description": "Eligible vs ineligible local partner counts."
+      },
+      "PartnerScoreItem": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "legal_name": {
+            "type": "string",
+            "title": "Legal Name"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "lei_or_reg_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lei Or Reg Number"
+          },
+          "active_registration": {
+            "type": "boolean",
+            "title": "Active Registration"
+          },
+          "sanctions_screening_status": {
+            "type": "string",
+            "title": "Sanctions Screening Status"
+          },
+          "has_required_license": {
+            "type": "boolean",
+            "title": "Has Required License"
+          },
+          "tax_clearance_expires_at": {
+            "type": "string",
+            "format": "date",
+            "title": "Tax Clearance Expires At"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "disqualification_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Disqualification Reasons"
+          },
+          "weighted_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weighted Score"
+          },
+          "dimension_scores": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerDimensionBreakdown"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "covers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Covers"
+          },
+          "missing_gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Gaps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "partner_id",
+          "legal_name",
+          "country",
+          "active_registration",
+          "sanctions_screening_status",
+          "has_required_license",
+          "tax_clearance_expires_at",
+          "eligible"
+        ],
+        "title": "PartnerScoreItem",
+        "description": "Ranked partner evaluation result."
+      },
+      "PartnerScoreRequest": {
+        "properties": {
+          "weights": {
+            "$ref": "#/components/schemas/PartnerScoreWeights"
+          },
+          "partner_inputs": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerDimensionInput"
+            },
+            "type": "array",
+            "title": "Partner Inputs"
+          }
+        },
+        "type": "object",
+        "title": "PartnerScoreRequest",
+        "description": "Optional request payload for POST /partners/score."
+      },
+      "PartnerScoreResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "tender_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Version Id"
+          },
+          "validity_end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Validity End Date"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Weights"
+          },
+          "total_partners": {
+            "type": "integer",
+            "title": "Total Partners"
+          },
+          "eligible_count": {
+            "type": "integer",
+            "title": "Eligible Count"
+          },
+          "governance_notice": {
+            "type": "string",
+            "title": "Governance Notice",
+            "default": "Proposal does not alone establish tender eligibility \u2014 requires human verification"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerScoreItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "tender_version_id",
+          "validity_end_date",
+          "weights",
+          "total_partners",
+          "eligible_count"
+        ],
+        "title": "PartnerScoreResponse",
+        "description": "Response envelope for two-stage local partner scoring."
+      },
+      "PartnerScoreWeights": {
+        "properties": {
+          "sector_execution": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Sector Execution",
+            "default": "0.35"
+          },
+          "delivery_reliability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Delivery Reliability",
+            "default": "0.25"
+          },
+          "financial_capacity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Financial Capacity",
+            "default": "0.20"
+          },
+          "compliance_maturity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Compliance Maturity",
+            "default": "0.20"
+          }
+        },
+        "type": "object",
+        "title": "PartnerScoreWeights",
+        "description": "Exact Decimal weights for Stage 2 partner scoring."
+      },
+      "SanctionsGateSummaryDTO": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CLEAR",
+              "NEEDS_REVIEW",
+              "BLOCKED"
+            ],
+            "title": "Status"
+          },
+          "clear_count": {
+            "type": "integer",
+            "title": "Clear Count"
+          },
+          "needs_review_count": {
+            "type": "integer",
+            "title": "Needs Review Count"
+          },
+          "flagged_count": {
+            "type": "integer",
+            "title": "Flagged Count"
+          },
+          "blocked_count": {
+            "type": "integer",
+            "title": "Blocked Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "clear_count",
+          "needs_review_count",
+          "flagged_count",
+          "blocked_count"
+        ],
+        "title": "SanctionsGateSummaryDTO",
+        "description": "Aggregated sanctions gate across evaluated suppliers and local partners."
+      },
+      "SectionReapprovalItem": {
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Section Id"
+          },
+          "section_key": {
+            "type": "string",
+            "title": "Section Key"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "assigned_reviewer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Reviewer Id"
+          },
+          "assigned_reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Reviewer Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "section_id",
+          "section_key",
+          "status",
+          "version"
+        ],
+        "title": "SectionReapprovalItem",
+        "description": "Bid section status summary with named reviewer."
+      },
+      "SupplierCertificateDTO": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "cert_code": {
+            "type": "string",
+            "title": "Cert Code"
+          },
+          "cert_scope": {
+            "type": "string",
+            "title": "Cert Scope"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date",
+            "title": "Issued At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date",
+            "title": "Expires At"
+          },
+          "verification_status": {
+            "type": "string",
+            "title": "Verification Status"
+          },
+          "is_expiring_before_validity_end": {
+            "type": "boolean",
+            "title": "Is Expiring Before Validity End"
+          },
+          "is_verified": {
+            "type": "boolean",
+            "title": "Is Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cert_code",
+          "cert_scope",
+          "issued_at",
+          "expires_at",
+          "verification_status",
+          "is_expiring_before_validity_end",
+          "is_verified"
+        ],
+        "title": "SupplierCertificateDTO",
+        "description": "Certificate record with deterministic expiry check against bid validity."
+      },
+      "SupplierComparisonItem": {
+        "properties": {
+          "evaluation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Evaluation Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "boq_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Boq Item Id"
+          },
+          "boq_item_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boq Item Code"
+          },
+          "legal_name": {
+            "type": "string",
+            "title": "Legal Name"
+          },
+          "supplier_role": {
+            "type": "string",
+            "title": "Supplier Role"
+          },
+          "is_direct_factory": {
+            "type": "boolean",
+            "title": "Is Direct Factory"
+          },
+          "origin_country": {
+            "type": "string",
+            "title": "Origin Country"
+          },
+          "lei_or_reg_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lei Or Reg Number"
+          },
+          "sanctions_screening_status": {
+            "type": "string",
+            "title": "Sanctions Screening Status"
+          },
+          "sanctions_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sanctions Checked At"
+          },
+          "sanctions_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sanctions Source"
+          },
+          "compliance_status": {
+            "type": "string",
+            "title": "Compliance Status"
+          },
+          "gap_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gap Reasons"
+          },
+          "certificates": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierCertificateDTO"
+            },
+            "type": "array",
+            "title": "Certificates"
+          },
+          "missing_certs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Certs"
+          },
+          "expiring_certs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Expiring Certs"
+          },
+          "landed_cost_quotes": {
+            "items": {
+              "$ref": "#/components/schemas/LandedCostQuoteDTO"
+            },
+            "type": "array",
+            "title": "Landed Cost Quotes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evaluation_id",
+          "supplier_id",
+          "boq_item_id",
+          "legal_name",
+          "supplier_role",
+          "is_direct_factory",
+          "origin_country",
+          "sanctions_screening_status",
+          "compliance_status"
+        ],
+        "title": "SupplierComparisonItem",
+        "description": "Normalized comparison row for one supplier evaluation on the active tender version."
+      },
+      "SupplierComparisonResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "tender_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Version Id"
+          },
+          "version_number": {
+            "type": "integer",
+            "title": "Version Number"
+          },
+          "closing_at_utc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At Utc"
+          },
+          "bid_validity_days": {
+            "type": "integer",
+            "title": "Bid Validity Days"
+          },
+          "validity_end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity End Date"
+          },
+          "total_suppliers": {
+            "type": "integer",
+            "title": "Total Suppliers"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierComparisonItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "tender_version_id",
+          "version_number",
+          "bid_validity_days",
+          "total_suppliers"
+        ],
+        "title": "SupplierComparisonResponse",
+        "description": "Response envelope for supplier comparison."
+      },
+      "SupplierDeltaItem": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "legal_name": {
+            "type": "string",
+            "title": "Legal Name"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "to_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Status"
+          },
+          "gap_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gap Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "legal_name",
+          "from_status",
+          "to_status"
+        ],
+        "title": "SupplierDeltaItem",
+        "description": "Supplier compliance comparison between two tender versions."
+      },
+      "SupplierReadinessSummaryDTO": {
+        "properties": {
+          "total_evaluations": {
+            "type": "integer",
+            "title": "Total Evaluations"
+          },
+          "compliant_count": {
+            "type": "integer",
+            "title": "Compliant Count"
+          },
+          "non_compliant_count": {
+            "type": "integer",
+            "title": "Non Compliant Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_evaluations",
+          "compliant_count",
+          "non_compliant_count"
+        ],
+        "title": "SupplierReadinessSummaryDTO",
+        "description": "Compliant vs non-compliant supplier evaluation counts."
+      },
+      "TenderAlertsResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/OutboxAlertItem"
+            },
+            "type": "array",
+            "title": "Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "total",
+          "alerts"
+        ],
+        "title": "TenderAlertsResponse",
+        "description": "Response envelope for tender outbox alerts."
+      },
+      "TenderClauseSearchHit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "clause_ref": {
+            "type": "string",
+            "title": "Clause Ref"
+          },
+          "page_number": {
+            "type": "integer",
+            "title": "Page Number"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "requirement_text": {
+            "type": "string",
+            "title": "Requirement Text"
+          },
+          "verification_status": {
+            "type": "string",
+            "title": "Verification Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "clause_ref",
+          "page_number",
+          "category",
+          "requirement_text",
+          "verification_status"
+        ],
+        "title": "TenderClauseSearchHit",
+        "description": "Clause summary returned within a tender search hit."
+      },
+      "TenderDiffResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tender Id"
+          },
+          "from_version": {
+            "type": "integer",
+            "title": "From Version"
+          },
+          "to_version": {
+            "type": "integer",
+            "title": "To Version"
+          },
+          "eforms_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Eforms Tags"
+          },
+          "clause_diffs": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseDiffItem"
+            },
+            "type": "array",
+            "title": "Clause Diffs"
+          },
+          "affected_boq_items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Affected Boq Items"
+          },
+          "supplier_compliance_deltas": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierDeltaItem"
+            },
+            "type": "array",
+            "title": "Supplier Compliance Deltas"
+          },
+          "deadline_delta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Deadline Delta"
+          },
+          "needs_reapproval_sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionReapprovalItem"
+            },
+            "type": "array",
+            "title": "Needs Reapproval Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "from_version",
+          "to_version",
+          "clause_diffs",
+          "affected_boq_items",
+          "supplier_compliance_deltas",
+          "deadline_delta",
+          "needs_reapproval_sections"
+        ],
+        "title": "TenderDiffResponse",
+        "description": "Structured diff between two versions of the same tender."
+      },
+      "TenderListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenderSummaryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "TenderListResponse",
+        "description": "Response envelope for listing all workspace tenders."
+      },
+      "TenderSearchItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "external_ref": {
+            "type": "string",
+            "title": "External Ref"
+          },
+          "source_portal": {
+            "type": "string",
+            "title": "Source Portal"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "buyer_country": {
+            "type": "string",
+            "title": "Buyer Country"
+          },
+          "sector_code": {
+            "type": "string",
+            "title": "Sector Code"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "is_simulated_seed": {
+            "type": "boolean",
+            "title": "Is Simulated Seed"
+          },
+          "seed_badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed Badge"
+          },
+          "matching_clauses": {
+            "items": {
+              "$ref": "#/components/schemas/TenderClauseSearchHit"
+            },
+            "type": "array",
+            "title": "Matching Clauses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "external_ref",
+          "source_portal",
+          "title",
+          "buyer_name",
+          "buyer_country",
+          "sector_code",
+          "status",
+          "is_simulated_seed"
+        ],
+        "title": "TenderSearchItem",
+        "description": "Tender search result item."
+      },
+      "TenderSearchResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenderSearchItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "total",
+          "items"
+        ],
+        "title": "TenderSearchResponse",
+        "description": "Typed response envelope for tender search."
+      },
+      "TenderSummaryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "external_ref": {
+            "type": "string",
+            "title": "External Ref"
+          },
+          "source_portal": {
+            "type": "string",
+            "title": "Source Portal"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "buyer_country": {
+            "type": "string",
+            "title": "Buyer Country"
+          },
+          "sector_code": {
+            "type": "string",
+            "title": "Sector Code"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "is_simulated_seed": {
+            "type": "boolean",
+            "title": "Is Simulated Seed"
+          },
+          "seed_badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed Badge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "external_ref",
+          "source_portal",
+          "title",
+          "buyer_name",
+          "buyer_country",
+          "sector_code",
+          "status",
+          "is_simulated_seed"
+        ],
+        "title": "TenderSummaryItem",
+        "description": "Compact summary item for listing workspace tenders."
+      },
+      "TransitionSectionRequest": {
+        "properties": {
+          "target_status": {
+            "type": "string",
+            "title": "Target Status"
+          },
+          "expected_version": {
+            "type": "integer",
+            "title": "Expected Version"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "clear_missing_items": {
+            "type": "boolean",
+            "title": "Clear Missing Items",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_status",
+          "expected_version",
+          "rationale"
+        ],
+        "title": "TransitionSectionRequest",
+        "description": "Request payload for optimistic-locked bid section status transition."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
     }
   }
 }

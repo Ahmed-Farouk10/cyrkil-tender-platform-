@@ -25,6 +25,7 @@ import type {
   AiHsMatchResponse,
   AiTranslateResponse,
   AiWorkerHealthResponse,
+  TenderSummaryItem,
 } from "@/lib/types";
 
 const DEMO_DOC_ID = "55555555-5555-4555-8555-555555555501";
@@ -48,8 +49,10 @@ const PRESETS = [
 ];
 
 export function AiDocumentLabView({
+  activeTender,
   activeTenderTitle,
 }: {
+  activeTender?: TenderSummaryItem;
   activeTenderTitle?: string;
 }) {
   const { locale } = useI18n();
@@ -91,6 +94,21 @@ export function AiDocumentLabView({
       .then(setHealth)
       .catch(() => setHealth(null));
   }, []);
+
+  useEffect(() => {
+    if (activeTender && !activeTender.is_simulated_seed) {
+      const summary = `Notice ${activeTender.external_ref} (${activeTender.source_portal} · ${activeTender.buyer_country}) — Buyer: ${activeTender.buyer_name}. Requirement: ${activeTender.title}`;
+      setSourceText(summary);
+      setHsSourceText(summary);
+      setHsQuote(activeTender.title.slice(0, 120));
+      setTrText(
+        `Notice ${activeTender.external_ref}: ${activeTender.title} — Buyer: ${activeTender.buyer_name} (${activeTender.buyer_country}).`
+      );
+      setExtractResult(null);
+      setHsResult(null);
+      setTrResult(null);
+    }
+  }, [activeTender]);
 
   async function handleExtract() {
     setExtractLoading(true);
@@ -159,6 +177,14 @@ export function AiDocumentLabView({
               <Cpu className="h-3 w-3 text-primary" aria-hidden="true" />
               PROVIDER: {activeProvider.toUpperCase()}
             </span>
+            {activeTender ? (
+              <span
+                data-testid="ai-lab-active-tender"
+                className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase"
+              >
+                Active Tender: {activeTender.external_ref}
+              </span>
+            ) : null}
             <AiDisclosureBadge compact />
           </div>
           <h1 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">

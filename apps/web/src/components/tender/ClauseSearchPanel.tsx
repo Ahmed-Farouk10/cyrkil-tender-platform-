@@ -35,7 +35,10 @@ interface ClauseSearchPanelProps {
   refreshKey: number;
   externalCountry?: string;
   onOpenMarket?: () => void;
-  onTenderImported?: (tenderId: string) => void;
+  onTenderImported?: (
+    tenderId: string,
+    meta?: { externalRef: string; title: string }
+  ) => void;
 }
 
 const QUICK_CHIPS = [
@@ -210,7 +213,10 @@ export function ClauseSearchPanel({
     setError(null);
     try {
       const res = await importLiveTender(notice);
-      onTenderImported?.(res.tender_id);
+      onTenderImported?.(res.tender_id, {
+        externalRef: notice.external_ref,
+        title: notice.title,
+      });
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : "Failed to import live tender"
@@ -608,11 +614,11 @@ export function ClauseSearchPanel({
                         <span>
                           {importingId === notice.id
                             ? locale === "fr"
-                              ? "Import IA…"
-                              : "Importing AI…"
+                              ? "Sélection…"
+                              : "Selecting…"
                             : locale === "fr"
-                              ? "Importer & Analyser"
-                              : "Import & Analyze Live"}
+                              ? "Sélectionner & Ouvrir"
+                              : "Select & Open in Workspace"}
                         </span>
                       </button>
                       <a

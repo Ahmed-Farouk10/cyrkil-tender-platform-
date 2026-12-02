@@ -25,6 +25,8 @@ import type {
   AskGroundedResponse,
   ImportLiveTenderResponse,
   LiveMarketAwardsResponse,
+  AddSupplierRequest,
+  AddSupplierResponse,
   PartnerScoreRequest,
   TenderListResponse,
   PartnerScoreResponse,
@@ -357,5 +359,18 @@ export async function getLiveMarketAwards(
   const params = new URLSearchParams({ q });
   return requestBff<LiveMarketAwardsResponse>(
     `/api/bff/analytics/live-awards?${params.toString()}`
+  );
+}
+
+export async function addTenderSupplier(
+  tenderId: string,
+  payload: AddSupplierRequest
+): Promise<AddSupplierResponse> {
+  return requestBff<AddSupplierResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/suppliers`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
   );
 }

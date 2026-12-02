@@ -49,16 +49,16 @@ export function PartnerConsortiumPanel({
 
   return (
     <section
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel rounded-xl p-6"
       data-testid="partner-consortium-panel"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             {t("partners.title")}
           </h2>
           {data && (
-            <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">
+            <p className="mt-0.5 font-mono text-xs tabular-nums text-muted">
               {data.eligible_count} / {data.total_partners} eligible · Validity end:{" "}
               {data.validity_end_date}
             </p>
@@ -68,7 +68,7 @@ export function PartnerConsortiumPanel({
           type="button"
           onClick={() => void runScoring()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-highlight)] hover:text-[var(--text-primary)] disabled:opacity-50"
+          className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {t("partners.recalculate")}
@@ -76,20 +76,24 @@ export function PartnerConsortiumPanel({
       </div>
 
       {/* Mandatory Human Verification Governance Notice */}
-      <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
-        <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+      <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-caution/30 bg-caution/10 px-4 py-2.5 text-xs text-caution">
+        <AlertCircle className="h-4 w-4 shrink-0 text-caution" />
         <span>{data?.governance_notice ?? DEFAULT_GOVERNANCE_NOTICE}</span>
       </div>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+        <div className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
           {t("common.error")}: {error}
         </div>
       )}
 
       {loading && !data ? (
-        <div className="py-8 text-center text-sm text-[var(--text-muted)]">
+        <div className="py-8 text-center text-sm text-muted">
           {t("common.loading")}
+        </div>
+      ) : data && data.items.length === 0 ? (
+        <div className="mt-4 rounded-lg border border-dashed border-border bg-surface-raised/40 p-6 text-center text-xs text-muted">
+          No registered local consortium partners for this tender&apos;s country yet.
         </div>
       ) : data ? (
         <div className="mt-5 space-y-3">

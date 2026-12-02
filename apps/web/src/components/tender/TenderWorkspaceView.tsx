@@ -23,7 +23,10 @@ interface TenderWorkspaceViewProps {
   refreshKey: number;
   onDataChanged: () => void;
   onNavigateTab?: (tab: WorkspaceTab) => void;
-  onTenderImported?: (tenderId: string) => void;
+  onTenderImported?: (
+    tenderId: string,
+    meta?: { externalRef: string; title: string }
+  ) => void;
 }
 
 function formatReadableDate(iso: string | null | undefined): string {

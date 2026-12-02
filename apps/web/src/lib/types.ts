@@ -747,3 +747,20 @@ export interface ImportLiveTenderResponse {
   is_simulated_seed: boolean;
   ai_provider?: string;
 }
+
+export interface AddSupplierRequest {
+  legal_name: string;
+  supplier_role: "FACTORY" | "TRADER" | "AGENT";
+  origin_country: string;
+  lei_or_reg_number?: string;
+  sanctions_screening_status: "CLEAR" | "NEEDS_REVIEW" | "FLAGGED" | "BLOCKED";
+  cert_codes: string[];
+  cert_expires_at?: string;
+}
+
+export interface AddSupplierResponse {
+  supplier_id: string;
+  evaluation_id: string;
+  compliance_status: string;
+  gap_reasons: string[];
+}

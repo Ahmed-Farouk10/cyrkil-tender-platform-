@@ -2,12 +2,14 @@
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
+from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.audit.service import AuditService
 from app.modules.suppliers.repository import SupplierRepository
 
 _QUANT_4 = Decimal("0.0001")
@@ -86,11 +88,37 @@ class SupplierComparisonResponse(BaseModel):
     items: list[SupplierComparisonItem] = Field(default_factory=list)
 
 
+class AddSupplierRequest(BaseModel):
+    """Request payload for qualifying and adding a supplier to a tender."""
+
+    legal_name: str = Field(..., min_length=2, max_length=200)
+    supplier_role: Literal["FACTORY", "TRADER", "AGENT"] = "FACTORY"
+    origin_country: str = Field(..., min_length=2, max_length=2)
+    lei_or_reg_number: str | None = None
+    sanctions_screening_status: Literal["CLEAR", "NEEDS_REVIEW", "FLAGGED", "BLOCKED"] = "NEEDS_REVIEW"
+    cert_codes: list[str] = Field(default_factory=list)
+    cert_expires_at: date | None = None
+
+
+class AddSupplierResponse(BaseModel):
+    """Response returned after adding a supplier evaluation to the active tender version."""
+
+    supplier_id: UUID
+    evaluation_id: UUID
+    compliance_status: str
+    gap_reasons: list[str] = Field(default_factory=list)
+
+
 class SupplierService:
     """Service layer for deterministic supplier compliance and landed-cost comparison."""
 
-    def __init__(self, repository: SupplierRepository | None = None) -> None:
+    def __init__(
+        self,
+        repository: SupplierRepository | None = None,
+        audit_service: AuditService | None = None,
+    ) -> None:
         self._repository = repository or SupplierRepository()
+        self._audit = audit_service or AuditService()
 
     async def compare_suppliers(
         self,
@@ -214,4 +242,53 @@ class SupplierService:
             validity_end_date=validity_end_date,
             total_suppliers=len(items),
             items=items,
+        )
+
+    async def add_supplier_evaluation(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        payload: AddSupplierRequest,
+    ) -> AddSupplierResponse:
+        """Qualify and add a supplier evaluation to the active tender version."""
+        expires_at = payload.cert_expires_at or (date.today() + timedelta(days=365))
+        created = await self._repository.add_supplier_evaluation(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            legal_name=payload.legal_name.strip(),
+            supplier_role=payload.supplier_role,
+            origin_country=payload.origin_country.strip().upper(),
+            lei_or_reg_number=payload.lei_or_reg_number.strip() if payload.lei_or_reg_number else None,
+            sanctions_screening_status=payload.sanctions_screening_status,
+            cert_codes=payload.cert_codes,
+            cert_expires_at=expires_at,
+        )
+        if created is None:
+            raise HTTPException(status_code=404, detail="Tender or active version not found.")
+
+        supplier, evaluation, gap_reasons = created
+        await self._audit.append_audit_event(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            actor_id=actor_id,
+            action="SUPPLIER_QUALIFIED",
+            entity_type="SUPPLIER_EVALUATION",
+            entity_id=evaluation.id,
+            payload={
+                "legal_name": supplier.legal_name,
+                "supplier_role": supplier.supplier_role,
+                "origin_country": supplier.origin_country,
+                "compliance_status": evaluation.compliance_status,
+            },
+        )
+        await session.commit()
+        return AddSupplierResponse(
+            supplier_id=supplier.id,
+            evaluation_id=evaluation.id,
+            compliance_status=evaluation.compliance_status,
+            gap_reasons=gap_reasons,
         )

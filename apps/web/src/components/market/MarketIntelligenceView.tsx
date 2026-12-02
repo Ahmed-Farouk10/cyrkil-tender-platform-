@@ -11,7 +11,40 @@ import type {
   MarketDataScope,
   MarketDemandResponse,
   MarketPeriodCovered,
+  TenderSummaryItem,
 } from "@/lib/types";
+
+const STOP_WORDS = new Set([
+  "supply",
+  "services",
+  "service",
+  "procurement",
+  "contract",
+  "project",
+  "works",
+  "tender",
+  "france",
+  "united",
+  "states",
+  "egypt",
+  "national",
+  "public",
+  "general",
+  "equipments",
+  "equipment",
+  "system",
+  "systems",
+]);
+
+function deriveTopicQuery(tender?: TenderSummaryItem): string {
+  if (!tender || tender.is_simulated_seed) return "all";
+  const words = tender.title
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length > 3 && !STOP_WORDS.has(w.toLowerCase()));
+  return words[0]?.toLowerCase() || tender.buyer_country || "all";
+}
 
 const DIMENSIONS: Array<{ id: DemandDimension; en: string; fr: string }> = [
   { id: "buyer", en: "Buyer", fr: "Acheteur" },
@@ -54,8 +87,16 @@ function ScopeBanner({ scope, period }: { scope: MarketDataScope; period: Market
   );
 }
 
-export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
+export function MarketIntelligenceView({
+  refreshKey,
+  activeTender,
+}: {
+  refreshKey: number;
+  activeTender?: TenderSummaryItem;
+}) {
   const { locale, t } = useI18n();
+  const isLiveTender = Boolean(activeTender && !activeTender.is_simulated_seed);
+  const derivedTopic = useMemo(() => deriveTopicQuery(activeTender), [activeTender]);
   const [demand, setDemand] = useState<MarketDemandResponse | null>(null);
   const [awards, setAwards] = useState<MarketAwardsResponse | null>(null);
   const [dimension, setDimension] = useState<DemandDimension>("buyer");
@@ -63,9 +104,16 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
   const [countryFilter, setCountryFilter] = useState("ALL");
   const [reasonFilter, setReasonFilter] = useState<"ALL" | "PUBLISHED" | "UNPUBLISHED">("ALL");
   const [liveAwards, setLiveAwards] = useState<LiveMarketAwardItem[]>([]);
-  const [liveAwardsQuery, setLiveAwardsQuery] = useState("all");
+  const [liveAwardsQuery, setLiveAwardsQuery] = useState(derivedTopic);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLiveAwardsQuery(derivedTopic);
+    void getLiveMarketAwards(derivedTopic)
+      .then((res) => setLiveAwards(res.items))
+      .catch(() => {});
+  }, [activeTender?.id, derivedTopic]);
 
   const awardCountries = useMemo(() => {
     if (!awards) return ["ALL"];
@@ -118,8 +166,104 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
     void load();
   }, [load, refreshKey]);
 
+  const liveAwardsSection = (
+    <section className="glass-panel rounded-xl p-6" data-testid="live-market-awards-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="flex items-center gap-2.5">
+          <Radio className="h-4 w-4 text-success" aria-hidden="true" />
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+              {locale === "fr"
+                ? "Attributions Officielles en Direct (EU TED & Banque Mondiale)"
+                : "Live Official Contract Awards (EU TED & World Bank)"}
+            </h2>
+            <p className="font-mono text-xs text-muted">
+              {isLiveTender && activeTender
+                ? `Auto-filtered for ${activeTender.external_ref} (${derivedTopic})`
+                : "Real-time award notices fetched directly from TED CAN & World Bank APIs"}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={liveAwardsQuery}
+            onChange={(e) => setLiveAwardsQuery(e.target.value)}
+            placeholder="Topic (e.g. water, solar, all)"
+            className="h-8 rounded-lg border border-border bg-surface-raised px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() =>
+              void getLiveMarketAwards(liveAwardsQuery)
+                .then((r) => setLiveAwards(r.items))
+                .catch(() => {})
+            }
+            className="btn-secondary h-8 px-3 font-mono text-xs"
+          >
+            Fetch Live
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {liveAwards.map((la) => (
+          <div
+            key={la.id}
+            className="rounded-lg border border-border bg-surface-raised/50 p-4 text-xs"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono font-semibold text-primary">{la.notice_ref}</span>
+              <span className="rounded-md border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success">
+                {la.portal} · {la.country}
+              </span>
+            </div>
+            <div className="mt-1.5 font-medium text-foreground">{la.title}</div>
+            <div className="mt-1 text-[11px] text-muted">
+              {la.buyer_name}
+              {la.winner_name ? ` · Winner: ${la.winner_name}` : ""}
+              {la.awarded_value ? ` · Value: ${la.awarded_value}` : ""}
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
+              <span className="italic text-[11px] text-muted">{la.reason_disclosure}</span>
+              <a
+                href={la.official_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-primary hover:underline"
+              >
+                <span>Official</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
     <div className="space-y-6" data-testid="market-intelligence-view">
+      {activeTender ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs">
+          <span
+            className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+              activeTender.is_simulated_seed
+                ? "border-premium/35 bg-premium/10 text-premium"
+                : "border-success/35 bg-success/10 text-success"
+            }`}
+          >
+            {activeTender.is_simulated_seed ? "SEED" : "LIVE"}
+          </span>
+          <span className="font-mono font-semibold text-primary">
+            {activeTender.external_ref}
+          </span>
+          <span className="truncate text-secondary">{activeTender.title}</span>
+        </div>
+      ) : null}
+
+      {isLiveTender ? liveAwardsSection : null}
+
       {/* Demand Analysis */}
       <section className="glass-panel rounded-xl p-6" data-testid="market-demand-panel">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
@@ -418,77 +562,7 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
       )}
 
       {/* Live Official Contract Awards (EU TED & World Bank) */}
-      <section className="glass-panel rounded-2xl p-6" data-testid="live-market-awards-panel">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] pb-4">
-          <div className="flex items-center gap-2.5">
-            <Radio className="h-5 w-5 text-success" aria-hidden="true" />
-            <div>
-              <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                {locale === "fr"
-                  ? "Attributions Officielles en Direct (EU TED & Banque Mondiale)"
-                  : "Live Official Contract Awards (EU TED & World Bank)"}
-              </h2>
-              <p className="font-mono text-xs text-[var(--text-muted)]">
-                Real-time 2026 award notices fetched directly from TED CAN &amp; World Bank APIs
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={liveAwardsQuery}
-              onChange={(e) => setLiveAwardsQuery(e.target.value)}
-              placeholder="Topic (e.g. water, solar, all)"
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-            />
-            <button
-              type="button"
-              onClick={() =>
-                void getLiveMarketAwards(liveAwardsQuery)
-                  .then((r) => setLiveAwards(r.items))
-                  .catch(() => {})
-              }
-              className="rounded-full border border-highlight/45 bg-highlight/10 px-3 py-1.5 font-mono text-xs font-semibold text-highlight"
-            >
-              Fetch Live
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {liveAwards.map((la) => (
-            <div
-              key={la.id}
-              className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-semibold text-highlight">{la.notice_ref}</span>
-                <span className="rounded-full border border-success/40 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success">
-                  {la.portal} · {la.country}
-                </span>
-              </div>
-              <div className="mt-1.5 font-medium text-[var(--text-primary)]">{la.title}</div>
-              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
-                {la.buyer_name}
-                {la.winner_name ? ` · Winner: ${la.winner_name}` : ""}
-                {la.awarded_value ? ` · Value: ${la.awarded_value}` : ""}
-              </div>
-              <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--border-default)] pt-2">
-                <span className="italic text-[11px] text-[var(--text-muted)]">{la.reason_disclosure}</span>
-                <a
-                  href={la.official_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-highlight hover:underline"
-                >
-                  <span>Official</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {!isLiveTender ? liveAwardsSection : null}
     </div>
   );
 }

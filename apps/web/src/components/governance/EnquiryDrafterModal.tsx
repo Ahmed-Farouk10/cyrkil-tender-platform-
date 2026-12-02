@@ -1,19 +1,21 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Bot, CheckCircle2, MessageSquarePlus, X } from "lucide-react";
-import { BffHttpError, createEnquiry } from "@/lib/bffClient";
+import { BffHttpError, createEnquiry, searchTenders } from "@/lib/bffClient";
 import { DEFAULT_CLAUSE_ID } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
-import type { CreateEnquiryResponse } from "@/lib/types";
+import type { CreateEnquiryResponse, TenderSummaryItem } from "@/lib/types";
 
 interface EnquiryDrafterModalProps {
   tenderId: string;
+  activeTender?: TenderSummaryItem;
   onDataChanged: () => void;
 }
 
 export function EnquiryDrafterModal({
   tenderId,
+  activeTender,
   onDataChanged,
 }: EnquiryDrafterModalProps) {
   const { t } = useI18n();
@@ -25,6 +27,31 @@ export function EnquiryDrafterModal({
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<CreateEnquiryResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSaved(null);
+    if (activeTender && !activeTender.is_simulated_seed) {
+      setDraftQuestion(
+        `Regarding ${activeTender.external_ref} (${activeTender.title}): please clarify mandatory technical conformity standards and delivery acceptance criteria.`
+      );
+      void searchTenders(activeTender.external_ref, 5)
+        .then((res) => {
+          const match = res.items.find((item) => item.id === tenderId) ?? res.items[0];
+          const firstClause = match?.matching_clauses?.[0];
+          if (firstClause?.id) {
+            setClauseId(firstClause.id);
+          }
+        })
+        .catch(() => {
+          // Non-fatal
+        });
+    } else {
+      setClauseId(DEFAULT_CLAUSE_ID);
+      setDraftQuestion(
+        "Please confirm whether ATEX Zone 1 certification is mandatory for auxiliary control panels or exclusively for main pump motors."
+      );
+    }
+  }, [tenderId, activeTender]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -46,21 +73,21 @@ export function EnquiryDrafterModal({
 
   return (
     <section
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel rounded-xl p-6"
       data-testid="enquiry-drafter-panel"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
               {t("readiness.enquiryTitle")}
             </h2>
-            <span className="inline-flex items-center gap-1 rounded-full border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-violet-300">
-              <Bot className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-raised px-2 py-0.5 font-mono text-[10px] font-semibold text-secondary">
+              <Bot className="h-3 w-3 text-primary" />
               {t("header.aiDisclosure")}
             </span>
           </div>
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-xs text-muted">
             {t("readiness.enquiryNotice")}
           </p>
         </div>
@@ -69,9 +96,9 @@ export function EnquiryDrafterModal({
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           data-testid="open-enquiry-modal-btn"
-          className="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-highlight)]"
+          className="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs"
         >
-          <MessageSquarePlus className="h-4 w-4 text-[var(--accent-highlight)]" />
+          <MessageSquarePlus className="h-4 w-4 text-primary" />
           {open ? "Close Enquiry Drafter" : "Draft Official Buyer Enquiry"}
         </button>
       </div>
@@ -79,26 +106,26 @@ export function EnquiryDrafterModal({
       {saved && (
         <div
           data-testid="enquiry-saved-card"
-          className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-xs"
+          className="mt-4 rounded-lg border border-success/30 bg-success/10 p-4 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-success">
               <CheckCircle2 className="h-4 w-4" />
               Draft Saved ({saved.status})
             </span>
             <div className="flex flex-wrap gap-2 font-mono text-[11px]">
-              <span className="rounded border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-violet-300">
+              <span className="rounded border border-border bg-surface px-2 py-0.5 text-secondary">
                 {saved.ai_disclosure}
               </span>
-              <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-amber-300">
+              <span className="rounded border border-caution/30 bg-caution/10 px-2 py-0.5 text-caution">
                 requires_human_approval: {String(saved.requires_human_approval)}
               </span>
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+              <span className="rounded border border-success/30 bg-success/10 px-2 py-0.5 text-success">
                 auto_submitted: {String(saved.auto_submitted)}
               </span>
             </div>
           </div>
-          <p className="mt-2 text-[var(--text-primary)]">{saved.draft_question}</p>
+          <p className="mt-2 text-foreground">{saved.draft_question}</p>
         </div>
       )}
 

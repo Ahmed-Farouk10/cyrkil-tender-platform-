@@ -1,21 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   Factory,
+  Plus,
   RefreshCw,
   ShieldAlert,
   XCircle,
 } from "lucide-react";
-import { BffHttpError, compareSuppliers } from "@/lib/bffClient";
+import { addTenderSupplier, BffHttpError, compareSuppliers } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import type { SupplierComparisonItem, SupplierComparisonResponse } from "@/lib/types";
 
 interface SupplierComparisonMatrixProps {
   tenderId: string;
   refreshKey: number;
+  onDataChanged?: () => void;
 }
 
 function sanctionsBadgeStyle(status: string): string {
@@ -54,11 +56,19 @@ function roleBadgeStyle(role: string): string {
 export function SupplierComparisonMatrix({
   tenderId,
   refreshKey,
+  onDataChanged,
 }: SupplierComparisonMatrixProps) {
   const { t } = useI18n();
   const [data, setData] = useState<SupplierComparisonResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [legalName, setLegalName] = useState("");
+  const [supplierRole, setSupplierRole] = useState<"FACTORY" | "TRADER" | "AGENT">("FACTORY");
+  const [originCountry, setOriginCountry] = useState("DE");
+  const [sanctionsStatus, setSanctionsStatus] = useState<"CLEAR" | "NEEDS_REVIEW">("CLEAR");
+  const [certCodesInput, setCertCodesInput] = useState("ISO 9001:2015, CE");
 
   const loadComparison = useCallback(async () => {
     setLoading(true);
@@ -76,6 +86,34 @@ export function SupplierComparisonMatrix({
   useEffect(() => {
     void loadComparison();
   }, [loadComparison, refreshKey]);
+
+  async function handleAddSupplier(e: FormEvent) {
+    e.preventDefault();
+    if (!legalName.trim()) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const certs = certCodesInput
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      await addTenderSupplier(tenderId, {
+        legal_name: legalName.trim(),
+        supplier_role: supplierRole,
+        origin_country: originCountry.trim().toUpperCase().slice(0, 2) || "DE",
+        sanctions_screening_status: sanctionsStatus,
+        cert_codes: certs,
+      });
+      setLegalName("");
+      setShowAddForm(false);
+      await loadComparison();
+      onDataChanged?.();
+    } catch (err) {
+      setError(err instanceof BffHttpError ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <section
@@ -95,16 +133,121 @@ export function SupplierComparisonMatrix({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => void loadComparison()}
-          disabled={loading}
-          className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          {t("common.refresh")}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="toggle-add-supplier-btn"
+            onClick={() => setShowAddForm((prev) => !prev)}
+            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+          >
+            <Plus className="h-3.5 w-3.5 text-primary" />
+            {showAddForm ? "Close Form" : "Add Supplier / Factory"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadComparison()}
+            disabled={loading}
+            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {t("common.refresh")}
+          </button>
+        </div>
       </div>
+
+      {showAddForm && (
+        <form
+          onSubmit={(e) => void handleAddSupplier(e)}
+          data-testid="add-supplier-form"
+          className="mt-4 space-y-3 rounded-lg border border-border bg-surface-raised/60 p-4 text-xs"
+        >
+          <div className="font-display text-sm font-semibold text-foreground">
+            Qualify &amp; Add Supplier to Active Tender
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="space-y-1">
+              <span className="font-medium text-secondary">Legal Name</span>
+              <input
+                type="text"
+                required
+                value={legalName}
+                onChange={(e) => setLegalName(e.target.value)}
+                placeholder="e.g. Nile Electro-Mechanical Co."
+                data-testid="add-supplier-name"
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-secondary">Role</span>
+              <select
+                value={supplierRole}
+                onChange={(e) =>
+                  setSupplierRole(e.target.value as "FACTORY" | "TRADER" | "AGENT")
+                }
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+              >
+                <option value="FACTORY">FACTORY</option>
+                <option value="TRADER">TRADER</option>
+                <option value="AGENT">AGENT</option>
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-secondary">Origin (ISO-2)</span>
+              <input
+                type="text"
+                required
+                maxLength={2}
+                value={originCountry}
+                onChange={(e) => setOriginCountry(e.target.value.toUpperCase())}
+                placeholder="DE"
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-secondary">Sanctions Screening</span>
+              <select
+                value={sanctionsStatus}
+                onChange={(e) =>
+                  setSanctionsStatus(e.target.value as "CLEAR" | "NEEDS_REVIEW")
+                }
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+              >
+                <option value="CLEAR">CLEAR</option>
+                <option value="NEEDS_REVIEW">NEEDS_REVIEW</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="font-medium text-secondary">
+              Verified Certificates (comma-separated)
+            </span>
+            <input
+              type="text"
+              value={certCodesInput}
+              onChange={(e) => setCertCodesInput(e.target.value)}
+              placeholder="ISO 9001:2015, CE, IEC 60034-30-1 IE4"
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </label>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="btn-secondary px-3 py-1.5 text-xs"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !legalName.trim()}
+              data-testid="add-supplier-submit"
+              className="btn-cta px-4 py-1.5 text-xs"
+            >
+              {submitting ? "Saving…" : "Qualify & Add Supplier"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {error && (
         <div className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
@@ -113,12 +256,27 @@ export function SupplierComparisonMatrix({
       )}
 
       {loading && !data ? (
-        <div className="py-8 text-center text-sm text-[var(--text-muted)]">
+        <div className="py-8 text-center text-sm text-muted">
           {t("common.loading")}
         </div>
       ) : data && data.items.length === 0 ? (
-        <div className="py-8 text-center text-sm text-[var(--text-muted)]">
-          No supplier evaluations found for this tender version.
+        <div className="mt-4 rounded-lg border border-dashed border-border bg-surface-raised/40 p-6 text-center">
+          <p className="text-sm font-medium text-foreground">
+            No suppliers qualified for this tender yet.
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Add a factory, trader, or agent above to run deterministic certificate &amp; sanctions compliance checks.
+          </p>
+          {!showAddForm && (
+            <button
+              type="button"
+              onClick={() => setShowAddForm(true)}
+              className="btn-cta mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Supplier / Factory
+            </button>
+          )}
         </div>
       ) : data ? (
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
