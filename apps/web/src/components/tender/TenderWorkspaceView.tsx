@@ -26,6 +26,23 @@ interface TenderWorkspaceViewProps {
   onTenderImported?: (tenderId: string) => void;
 }
 
+function formatReadableDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(parsed);
+  } catch {
+    return iso;
+  }
+}
+
 export function TenderWorkspaceView({
   tenderId,
   refreshKey,
@@ -66,8 +83,14 @@ export function TenderWorkspaceView({
 
   if (loading && !readiness) {
     return (
-      <div className="glass-panel rounded-2xl p-8 text-center text-sm text-muted">
-        {t("common.loading")}
+      <div className="glass-panel rounded-xl p-6 space-y-4">
+        <div className="skeleton h-5 w-40" />
+        <div className="skeleton h-8 w-3/4" />
+        <div className="grid grid-cols-1 gap-3 pt-2 md:grid-cols-3">
+          <div className="skeleton h-14 w-full" />
+          <div className="skeleton h-14 w-full" />
+          <div className="skeleton h-14 w-full" />
+        </div>
       </div>
     );
   }
@@ -95,21 +118,21 @@ export function TenderWorkspaceView({
         : "border-critical/40 bg-critical/10 text-critical";
 
   return (
-    <div className="space-y-6">
-      {/* Readiness Hero & Dual-Timezone Deadline Banner */}
-      <section className="glass-panel rounded-2xl p-5 sm:p-6">
+    <div className="space-y-5">
+      {/* Executive Tender Header & Metrics Strip */}
+      <section className="glass-panel rounded-xl p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-semibold text-highlight">
+              <span className="font-mono text-xs font-semibold text-primary">
                 {readiness.external_ref}
               </span>
               {readiness.is_simulated_seed ? (
-                <span className="rounded-full border border-premium/40 bg-premium/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-premium uppercase">
+                <span className="rounded-md border border-premium/35 bg-premium/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-premium uppercase">
                   {readiness.seed_badge ?? t("banner.simulatedSeed")}
                 </span>
               ) : (
-                <span className="rounded-full border border-success/40 bg-success/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
+                <span className="rounded-md border border-success/35 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
                   LIVE OFFICIAL TENDER
                 </span>
               )}
@@ -120,57 +143,57 @@ export function TenderWorkspaceView({
             </h1>
           </div>
 
-          <div className="flex flex-col items-end gap-1.5">
-            <span className="text-[11px] font-medium text-muted uppercase">
+          <div className="flex flex-col items-start gap-1 sm:items-end shrink-0">
+            <span className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
               {t("readiness.recommendation")}
             </span>
             <span
               data-testid="readiness-recommendation"
-              className={`rounded-full border px-3.5 py-1 font-mono text-xs font-bold tracking-wider uppercase ${recBadgeClass}`}
+              className={`rounded-md border px-3 py-1 font-mono text-xs font-bold tracking-wider uppercase ${recBadgeClass}`}
             >
               {readiness.recommendation}
             </span>
           </div>
         </div>
 
-        {/* Dual-Timezone Deadline Banner */}
-        <div className="mt-5 grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface-raised/70 p-4 md:grid-cols-3">
-          <div className="flex items-start gap-2.5">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-highlight" aria-hidden="true" />
-            <div>
-              <div className="text-[11px] font-medium text-muted uppercase">
+        {/* Hairline-Divided 3-Column Metrics Strip */}
+        <div className="mt-5 grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-surface-raised/60 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <div className="flex items-start gap-2.5 p-3.5">
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
                 {t("readiness.buyerTz")} ({dl.buyer_timezone ?? "Europe/Paris"})
               </div>
-              <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
-                {dl.closing_at_buyer_tz ?? dl.closing_at_utc ?? "—"}
+              <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
+                {formatReadableDate(dl.closing_at_buyer_tz ?? dl.closing_at_utc)}
               </div>
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2.5 p-3.5">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
-            <div>
-              <div className="text-[11px] font-medium text-muted uppercase">
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
                 {t("readiness.userTz")} ({dl.user_timezone})
               </div>
-              <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
-                {dl.closing_at_user_tz ?? dl.closing_at_utc ?? "—"}
+              <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
+                {formatReadableDate(dl.closing_at_user_tz ?? dl.closing_at_utc)}
               </div>
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2.5 p-3.5">
             <ShieldCheck
               className={`mt-0.5 h-4 w-4 shrink-0 ${
                 sanctions.status === "CLEAR" ? "text-success" : "text-caution"
               }`}
               aria-hidden="true"
             />
-            <div>
-              <div className="text-[11px] font-medium text-muted uppercase">
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
                 {t("readiness.sanctionsGate")}
               </div>
-              <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
+              <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
                 {sanctions.status} ({sanctions.clear_count} clear /{" "}
                 {sanctions.needs_review_count} review)
               </div>
@@ -181,7 +204,7 @@ export function TenderWorkspaceView({
         {hasUnpublishedTimeWarning ? (
           <div
             role="alert"
-            className="mt-3 flex items-start gap-2.5 rounded-xl border border-caution/45 bg-caution/10 p-3 text-xs text-caution"
+            className="mt-3 flex items-start gap-2.5 rounded-lg border border-caution/35 bg-caution/10 p-3 text-xs text-caution"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div>
@@ -194,7 +217,7 @@ export function TenderWorkspaceView({
         ) : null}
 
         {readiness.missing_documents.length > 0 ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-raised/50 px-3.5 py-2.5 text-xs">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-raised/50 px-3.5 py-2.5 text-xs">
             <FileWarning className="h-4 w-4 shrink-0 text-caution" aria-hidden="true" />
             <span className="font-medium text-secondary">
               {t("readiness.missingDocs")}:
@@ -202,7 +225,7 @@ export function TenderWorkspaceView({
             {readiness.missing_documents.map((doc) => (
               <span
                 key={doc}
-                className="rounded-full border border-caution/35 bg-caution/10 px-2.5 py-0.5 font-mono text-[11px] text-caution"
+                className="rounded-md border border-caution/30 bg-caution/10 px-2 py-0.5 font-mono text-[11px] text-caution"
               >
                 {doc}
               </span>
@@ -215,26 +238,26 @@ export function TenderWorkspaceView({
             <button
               type="button"
               onClick={() => onNavigateTab("sourcing")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-3.5 py-1.5 text-xs font-medium text-secondary transition hover:border-highlight/50 hover:text-foreground"
+              className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
             >
               <span>
                 {locale === "fr"
                   ? "Comparer fournisseurs & coûts"
                   : "Compare Suppliers & Landed Cost"}
               </span>
-              <ArrowRight className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onNavigateTab("governance")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-3.5 py-1.5 text-xs font-medium text-secondary transition hover:border-highlight/50 hover:text-foreground"
+              className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
             >
               <span>
                 {locale === "fr"
                   ? "Approuver sections & exporter"
                   : "Approve Sections & Export"}
               </span>
-              <ArrowRight className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             </button>
           </div>
         ) : null}

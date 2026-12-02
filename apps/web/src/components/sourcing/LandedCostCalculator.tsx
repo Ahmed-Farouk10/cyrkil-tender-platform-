@@ -66,26 +66,26 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
 
   return (
     <section
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel rounded-xl p-6"
       data-testid="landed-cost-calculator"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2.5">
-          <Calculator className="h-5 w-5 text-[var(--accent-highlight)]" />
+          <Calculator className="h-4 w-4 text-primary" />
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
               {t("suppliers.landedCostTitle")}
             </h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              Incoterms 2020 · Exact 4-decimal Decimal arithmetic
+            <p className="text-xs text-muted">
+              Incoterms 2020 · Exact 4-decimal arithmetic
             </p>
           </div>
         </div>
         <span
-          className={`rounded-full border px-3 py-1 font-mono text-xs font-semibold ${
+          className={`rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${
             pricingBasis === "CONFIRMED_QUOTE"
-              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
-              : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+              ? "border-success/30 bg-success/10 text-success"
+              : "border-caution/30 bg-caution/10 text-caution"
           }`}
         >
           {pricingBasis}

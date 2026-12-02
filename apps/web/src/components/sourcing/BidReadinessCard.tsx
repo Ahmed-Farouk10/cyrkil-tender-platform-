@@ -24,22 +24,22 @@ interface BidReadinessCardProps {
 function getRecommendationBadgeClass(rec: BidReadinessResponse["recommendation"]): string {
   switch (rec) {
     case "GO":
-      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-400";
+      return "border-success/30 bg-success/10 text-success";
     case "CONDITIONAL_GO":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-400";
+      return "border-caution/30 bg-caution/10 text-caution";
     case "BLOCKED":
-      return "border-rose-500/40 bg-rose-500/15 text-rose-400";
+      return "border-critical/30 bg-critical/10 text-critical";
   }
 }
 
 function getSanctionsBadgeClass(status: BidReadinessResponse["sanctions_gate_summary"]["status"]): string {
   switch (status) {
     case "CLEAR":
-      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-400";
+      return "border-success/30 bg-success/10 text-success";
     case "NEEDS_REVIEW":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-400";
+      return "border-caution/30 bg-caution/10 text-caution";
     case "BLOCKED":
-      return "border-rose-500/40 bg-rose-500/15 text-rose-400";
+      return "border-critical/30 bg-critical/10 text-critical";
   }
 }
 
@@ -72,29 +72,29 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
 
   return (
     <section
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel rounded-xl p-6"
       data-testid="bid-readiness-card"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-default)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
               {t("readiness.title")}
             </h2>
             {data?.seed_badge && (
-              <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider text-amber-400">
+              <span className="rounded-md border border-premium/35 bg-premium/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-premium">
                 {data.seed_badge}
               </span>
             )}
             {data && (
-              <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+              <span className="rounded-md border border-border bg-surface-raised px-2 py-0.5 font-mono text-xs text-secondary">
                 v{data.current_version_number} · {data.status}
               </span>
             )}
           </div>
           {data && (
-            <p className="text-sm text-[var(--text-secondary)]">
-              <span className="font-mono text-xs text-[var(--accent-highlight)]">
+            <p className="text-sm text-secondary">
+              <span className="font-mono text-xs text-primary">
                 {data.external_ref}
               </span>{" "}
               — {data.title}
@@ -105,7 +105,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
         <div className="flex items-center gap-3">
           {data && (
             <div
-              className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs font-semibold tracking-wide ${getRecommendationBadgeClass(data.recommendation)}`}
+              className={`flex items-center gap-2 rounded-md border px-3 py-1 font-mono text-xs font-semibold tracking-wide ${getRecommendationBadgeClass(data.recommendation)}`}
               data-testid="readiness-recommendation"
             >
               {data.recommendation === "GO" ? (

@@ -84,17 +84,17 @@ export function ExportLockGate({ tenderId, onDataChanged }: ExportLockGateProps)
 
   return (
     <section
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel rounded-xl p-6"
       data-testid="export-lock-gate"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2.5">
-          <Lock className="h-5 w-5 text-[var(--accent-premium)]" />
+          <Lock className="h-4 w-4 text-premium" />
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
               Export Lock Gate
             </h2>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-xs text-muted">
               Stale-version &amp; supplier compliance enforcement before official submission
             </p>
           </div>
@@ -106,9 +106,9 @@ export function ExportLockGate({ tenderId, onDataChanged }: ExportLockGateProps)
             disabled={loadingPreview || loadingOfficial}
             data-testid="export-preview-btn"
             onClick={() => void handleDraftPreview()}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-4 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-highlight)] hover:text-[var(--text-primary)] disabled:opacity-50"
+            className="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs"
           >
-            <FileWarning className="h-4 w-4 text-amber-400" />
+            <FileWarning className="h-4 w-4 text-caution" />
             Draft Preview (Non-Submittable)
           </button>
 

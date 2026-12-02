@@ -22,15 +22,15 @@ interface BidSectionBoardProps {
 function sectionStatusStyle(status: string): string {
   switch (status) {
     case "APPROVED":
-      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-400";
+      return "border-success/30 bg-success/10 text-success";
     case "IN_REVIEW":
-      return "border-cyan-500/40 bg-cyan-500/15 text-cyan-300";
+      return "border-primary/30 bg-primary/10 text-primary";
     case "NEEDS_REAPPROVAL":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+      return "border-caution/30 bg-caution/10 text-caution";
     case "BLOCKED":
-      return "border-rose-500/40 bg-rose-500/15 text-rose-400";
+      return "border-critical/30 bg-critical/10 text-critical";
     default:
-      return "border-[var(--border-default)] bg-[var(--bg-surface-raised)] text-[var(--text-secondary)]";
+      return "border-border bg-surface-raised text-secondary";
   }
 }
 

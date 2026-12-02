@@ -4,16 +4,15 @@ import { useState, type ReactNode } from "react";
 import {
   BarChart3,
   Bell,
-  ChevronDown,
-  ChevronUp,
   Compass,
   Cpu,
   FileSearch,
+  HelpCircle,
   LogOut,
   Scale,
   ShieldCheck,
-  Sparkles,
   UserCheck,
+  X,
 } from "lucide-react";
 import { AlertsDrawer } from "@/components/shell/AlertsDrawer";
 import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
@@ -58,7 +57,7 @@ export function AppShell({
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [pendingAlertsCount, setPendingAlertsCount] = useState(0);
   const [switchingActor, setSwitchingActor] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
@@ -82,107 +81,73 @@ export function AppShell({
     }
   };
 
-  const navItems: Array<{
+  const workspaceNavItems: Array<{
     id: WorkspaceTab;
     testId: string;
     label: string;
-    subtitle: string;
     Icon: typeof FileSearch;
   }> = [
     {
       id: "workspace",
       testId: "nav-workspace",
       label: locale === "fr" ? "Espace Appel d'Offres" : "Tender Workspace",
-      subtitle:
-        locale === "fr"
-          ? "DCE, Clauses, Additif COR1 & Sources"
-          : "Readiness, Clauses, COR1 Diff & Portals",
       Icon: FileSearch,
     },
     {
       id: "sourcing",
       testId: "nav-sourcing",
       label: locale === "fr" ? "Sourcing & Coût Rendu" : "Sourcing & Landed Cost",
-      subtitle:
-        locale === "fr"
-          ? "Fournisseurs, Incoterms & Partenaires"
-          : "Suppliers, Incoterms & Local Partners",
       Icon: Scale,
     },
     {
       id: "governance",
       testId: "nav-governance",
       label: locale === "fr" ? "Gouvernance & Audit" : "Governance & Audit",
-      subtitle:
-        locale === "fr"
-          ? "Sections, Export & Chaîne SHA-256"
-          : "Approvals, Export Gate & SHA-256 Log",
       Icon: ShieldCheck,
     },
+  ];
+
+  const intelligenceNavItems: Array<{
+    id: WorkspaceTab;
+    testId: string;
+    label: string;
+    Icon: typeof FileSearch;
+  }> = [
     {
       id: "market",
       testId: "nav-market",
       label: locale === "fr" ? "Intelligence Marché" : "Market Intelligence",
-      subtitle:
-        locale === "fr"
-          ? "Couches 06/09 · Demande & Attributions"
-          : "Layer 06/09 · Demand & Award Register",
       Icon: BarChart3,
     },
     {
       id: "ai-lab",
       testId: "nav-ai-lab",
       label: locale === "fr" ? "Labo IA Documentaire" : "AI Document Lab",
-      subtitle:
-        locale === "fr"
-          ? "Cloudflare Workers AI · Garde-fous & EN/FR/AR"
-          : "Cloudflare Workers AI · Guardrails & EN/FR/AR",
       Icon: Cpu,
     },
   ];
 
+  const activeTender = tenders.find((item) => item.id === tenderId);
+  const isLiveTender = activeTender ? !activeTender.is_simulated_seed : false;
+
   return (
     <div className="min-h-screen bg-canvas text-foreground">
-      {/* Top Header */}
-      <header className="sticky top-0 z-40 border-b border-border bg-surface/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Brand + Pills */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2.5">
-              <CyrkilLogo size="md" />
-              <div>
-                <div className="font-display text-sm font-bold tracking-tight text-foreground sm:text-base">
-                  CYRKIL Intelligence · Global Tenders
-                </div>
-                <div className="text-[11px] text-muted">{t("brand.tagline")}</div>
-              </div>
+      {/* Slim Enterprise Top Header */}
+      <header className="sticky top-0 z-40 border-b border-border bg-surface">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Left: Brand + Active Tender Context */}
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <CyrkilLogo size="sm" />
+              <span className="font-display text-sm font-bold tracking-tight text-foreground">
+                CYRKIL
+              </span>
             </div>
 
-            <span className="hidden items-center gap-1 rounded-full border border-highlight/30 bg-highlight/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-highlight xl:inline-flex">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              <span>Connect → Reason → Audit</span>
-            </span>
+            <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
 
-            {(() => {
-              const activeTender = tenders.find((item) => item.id === tenderId);
-              const isLive = activeTender ? !activeTender.is_simulated_seed : false;
-              return isLive ? (
-                <span className="inline-flex items-center rounded-full border border-success/45 bg-success/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-success uppercase">
-                  LIVE OFFICIAL TENDER
-                </span>
-              ) : (
-                <span className="inline-flex items-center rounded-full border border-premium/45 bg-premium/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-premium uppercase">
-                  SIMULATED TRIAL SEED
-                </span>
-              );
-            })()}
-          </div>
-
-          {/* Right Controls */}
-          <div className="flex flex-wrap items-center gap-2">
             {tenders.length > 0 && onSelectTender ? (
-              <div className="flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-2.5 py-1">
-                <FileSearch className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-2.5 py-1">
                 <label htmlFor="workspace-tender-select" className="sr-only">
                   Active Workspace Tender
                 </label>
@@ -191,7 +156,7 @@ export function AppShell({
                   data-testid="workspace-tender-select"
                   value={tenderId}
                   onChange={(e) => onSelectTender(e.target.value)}
-                  className="max-w-[220px] truncate bg-transparent font-mono text-xs font-medium text-foreground focus:outline-none"
+                  className="max-w-[180px] truncate bg-transparent font-mono text-xs font-medium text-foreground focus:outline-none sm:max-w-[240px]"
                 >
                   {tenders.map((item) => (
                     <option
@@ -205,11 +170,183 @@ export function AppShell({
                 </select>
               </div>
             ) : null}
-            {/* Demo Role Switcher */}
-            <div className="flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-2.5 py-1">
-              <UserCheck className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
-              <label htmlFor="demo-actor-select" className="sr-only">
-                {t("header.actorLabel")}
+
+            {isLiveTender ? (
+              <span className="hidden items-center gap-1.5 rounded-md border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-success uppercase md:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                LIVE OFFICIAL TENDER
+              </span>
+            ) : (
+              <span className="hidden items-center gap-1.5 rounded-md border border-premium/35 bg-premium/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-premium uppercase md:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-premium" aria-hidden="true" />
+                SIMULATED TRIAL SEED
+              </span>
+            )}
+          </div>
+
+          {/* Right: Compact Utility Controls */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setGuideOpen((prev) => !prev)}
+              aria-expanded={guideOpen}
+              className={`btn-secondary inline-flex h-8 items-center gap-1.5 px-2.5 text-xs ${
+                guideOpen ? "border-border-strong text-foreground" : ""
+              }`}
+              title={locale === "fr" ? "Guide du parcours" : "Workflow guide"}
+            >
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {locale === "fr" ? "Guide" : "Guide"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="lang-toggle"
+              onClick={toggleLocale}
+              className="btn-secondary inline-flex h-8 items-center px-2.5 font-mono text-xs font-semibold"
+            >
+              {locale === "en" ? "EN / FR" : "FR / EN"}
+            </button>
+
+            <button
+              type="button"
+              data-testid="theme-toggle"
+              aria-label="Toggle light/dark theme"
+              title={t("header.themeToggle")}
+              onClick={toggleTheme}
+              className="btn-secondary inline-flex h-8 w-8 items-center justify-center text-sm"
+            >
+              {theme === "dark" ? "◐" : "◑"}
+            </button>
+
+            <button
+              type="button"
+              data-testid="alerts-bell-btn"
+              onClick={() => setAlertsOpen(true)}
+              aria-label={t("audit.alertsTitle")}
+              className="btn-secondary relative inline-flex h-8 items-center gap-1.5 px-2.5 text-xs"
+            >
+              <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {locale === "fr" ? "Alertes" : "Alerts"}
+              </span>
+              {pendingAlertsCount > 0 ? (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-caution px-1 font-mono text-[10px] font-bold text-black">
+                  {pendingAlertsCount}
+                </span>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              data-testid="logout-btn"
+              disabled={loggingOut}
+              onClick={() => void handleLogout()}
+              title={locale === "fr" ? "Se déconnecter" : "Sign out"}
+              className="btn-secondary inline-flex h-8 items-center gap-1.5 px-2.5 text-xs hover:border-critical/40 hover:text-critical"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">
+                {locale === "fr" ? "Quitter" : "Sign out"}
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Layout */}
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
+        {/* Linear-style Left Navigation */}
+        <aside className="flex w-full shrink-0 flex-col justify-between gap-4 lg:w-60">
+          <nav aria-label="Workspace navigation" className="space-y-5">
+            <div>
+              <div className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
+                {locale === "fr" ? "Dossier" : "Workspace"}
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+                {workspaceNavItems.map(({ id, testId, label, Icon }) => {
+                  const active = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={testId}
+                      onClick={() => onTabChange(id)}
+                      className={`relative flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors lg:w-full ${
+                        active
+                          ? "bg-primary/12 font-semibold text-foreground"
+                          : "font-medium text-secondary hover:bg-surface-raised hover:text-foreground"
+                      }`}
+                    >
+                      {active ? (
+                        <span
+                          className="absolute top-1.5 bottom-1.5 left-0 hidden w-0.5 rounded-full bg-primary lg:block"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active ? "text-primary" : "text-muted"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
+                {locale === "fr" ? "Intelligence & IA" : "Intelligence & AI"}
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+                {intelligenceNavItems.map(({ id, testId, label, Icon }) => {
+                  const active = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={testId}
+                      onClick={() => onTabChange(id)}
+                      className={`relative flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors lg:w-full ${
+                        active
+                          ? "bg-primary/12 font-semibold text-foreground"
+                          : "font-medium text-secondary hover:bg-surface-raised hover:text-foreground"
+                      }`}
+                    >
+                      {active ? (
+                        <span
+                          className="absolute top-1.5 bottom-1.5 left-0 hidden w-0.5 rounded-full bg-primary lg:block"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active ? "text-primary" : "text-muted"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </nav>
+
+          {/* Sidebar Footer: Reviewer Switcher & Governance Note */}
+          <div className="hidden space-y-3 rounded-xl border border-border bg-surface p-3 lg:block">
+            <div>
+              <label
+                htmlFor="demo-actor-select"
+                className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase"
+              >
+                <UserCheck className="h-3 w-3 text-primary" aria-hidden="true" />
+                <span>{locale === "fr" ? "Rôle actif" : "Active Reviewer"}</span>
               </label>
               <select
                 id="demo-actor-select"
@@ -217,7 +354,7 @@ export function AppShell({
                 value={actor.key}
                 disabled={switchingActor}
                 onChange={(e) => void handleActorSelect(e.target.value as DemoActorKey)}
-                className="bg-transparent text-xs font-medium text-foreground focus:outline-none"
+                className="w-full rounded-lg border border-border bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
               >
                 {Object.values(DEMO_ACTORS).map((item) => (
                   <option
@@ -230,156 +367,39 @@ export function AppShell({
                 ))}
               </select>
             </div>
-
-            {/* EN / FR Switcher */}
-            <button
-              type="button"
-              data-testid="lang-toggle"
-              onClick={toggleLocale}
-              className="rounded-full border border-border bg-surface-raised px-3 py-1 font-mono text-xs font-semibold text-secondary transition hover:border-highlight/50 hover:text-foreground"
-            >
-              {locale === "en" ? "EN / FR" : "FR / EN"}
-            </button>
-
-            {/* Theme Toggle */}
-            <button
-              type="button"
-              data-testid="theme-toggle"
-              aria-label="Toggle light/dark theme"
-              title={t("header.themeToggle")}
-              onClick={toggleTheme}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface-raised text-sm text-secondary transition hover:border-highlight/50 hover:text-foreground"
-            >
-              {theme === "dark" ? "◐" : "◑"}
-            </button>
-
-            {/* Alerts Bell */}
-            <button
-              type="button"
-              data-testid="alerts-bell-btn"
-              onClick={() => setAlertsOpen(true)}
-              aria-label={t("audit.alertsTitle")}
-              className="relative inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-3 py-1 text-xs font-medium text-secondary transition hover:border-highlight/50 hover:text-foreground"
-            >
-              <Bell className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {locale === "fr" ? "Alertes" : "Alerts"}
-              </span>
-              {pendingAlertsCount > 0 ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-caution px-1 font-mono text-[10px] font-bold text-black">
-                  {pendingAlertsCount}
-                </span>
-              ) : null}
-            </button>
-
-            {/* Sign Out */}
-            <button
-              type="button"
-              data-testid="logout-btn"
-              disabled={loggingOut}
-              onClick={() => void handleLogout()}
-              title={locale === "fr" ? "Se déconnecter" : "Sign out"}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-secondary transition hover:border-critical/50 hover:text-critical disabled:opacity-50"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden md:inline">
-                {locale === "fr" ? "Quitter" : "Sign out"}
-              </span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Layout */}
-      <div className="mx-auto flex max-w-[1380px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
-        {/* Left Navigation */}
-        <aside className="w-full shrink-0 lg:w-64">
-          <nav
-            aria-label="Workspace navigation"
-            className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
-          >
-            {navItems.map(({ id, testId, label, subtitle, Icon }) => {
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  data-testid={testId}
-                  onClick={() => onTabChange(id)}
-                  className={`flex min-w-[200px] items-start gap-3 rounded-2xl border p-3.5 text-left transition lg:min-w-0 ${
-                    active
-                      ? "border-highlight/50 bg-primary/15 shadow-sm"
-                      : "border-border bg-surface/70 hover:border-highlight/30 hover:bg-surface-raised"
-                  }`}
-                >
-                  <Icon
-                    className={`mt-0.5 h-4 w-4 shrink-0 ${
-                      active ? "text-highlight" : "text-muted"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <div
-                      className={`font-display text-sm font-semibold ${
-                        active ? "text-foreground" : "text-secondary"
-                      }`}
-                    >
-                      {label}
-                    </div>
-                    <div className="mt-0.5 text-[11px] leading-snug text-muted">
-                      {subtitle}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Governance Microcopy */}
-          <div className="mt-4 hidden space-y-2 rounded-2xl border border-border bg-surface/60 p-3.5 text-[11px] text-muted lg:block">
-            <div className="font-medium text-secondary">
-              {t("header.governancePill")}
+            <div className="border-t border-border pt-2.5 text-[11px] leading-relaxed text-muted">
+              <div className="font-medium text-secondary">
+                {t("header.governancePill")}
+              </div>
+              <div className="mt-0.5">{t("header.humanLoop")}</div>
             </div>
-            <div>{t("header.humanLoop")}</div>
           </div>
         </aside>
 
         {/* Active View */}
         <main className="min-w-0 flex-1 space-y-5">
-          {/* Collapsible 4-Step Guided Workflow Bar */}
-          <section className="glass-panel rounded-2xl px-4 py-3 sm:px-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Compass className="h-4 w-4 text-highlight" aria-hidden="true" />
-                <span className="font-display text-xs font-semibold text-foreground sm:text-sm">
-                  {locale === "fr"
-                    ? "Comment utiliser CYRKIL — Parcours en 4 étapes"
-                    : "How CYRKIL Works — 4-Step Bid Workflow"}
-                </span>
+          {/* Optional Workflow Guide (Closed by default) */}
+          {guideOpen ? (
+            <section className="glass-panel rounded-xl p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                <div className="flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span className="font-display text-sm font-semibold text-foreground">
+                    {locale === "fr"
+                      ? "Parcours Bid-to-Audit en 4 étapes"
+                      : "4-Step Bid-to-Audit Workflow"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(false)}
+                  aria-label="Close guide"
+                  className="btn-secondary inline-flex h-7 w-7 items-center justify-center"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setGuideOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-raised px-2.5 py-0.5 text-[11px] text-secondary transition hover:border-highlight/40 hover:text-foreground"
-              >
-                <span>
-                  {guideOpen
-                    ? locale === "fr"
-                      ? "Masquer"
-                      : "Hide"
-                    : locale === "fr"
-                      ? "Afficher"
-                      : "Show"}
-                </span>
-                {guideOpen ? (
-                  <ChevronUp className="h-3 w-3" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                )}
-              </button>
-            </div>
 
-            {guideOpen ? (
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 {[
                   {
@@ -425,13 +445,13 @@ export function AppShell({
                       key={item.tab}
                       type="button"
                       onClick={() => onTabChange(item.tab)}
-                      className={`rounded-xl border p-3 text-left transition ${
+                      className={`rounded-lg border p-3 text-left transition-colors ${
                         isCurrent
-                          ? "border-highlight/50 bg-primary/10"
-                          : "border-border bg-surface-raised/60 hover:border-highlight/35"
+                          ? "border-primary/40 bg-primary/10"
+                          : "border-border bg-surface-raised hover:border-border-strong"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-highlight uppercase">
+                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-primary uppercase">
                         <span>{item.step}</span>
                         <span>·</span>
                         <span className="text-foreground">{item.title}</span>
@@ -443,8 +463,8 @@ export function AppShell({
                   );
                 })}
               </div>
-            ) : null}
-          </section>
+            </section>
+          ) : null}
 
           {children}
         </main>

@@ -33,20 +33,20 @@ export function AiDisclosureBadge({
   return (
     <span className={`inline-flex flex-wrap items-center gap-1.5 ${className}`}>
       <span
-        className="inline-flex items-center gap-1 rounded-full border border-highlight/35 bg-highlight/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-highlight uppercase"
+        className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-raised px-2 py-0.5 font-mono text-[10px] font-medium tracking-wide text-secondary uppercase"
         title={t("header.humanLoop")}
       >
-        <Bot className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <Bot className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
         <span>{compact ? "AI · NOT HUMAN" : t("header.aiDisclosure")}</span>
       </span>
 
       {statusLabel ? (
         <span
-          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase ${
+          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wide uppercase ${
             isVerified
-              ? "border-success/40 bg-success/10 text-success"
+              ? "border-success/30 bg-success/10 text-success"
               : isNeedsReview
-                ? "border-caution/40 bg-caution/10 text-caution"
+                ? "border-caution/30 bg-caution/10 text-caution"
                 : "border-border bg-surface-raised text-secondary"
           }`}
         >

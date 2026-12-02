@@ -66,17 +66,17 @@ export function EvidenceVaultPanel({
 
   return (
     <section
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel rounded-xl p-6"
       data-testid="evidence-vault-panel"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2.5">
-          <Link2 className="h-5 w-5 text-[var(--accent-highlight)]" />
+          <Link2 className="h-4 w-4 text-primary" />
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
               Evidence Vault — {t("audit.title")}
             </h2>
-            <p className="font-mono text-xs text-[var(--text-muted)]">
+            <p className="font-mono text-xs text-muted">
               SHA-256 hash-chained immutable audit trail ({events.length} events)
             </p>
           </div>
@@ -87,7 +87,7 @@ export function EvidenceVaultPanel({
             type="button"
             onClick={() => void loadAuditLog()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-highlight)] hover:text-[var(--text-primary)] disabled:opacity-50"
+            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             {t("common.refresh")}
@@ -111,10 +111,10 @@ export function EvidenceVaultPanel({
           data-testid={
             verifyResult.valid ? "chain-verified-badge" : "chain-broken-badge"
           }
-          className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-xs ${
+          className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-xs ${
             verifyResult.valid
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-              : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+              ? "border-success/30 bg-success/10 text-success"
+              : "border-critical/30 bg-critical/10 text-critical"
           }`}
         >
           <div className="flex items-center gap-2 font-semibold">

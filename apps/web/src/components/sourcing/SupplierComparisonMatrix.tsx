@@ -21,33 +21,33 @@ interface SupplierComparisonMatrixProps {
 function sanctionsBadgeStyle(status: string): string {
   switch (status) {
     case "CLEAR":
-      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-400";
+      return "border-success/30 bg-success/10 text-success";
     case "NEEDS_REVIEW":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-400";
+      return "border-caution/30 bg-caution/10 text-caution";
     case "FLAGGED":
     case "BLOCKED":
-      return "border-rose-500/40 bg-rose-500/15 text-rose-400";
+      return "border-critical/30 bg-critical/10 text-critical";
     default:
-      return "border-[var(--border-default)] bg-[var(--bg-surface-raised)] text-[var(--text-secondary)]";
+      return "border-border bg-surface-raised text-secondary";
   }
 }
 
 function complianceBadgeStyle(status: string): string {
   return status === "COMPLIANT"
-    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
-    : "border-rose-500/40 bg-rose-500/15 text-rose-400";
+    ? "border-success/30 bg-success/10 text-success"
+    : "border-critical/30 bg-critical/10 text-critical";
 }
 
 function roleBadgeStyle(role: string): string {
   switch (role) {
     case "FACTORY":
-      return "border-cyan-500/40 bg-cyan-500/15 text-cyan-300";
+      return "border-primary/30 bg-primary/10 text-primary";
     case "TRADER":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+      return "border-caution/30 bg-caution/10 text-caution";
     case "AGENT":
-      return "border-slate-500/40 bg-slate-500/15 text-slate-300";
+      return "border-border bg-surface-raised text-secondary";
     default:
-      return "border-[var(--border-default)] bg-[var(--bg-surface-raised)] text-[var(--text-secondary)]";
+      return "border-border bg-surface-raised text-secondary";
   }
 }
 
@@ -79,16 +79,16 @@ export function SupplierComparisonMatrix({
 
   return (
     <section
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel rounded-xl p-6"
       data-testid="supplier-comparison-matrix"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             {t("suppliers.title")}
           </h2>
           {data && (
-            <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">
+            <p className="mt-0.5 font-mono text-xs tabular-nums text-muted">
               Version v{data.version_number} · Bid validity: {data.bid_validity_days} days
               {data.validity_end_date ? ` (until ${data.validity_end_date})` : ""} ·{" "}
               {data.total_suppliers} suppliers
@@ -99,7 +99,7 @@ export function SupplierComparisonMatrix({
           type="button"
           onClick={() => void loadComparison()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-highlight)] hover:text-[var(--text-primary)] disabled:opacity-50"
+          className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {t("common.refresh")}
@@ -107,7 +107,7 @@ export function SupplierComparisonMatrix({
       </div>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+        <div className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
           {t("common.error")}: {error}
         </div>
       )}

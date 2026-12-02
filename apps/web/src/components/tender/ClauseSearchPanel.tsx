@@ -45,8 +45,6 @@ const QUICK_CHIPS = [
   "water",
   "medical",
   "pump",
-  "IE4",
-  "8413.70",
 ];
 
 const QUESTION_CHIPS = [
@@ -55,21 +53,21 @@ const QUESTION_CHIPS = [
   "What solar tenders are open in France?",
 ];
 
-const COUNTRY_PILLS = [
-  "ALL",
-  "FR",
-  "DE",
-  "ES",
-  "IT",
-  "US",
-  "EG",
-  "MA",
-  "KE",
-  "NG",
-  "IN",
-  "BR",
-  "PL",
-  "NL",
+const COUNTRY_OPTIONS: Array<{ code: string; label: string }> = [
+  { code: "ALL", label: "All Countries" },
+  { code: "FR", label: "FR — France" },
+  { code: "DE", label: "DE — Germany" },
+  { code: "ES", label: "ES — Spain" },
+  { code: "IT", label: "IT — Italy" },
+  { code: "US", label: "US — United States" },
+  { code: "EG", label: "EG — Egypt" },
+  { code: "MA", label: "MA — Morocco" },
+  { code: "KE", label: "KE — Kenya" },
+  { code: "NG", label: "NG — Nigeria" },
+  { code: "IN", label: "IN — India" },
+  { code: "BR", label: "BR — Brazil" },
+  { code: "PL", label: "PL — Poland" },
+  { code: "NL", label: "NL — Netherlands" },
 ];
 
 function portalBadgeLabel(portal: LivePortalNotice["portal"]): string {
@@ -279,32 +277,32 @@ export function ClauseSearchPanel({
   return (
     <section
       id="unified-research-hub"
-      className="glass-panel rounded-2xl p-5 sm:p-6"
+      className="glass-panel rounded-xl p-5 sm:p-6"
       data-testid="unified-research-hub"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Search className="h-5 w-5 text-highlight" aria-hidden="true" />
-            <h2 className="font-display text-lg font-bold text-foreground sm:text-xl">
+            <Search className="h-4 w-4 text-primary" aria-hidden="true" />
+            <h2 className="font-display text-base font-semibold text-foreground sm:text-lg">
               {locale === "fr"
-                ? "Centre de Recherche Unifié — 4 Portails en Direct & Q&R Zéro Hallucination"
+                ? "Centre de Recherche Unifié — 4 Portails & Q&R"
                 : "Unified Opportunity & Clause Research Hub"}
             </h2>
           </div>
           <p className="mt-1 text-xs text-muted">
             {locale === "fr"
               ? "Interrogez en direct EU TED, BOAMP France, Banque Mondiale & SAM.gov (USA), votre dossier actif et les attributions historiques."
-              : "Search live EU TED, BOAMP France, World Bank & SAM.gov (US), ask natural questions with zero-hallucination citations, and import any notice into Neon."}
+              : "Search live EU TED, BOAMP France, World Bank & SAM.gov (US), ask natural questions with grounded citations, and import notices."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-border bg-surface-raised p-0.5 text-[11px] font-semibold">
+          <div className="inline-flex rounded-lg border border-border bg-surface-raised p-0.5 text-xs font-medium">
             <button
               type="button"
               onClick={() => setMode("search")}
-              className={`rounded-full px-3 py-1 transition ${
+              className={`rounded-md px-3 py-1 transition-colors ${
                 mode === "search"
                   ? "bg-primary text-white"
                   : "text-secondary hover:text-foreground"
@@ -316,13 +314,13 @@ export function ClauseSearchPanel({
               type="button"
               data-testid="ask-mode-btn"
               onClick={() => setMode("ask")}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition-colors ${
                 mode === "ask"
                   ? "bg-primary text-white"
                   : "text-secondary hover:text-foreground"
               }`}
             >
-              <MessageSquareText className="h-3 w-3" aria-hidden="true" />
+              <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{locale === "fr" ? "Question IA Directe" : "Ask Live Q&A"}</span>
             </button>
           </div>
@@ -330,11 +328,11 @@ export function ClauseSearchPanel({
         </div>
       </div>
 
-      {/* Search / Ask Form */}
+      {/* Command Search / Ask Form */}
       <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted"
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
             aria-hidden="true"
           />
           {mode === "ask" ? (
@@ -344,7 +342,7 @@ export function ClauseSearchPanel({
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask e.g. Which water tenders are open in Egypt?"
               data-testid="ask-question-input"
-              className="w-full rounded-xl border border-border bg-surface-raised py-2.5 pr-3 pl-10 text-sm text-foreground placeholder:text-muted focus:border-highlight/60 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-border bg-surface-raised pr-3 pl-9 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
             />
           ) : (
             <input
@@ -353,19 +351,44 @@ export function ClauseSearchPanel({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
                 locale === "fr"
-                  ? "Rechercher : electronics, solar, water, pump, IE4, 8413.70, all…"
-                  : "Search any topic: electronics, solar, water, pump, IE4, 8413.70, all…"
+                  ? "Rechercher : electronics, solar, water, pump, IE4, all…"
+                  : "Search any topic: electronics, solar, water, pump, IE4, all…"
               }
               data-testid="clause-search-input"
-              className="w-full rounded-xl border border-border bg-surface-raised py-2.5 pr-3 pl-10 text-sm text-foreground placeholder:text-muted focus:border-highlight/60 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-border bg-surface-raised pr-3 pl-9 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
             />
           )}
         </div>
+
+        {mode === "search" ? (
+          <div className="relative flex items-center">
+            <Globe2
+              className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-muted"
+              aria-hidden="true"
+            />
+            <label htmlFor="portal-country-select" className="sr-only">
+              Country filter
+            </label>
+            <select
+              id="portal-country-select"
+              value={countryFilter}
+              onChange={(e) => handleCountryClick(e.target.value)}
+              className="h-10 w-full rounded-lg border border-border bg-surface-raised pr-7 pl-8 text-xs font-medium text-foreground focus:border-primary focus:outline-none sm:w-44"
+            >
+              {COUNTRY_OPTIONS.map((c) => (
+                <option key={c.code} value={c.code} className="bg-surface text-foreground">
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+
         <button
           type="submit"
           disabled={loading}
           data-testid="clause-search-btn"
-          className="btn-cta px-5 py-2.5 text-xs font-semibold"
+          className="btn-cta h-10 px-5 text-xs font-semibold shrink-0"
         >
           {loading
             ? t("common.loading")
@@ -379,11 +402,11 @@ export function ClauseSearchPanel({
         </button>
       </form>
 
-      {/* Chips & Country Filter */}
+      {/* Understated Chips */}
       {mode === "ask" ? (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] text-muted">
-            {locale === "fr" ? "Questions :" : "Ask:"}
+            {locale === "fr" ? "Questions :" : "Examples:"}
           </span>
           {QUESTION_CHIPS.map((qText) => (
             <button
@@ -393,61 +416,41 @@ export function ClauseSearchPanel({
                 setQuestion(qText);
                 void runAsk(qText);
               }}
-              className="rounded-full border border-border bg-surface-raised px-3 py-1 text-[11px] text-secondary transition hover:border-highlight/50 hover:text-foreground"
+              className="rounded-md border border-border bg-surface-raised px-2.5 py-1 text-[11px] text-secondary transition-colors hover:border-border-strong hover:text-foreground"
             >
               {qText}
             </button>
           ))}
         </div>
       ) : (
-        <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-muted">
-              {locale === "fr" ? "Exemples :" : "Try:"}
-            </span>
-            {QUICK_CHIPS.map((term) => (
-              <button
-                key={term}
-                type="button"
-                onClick={() => {
-                  setQuery(term);
-                  void runSearch(term, countryFilter);
-                }}
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition ${
-                  query.trim().toLowerCase() === term.toLowerCase()
-                    ? "border-highlight/60 bg-highlight/15 font-semibold text-highlight"
-                    : "border-border bg-surface-raised text-secondary hover:border-highlight/50 hover:text-foreground"
-                }`}
-              >
-                {term}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1">
-            <Globe2 className="mr-1 h-3.5 w-3.5 text-muted" aria-hidden="true" />
-            {COUNTRY_PILLS.map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => handleCountryClick(code)}
-                className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold transition ${
-                  countryFilter === code
-                    ? "border-primary/60 bg-primary/20 text-foreground"
-                    : "border-border bg-surface-raised text-muted hover:text-foreground"
-                }`}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] text-muted">
+            {locale === "fr" ? "Raccourcis :" : "Quick:"}
+          </span>
+          {QUICK_CHIPS.map((term) => (
+            <button
+              key={term}
+              type="button"
+              onClick={() => {
+                setQuery(term);
+                void runSearch(term, countryFilter);
+              }}
+              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors ${
+                query.trim().toLowerCase() === term.toLowerCase()
+                  ? "border-primary/40 bg-primary/12 font-semibold text-primary"
+                  : "border-border bg-surface-raised text-secondary hover:border-border-strong hover:text-foreground"
+              }`}
+            >
+              {term}
+            </button>
+          ))}
         </div>
       )}
 
       {/* Grounded Q&A Answer Card */}
       {mode === "ask" && askResult ? (
         <div
-          className="mt-4 rounded-xl border border-highlight/40 bg-surface-raised/80 p-4 text-xs"
+          className="mt-4 rounded-lg border border-primary/30 bg-surface-raised/70 p-4 text-xs"
           data-testid="grounded-ask-card"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
@@ -471,80 +474,88 @@ export function ClauseSearchPanel({
       ) : null}
 
       {/* 3-Column Result Summary Strip */}
-      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-        <div className="flex items-center justify-between rounded-xl border border-success/30 bg-success/5 px-3.5 py-2.5">
+      <div className="mt-4 grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-surface-raised/50 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="flex items-center justify-between px-3.5 py-2.5">
           <div className="flex items-center gap-2 text-xs text-secondary">
-            <Radio className="h-4 w-4 text-success" aria-hidden="true" />
+            <Radio className="h-3.5 w-3.5 text-success" aria-hidden="true" />
             <span>
               {locale === "fr"
                 ? "4 Portails Officiels en Direct"
                 : "4 Live Global Portals"}
             </span>
           </div>
-          <span className="font-mono text-sm font-bold text-success">
+          <span className="font-mono text-sm font-bold tabular-nums text-success">
             {totalLiveCount.toLocaleString()}
           </span>
         </div>
 
-        <div className="flex items-center justify-between rounded-xl border border-border bg-surface-raised/60 px-3.5 py-2.5">
+        <div className="flex items-center justify-between px-3.5 py-2.5">
           <div className="flex items-center gap-2 text-xs text-secondary">
-            <Database className="h-4 w-4 text-highlight" aria-hidden="true" />
+            <Database className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span>
               {locale === "fr"
                 ? "Dossier Suivi (Workspace)"
                 : "Active Workspace"}
             </span>
           </div>
-          <span className="font-mono text-sm font-bold text-foreground">
+          <span className="font-mono text-sm font-bold tabular-nums text-foreground">
             {filteredTenders.length}
           </span>
         </div>
 
-        <div className="flex items-center justify-between rounded-xl border border-border bg-surface-raised/60 px-3.5 py-2.5">
+        <div className="flex items-center justify-between px-3.5 py-2.5">
           <div className="flex items-center gap-2 text-xs text-secondary">
-            <Trophy className="h-4 w-4 text-premium" aria-hidden="true" />
+            <Trophy className="h-3.5 w-3.5 text-premium" aria-hidden="true" />
             <span>
               {locale === "fr"
                 ? "Attributions Historiques"
                 : "Historical Awards"}
             </span>
           </div>
-          <span className="font-mono text-sm font-bold text-foreground">
+          <span className="font-mono text-sm font-bold tabular-nums text-foreground">
             {filteredAwards.length}
           </span>
         </div>
       </div>
 
       {error ? (
-        <div className="mt-4 rounded-xl border border-critical/40 bg-critical/10 p-3 text-xs text-critical">
+        <div className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
           {error}
         </div>
       ) : null}
 
       <div className="mt-4 space-y-4">
+        {/* Skeleton Loader */}
+        {loading && liveItems.length === 0 ? (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="skeleton h-28 w-full" />
+            <div className="skeleton h-28 w-full" />
+          </div>
+        ) : null}
+
         {/* Live Public Tenders */}
         {liveItems.length > 0 ? (
           <div
-            className="rounded-xl border border-success/25 bg-surface/70 p-4"
+            className="rounded-xl border border-border bg-surface-raised/40 p-4"
             data-testid="live-portal-results"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
               <div className="flex items-center gap-2">
-                <Radio className="h-4 w-4 text-success" aria-hidden="true" />
+                <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
                 <h3 className="font-display text-sm font-semibold text-foreground">
                   {locale === "fr"
                     ? "Appels d'Offres Publics en Direct (TED · BOAMP · Banque Mondiale · SAM.gov)"
                     : "Live Public Tenders (EU TED · BOAMP · World Bank · SAM.gov)"}
                 </h3>
-                <span className="rounded-full border border-success/40 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
+                <span className="rounded-md border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
                   LIVE OFFICIAL
                 </span>
               </div>
               {liveData ? (
-                <span className="font-mono text-[11px] text-muted">
-                  TED: {liveData.total_ted.toLocaleString()} · BOAMP:{" "}
-                  {liveData.total_boamp.toLocaleString()} · WB:{" "}
-                  {liveData.total_worldbank.toLocaleString()} · SAM:{" "}
+                <span className="font-mono text-[11px] tabular-nums text-muted">
+                  TED {liveData.total_ted.toLocaleString()} · BOAMP{" "}
+                  {liveData.total_boamp.toLocaleString()} · WB{" "}
+                  {liveData.total_worldbank.toLocaleString()} · SAM{" "}
                   {liveData.total_sam.toLocaleString()}
                 </span>
               ) : null}
@@ -554,14 +565,14 @@ export function ClauseSearchPanel({
               {liveItems.map((notice) => (
                 <div
                   key={notice.id}
-                  className="flex flex-col justify-between rounded-xl border border-border bg-surface-raised/70 p-3.5 text-xs transition hover:border-highlight/40"
+                  className="flex flex-col justify-between rounded-lg border border-border bg-surface p-3.5 text-xs transition-colors hover:border-border-strong"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="font-mono text-[11px] font-semibold text-highlight">
+                      <span className="font-mono text-[11px] font-semibold text-primary">
                         {notice.external_ref}
                       </span>
-                      <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-secondary">
+                      <span className="rounded-md border border-border bg-surface-raised px-2 py-0.5 font-mono text-[10px] text-secondary">
                         {portalBadgeLabel(notice.portal)} · {notice.country}
                       </span>
                     </div>
@@ -578,20 +589,20 @@ export function ClauseSearchPanel({
                     </div>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 text-[11px]">
-                    <div className="font-mono text-muted">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-[11px]">
+                    <div className="font-mono tabular-nums text-muted">
                       {notice.published_on ? `Pub: ${notice.published_on}` : ""}
                       {notice.deadline
                         ? ` · Due: ${notice.deadline.slice(0, 10)}`
                         : " · Deadline in notice"}
                     </div>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         data-testid={`import-live-btn-${notice.external_ref}`}
                         disabled={importingId !== null}
                         onClick={() => void handleImportLive(notice)}
-                        className="inline-flex items-center gap-1 rounded-full border border-highlight/45 bg-highlight/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-highlight transition hover:bg-highlight/20 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-primary/35 bg-primary/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
                       >
                         <Download className="h-3 w-3" aria-hidden="true" />
                         <span>
@@ -608,7 +619,7 @@ export function ClauseSearchPanel({
                         href={notice.official_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-highlight hover:underline"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-secondary hover:text-foreground hover:underline"
                       >
                         <span>
                           {locale === "fr" ? "Avis officiel" : "Official Notice"}

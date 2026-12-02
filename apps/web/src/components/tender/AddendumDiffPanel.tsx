@@ -94,12 +94,12 @@ export function AddendumDiffPanel({
   };
 
   return (
-    <section className="glass-panel rounded-2xl p-5">
+    <section className="glass-panel rounded-xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <FileDiff className="h-5 w-5 text-highlight" aria-hidden="true" />
+          <FileDiff className="h-4 w-4 text-primary" aria-hidden="true" />
           <div>
-            <h2 className="font-display text-lg font-semibold text-foreground">
+            <h2 className="font-display text-base font-semibold text-foreground">
               {t("addenda.title")}
             </h2>
             <p className="text-xs text-muted">
@@ -128,20 +128,20 @@ export function AddendumDiffPanel({
             </span>
           </button>
         ) : (
-          <span className="rounded-full border border-success/40 bg-success/10 px-3 py-1 font-mono text-xs font-semibold text-success">
+          <span className="rounded-md border border-success/30 bg-success/10 px-2.5 py-1 font-mono text-xs font-semibold text-success">
             {locale === "fr" ? "Additif v2 (COR1) actif" : "Addendum v2 (COR1) Active"}
           </span>
         )}
       </div>
 
       {error ? (
-        <div className="mt-4 rounded-xl border border-critical/40 bg-critical/10 p-3 text-xs text-critical">
+        <div className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
           {error}
         </div>
       ) : null}
 
       {currentVersionNumber < 2 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-border bg-surface-raised/50 p-5">
+        <div className="mt-4 rounded-lg border border-dashed border-border bg-surface-raised/50 p-4">
           <div className="text-sm font-medium text-foreground">
             {locale === "fr"
               ? "Version actuelle : v1 (DCE initial). L'additif COR1 n'a pas encore été ingéré."
@@ -154,13 +154,14 @@ export function AddendumDiffPanel({
           </p>
         </div>
       ) : loadingDiff ? (
-        <div className="mt-4 py-6 text-center text-sm text-muted">
-          {t("common.loading")}
+        <div className="mt-4 space-y-2.5">
+          <div className="skeleton h-10 w-full" />
+          <div className="skeleton h-24 w-full" />
         </div>
       ) : diff ? (
         <div className="mt-5 space-y-5">
           {/* eForms tags & deadline delta */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-raised/70 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-raised/60 p-3.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 font-mono text-[11px] font-semibold text-muted uppercase">
                 eForms:
@@ -168,7 +169,7 @@ export function AddendumDiffPanel({
               {diff.eforms_tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-highlight/35 bg-highlight/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-highlight"
+                  className="rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-secondary"
                 >
                   {tag}
                 </span>
@@ -176,18 +177,18 @@ export function AddendumDiffPanel({
             </div>
 
             {diff.deadline_delta.changed ? (
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
                 <span className="text-muted line-through">
                   {diff.deadline_delta.from_closing_display ??
                     diff.deadline_delta.from_closing_at_utc}
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 <span className="font-semibold text-success">
                   {diff.deadline_delta.to_closing_display ??
                     diff.deadline_delta.to_closing_at_utc}
                 </span>
                 {typeof diff.deadline_delta.delta_days === "number" ? (
-                  <span className="rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
+                  <span className="rounded-md border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
                     +{diff.deadline_delta.delta_days}d
                   </span>
                 ) : null}
@@ -204,20 +205,20 @@ export function AddendumDiffPanel({
               {diff.clause_diffs.map((c) => (
                 <div
                   key={c.clause_ref}
-                  className="rounded-xl border border-border bg-surface-raised/60 p-4"
+                  className="rounded-lg border border-border bg-surface-raised/50 p-4"
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 font-mono text-xs">
                       <span className="font-bold text-foreground">{c.clause_ref}</span>
                       <span className="text-muted">· {c.category}</span>
                     </div>
-                    <span className="rounded-full border border-caution/40 bg-caution/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-caution uppercase">
+                    <span className="rounded-md border border-caution/30 bg-caution/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-caution uppercase">
                       {c.change_kind}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <div className="rounded-lg border border-critical/30 bg-critical/5 p-3">
+                    <div className="rounded-lg border border-critical/25 bg-critical/5 p-3">
                       <div className="mb-1 font-mono text-[10px] font-semibold text-critical uppercase">
                         v1 (Previous)
                       </div>
@@ -225,7 +226,7 @@ export function AddendumDiffPanel({
                         {c.from_requirement_text ?? "—"}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-success/35 bg-success/5 p-3">
+                    <div className="rounded-lg border border-success/25 bg-success/5 p-3">
                       <div className="mb-1 font-mono text-[10px] font-semibold text-success uppercase">
                         v2 (COR1 Amended)
                       </div>
@@ -241,7 +242,7 @@ export function AddendumDiffPanel({
 
           {/* Supplier Compliance Deltas + Re-approval Sections */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-border bg-surface-raised/60 p-4">
+            <div className="rounded-lg border border-border bg-surface-raised/50 p-4">
               <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-semibold text-foreground">
                 <AlertTriangle className="h-4 w-4 text-caution" aria-hidden="true" />
                 <span>{t("addenda.supplierDeltas")}</span>
@@ -253,7 +254,7 @@ export function AddendumDiffPanel({
                   return (
                     <div
                       key={s.supplier_id}
-                      className="rounded-lg border border-border bg-surface/80 p-3"
+                      className="rounded-lg border border-border bg-surface p-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-foreground">
@@ -265,10 +266,10 @@ export function AddendumDiffPanel({
                           </span>
                           <ArrowRight className="h-3 w-3 text-muted" aria-hidden="true" />
                           <span
-                            className={`rounded-full border px-2 py-0.5 font-semibold ${
+                            className={`rounded-md border px-2 py-0.5 font-semibold ${
                               isNonCompliant
-                                ? "border-critical/40 bg-critical/10 text-critical"
-                                : "border-success/40 bg-success/10 text-success"
+                                ? "border-critical/30 bg-critical/10 text-critical"
+                                : "border-success/30 bg-success/10 text-success"
                             }`}
                           >
                             {s.to_status ?? "—"}
@@ -288,7 +289,7 @@ export function AddendumDiffPanel({
               </div>
             </div>
 
-            <div className="rounded-xl border border-border bg-surface-raised/60 p-4">
+            <div className="rounded-lg border border-border bg-surface-raised/50 p-4">
               <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-semibold text-foreground">
                 <ShieldAlert className="h-4 w-4 text-caution" aria-hidden="true" />
                 <span>{t("addenda.reapproval")}</span>
@@ -304,20 +305,20 @@ export function AddendumDiffPanel({
                   diff.needs_reapproval_sections.map((sec) => (
                     <div
                       key={sec.section_id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-caution/35 bg-caution/5 p-3"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-caution/30 bg-caution/5 p-3"
                     >
                       <div>
                         <div className="font-mono text-xs font-semibold text-foreground">
                           {sec.section_key}
                         </div>
                         <div className="mt-1 flex items-center gap-1 text-xs text-secondary">
-                          <UserCheck className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+                          <UserCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                           <span>
                             {sec.assigned_reviewer_name ?? "Unassigned Reviewer"}
                           </span>
                         </div>
                       </div>
-                      <span className="rounded-full border border-caution/40 bg-caution/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-caution uppercase">
+                      <span className="rounded-md border border-caution/30 bg-caution/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-caution uppercase">
                         {sec.status}
                       </span>
                     </div>

@@ -79,13 +79,13 @@ export function ConnectorRegistryPanel({
   const { locale, t } = useI18n();
 
   return (
-    <section className="glass-panel rounded-2xl p-5 space-y-6">
+    <section className="glass-panel rounded-xl p-5 sm:p-6 space-y-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Globe2 className="h-5 w-5 text-highlight" aria-hidden="true" />
+          <div className="flex items-center gap-2.5">
+            <Globe2 className="h-4 w-4 text-primary" aria-hidden="true" />
             <div>
-              <h2 className="font-display text-lg font-semibold text-foreground">
+              <h2 className="font-display text-base font-semibold text-foreground">
                 {t("sources.title")}
               </h2>
               <p className="text-xs text-muted">
@@ -95,8 +95,8 @@ export function ConnectorRegistryPanel({
               </p>
             </div>
           </div>
-          <span className="rounded-full border border-success/40 bg-success/10 px-3 py-1 font-mono text-[11px] font-semibold text-success">
-            4 LIVE APIs · 2 PHASE 2
+          <span className="rounded-md border border-border bg-surface-raised px-2.5 py-1 font-mono text-[11px] font-medium text-secondary">
+            4 Live APIs · 2 Phase 2
           </span>
         </div>
 
@@ -107,7 +107,7 @@ export function ConnectorRegistryPanel({
             return (
               <div
                 key={source.id}
-                className="rounded-xl border border-border bg-surface-raised/70 p-4 transition hover:border-highlight/40"
+                className="rounded-lg border border-border bg-surface-raised/60 p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -117,41 +117,45 @@ export function ConnectorRegistryPanel({
                     <div className="text-[11px] text-muted">{source.region}</div>
                   </div>
                   <span
-                    className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                      isLive
-                        ? "border-success/40 bg-success/10 text-success"
-                        : "border-caution/35 bg-caution/10 text-caution"
+                    className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium ${
+                      isLive ? "text-success" : "text-caution"
                     }`}
                   >
-                    {source.status}
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isLive ? "bg-success" : "bg-caution"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {isLive ? "Live API" : "Phase 2"}
                   </span>
                 </div>
 
-                <div className="mt-3 flex items-center gap-1.5 font-mono text-[11px] text-secondary">
-                  <PlugZap className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+                <div className="mt-2.5 flex items-center gap-1.5 font-mono text-[11px] text-secondary">
+                  <PlugZap className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
                   <span>{source.protocol}</span>
                 </div>
 
-                <p className="mt-2 text-xs leading-relaxed text-muted">{source.note}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">{source.note}</p>
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* Country Coverage Explorer */}
+      {/* Country Coverage Explorer Table */}
       <div className="border-t border-border pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-semibold text-foreground">
+            <h3 className="font-display text-sm font-semibold text-foreground">
               {locale === "fr"
-                ? "Explorateur de Couverture par Pays (Cliquez pour ouvrir les appels d'offres)"
-                : "Country Coverage Explorer (Click any country to load live tenders)"}
+                ? "Explorateur de Couverture par Pays"
+                : "Country Coverage Directory"}
             </h3>
             <p className="text-xs text-muted">
               {locale === "fr"
-                ? "Niveau de couverture, sources connectées en direct et portails locaux restant à connecter."
-                : "Shows live coverage level, connected official portals, and domestic sources not yet connected."}
+                ? "Cliquez sur un pays pour charger ses appels d'offres en direct."
+                : "Click any row to filter live tenders by country."}
             </p>
           </div>
           <span className="font-mono text-[11px] text-muted">
@@ -159,42 +163,72 @@ export function ConnectorRegistryPanel({
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {COUNTRY_COVERAGE.map((c) => (
-            <button
-              key={c.code}
-              type="button"
-              onClick={() => onSelectCountry?.(c.code)}
-              className="rounded-xl border border-border bg-surface/80 p-3 text-left text-xs transition hover:border-highlight/50 hover:bg-surface-raised"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display font-semibold text-foreground">
-                  {c.code} · {c.name}
-                </span>
-                <span
-                  className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold ${
-                    c.level === "HIGH"
-                      ? "border-success/40 bg-success/10 text-success"
-                      : c.level === "MULTILATERAL"
-                        ? "border-highlight/40 bg-highlight/10 text-highlight"
-                        : "border-caution/40 bg-caution/10 text-caution"
-                  }`}
+        <div className="mt-3 overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead className="border-b border-border bg-surface-raised font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
+              <tr>
+                <th className="px-3.5 py-2.5">{locale === "fr" ? "Pays" : "Country"}</th>
+                <th className="px-3.5 py-2.5">{locale === "fr" ? "Couverture" : "Coverage"}</th>
+                <th className="px-3.5 py-2.5">{locale === "fr" ? "Portails Actifs" : "Live Portals"}</th>
+                <th className="px-3.5 py-2.5">{locale === "fr" ? "À Connecter" : "Not Yet Connected"}</th>
+                <th className="px-3.5 py-2.5 text-right">{locale === "fr" ? "Action" : "Action"}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {COUNTRY_COVERAGE.map((c) => (
+                <tr
+                  key={c.code}
+                  onClick={() => onSelectCountry?.(c.code)}
+                  className="cursor-pointer transition-colors hover:bg-surface-raised/70"
                 >
-                  {c.level}
-                </span>
-              </div>
-              <div className="mt-1.5 text-[11px] text-secondary">
-                Live: <span className="font-mono text-foreground">{c.connected}</span>
-              </div>
-              <div className="mt-0.5 text-[11px] text-muted">
-                Pending: {c.missing}
-              </div>
-              <div className="mt-2 inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-highlight">
-                <span>Open live tenders</span>
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </div>
-            </button>
-          ))}
+                  <td className="px-3.5 py-2.5 font-medium text-foreground">
+                    <span className="mr-2 font-mono text-[11px] text-muted">{c.code}</span>
+                    {c.name}
+                  </td>
+                  <td className="px-3.5 py-2.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold ${
+                        c.level === "HIGH"
+                          ? "text-success"
+                          : c.level === "MULTILATERAL"
+                            ? "text-primary"
+                            : "text-caution"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          c.level === "HIGH"
+                            ? "bg-success"
+                            : c.level === "MULTILATERAL"
+                              ? "bg-primary"
+                              : "bg-caution"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {c.level}
+                    </span>
+                  </td>
+                  <td className="px-3.5 py-2.5 font-mono text-[11px] text-secondary">
+                    {c.connected}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-muted">{c.missing}</td>
+                  <td className="px-3.5 py-2.5 text-right">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectCountry?.(c.code);
+                      }}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-primary hover:underline"
+                    >
+                      <span>{locale === "fr" ? "Ouvrir" : "Open"}</span>
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </section>

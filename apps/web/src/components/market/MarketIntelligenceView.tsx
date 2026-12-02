@@ -29,17 +29,17 @@ function ScopeBanner({ scope, period }: { scope: MarketDataScope; period: Market
   return (
     <div
       data-testid="market-scope-banner"
-      className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-[var(--text-secondary)]"
+      className="flex flex-wrap items-start gap-3 rounded-lg border border-caution/30 bg-caution/10 p-3 text-xs text-secondary"
     >
-      <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+      <Info className="mt-0.5 h-4 w-4 shrink-0 text-caution" aria-hidden="true" />
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           {scope.seed_badge && (
-            <span className="rounded-full border border-premium/45 bg-premium/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-premium">
+            <span className="rounded-md border border-premium/35 bg-premium/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-premium">
               {scope.seed_badge}
             </span>
           )}
-          <span className="font-mono text-[11px] text-[var(--text-primary)]">
+          <span className="font-mono text-[11px] text-foreground">
             {locale === "fr" ? "Période couverte" : "Period covered"}: {period.from} → {period.to} ({period.basis})
           </span>
         </div>
@@ -121,18 +121,18 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
   return (
     <div className="space-y-6" data-testid="market-intelligence-view">
       {/* Demand Analysis */}
-      <section className="glass-panel rounded-2xl p-6" data-testid="market-demand-panel">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
+      <section className="glass-panel rounded-xl p-6" data-testid="market-demand-panel">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
           <div className="flex items-center gap-2.5">
-            <BarChart3 className="h-5 w-5 text-[var(--accent-highlight)]" aria-hidden="true" />
+            <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
             <div>
-              <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+              <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                 {locale === "fr" ? "Analyse de la demande" : "Demand Analysis"}
               </h2>
-              <p className="font-mono text-xs text-[var(--text-muted)]">
+              <p className="font-mono text-xs text-muted">
                 {locale === "fr"
-                  ? "Quantités demandées ≠ quantités attribuées prouvées · DuckDB lecture seule"
-                  : "Requested quantities ≠ proven awarded quantities · read-only DuckDB"}
+                  ? "Quantités demandées ≠ quantités attribuées prouvées"
+                  : "Requested quantities ≠ proven awarded quantities"}
               </p>
             </div>
           </div>
@@ -140,7 +140,7 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-highlight)] hover:text-[var(--text-primary)] disabled:opacity-50"
+            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             {t("common.refresh")}
@@ -148,7 +148,7 @@ export function MarketIntelligenceView({ refreshKey }: { refreshKey: number }) {
         </div>
 
         {error && (
-          <div role="alert" className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div role="alert" className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
             {t("common.error")}: {error}
           </div>
         )}
