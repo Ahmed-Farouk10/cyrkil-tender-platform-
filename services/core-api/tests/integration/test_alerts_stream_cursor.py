@@ -41,6 +41,8 @@ async def test_alerts_stream_cursor_resumes_after_last_event_id() -> None:
     t2 = t1 + timedelta(seconds=5)
 
     async with AsyncSessionLocal() as session:
+        # tenants RLS only admits the row whose id matches the session's tenant context.
+        await set_tenant_context(session, tenant_id)
         session.add(
             Tenant(
                 id=tenant_id,
@@ -50,7 +52,6 @@ async def test_alerts_stream_cursor_resumes_after_last_event_id() -> None:
             )
         )
         await session.flush()
-        await set_tenant_context(session, tenant_id)
         session.add_all(
             [
                 OutboxEvent(
