@@ -19,7 +19,9 @@ def get_cursor() -> duckdb.DuckDBPyConnection:
     global _conn
     with _lock:
         if _conn is None:
-            conn = duckdb.connect(":memory:")
+            # On Vercel only /tmp is writable; DuckDB downloads the postgres extension under its home.
+            config = {"home_directory": "/tmp"} if os.environ.get("VERCEL") else {}
+            conn = duckdb.connect(":memory:", config=config)
             conn.execute("INSTALL postgres")
             conn.execute("LOAD postgres")
             dsn = PG_DSN.replace("'", "''")

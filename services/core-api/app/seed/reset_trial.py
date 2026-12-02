@@ -6,12 +6,13 @@ Usage: uv run python -m app.seed.reset_trial
 from sqlalchemy import create_engine, text
 
 from app.config import settings
+from app.db.urls import psycopg_url
 from app.seed.trial_seed import TENANT_CYRKIL_ID, TENDER_SEED_ID, TENDER_V1_ID, seed_all
 
 
 def reset_trial_to_v1() -> None:
     """Delete every post-v1 artefact of the trial tender, then re-run the idempotent seed."""
-    admin_engine = create_engine(settings.database_admin_url)
+    admin_engine = create_engine(psycopg_url(settings.database_admin_url))
     params = {"tid": str(TENDER_SEED_ID), "v1": str(TENDER_V1_ID), "t": str(TENANT_CYRKIL_ID)}
     try:
         with admin_engine.begin() as conn:

@@ -6,6 +6,11 @@
         "422"
       ]
     },
+    "/api/v1/system/ai-worker": {
+      "get": [
+        "200"
+      ]
+    },
     "/api/v1/tenders/search": {
       "get": [
         "200",

@@ -63,6 +63,13 @@ class AiWorkerClient:
         response.raise_for_status()
         return response.json()
 
+    async def healthz(self) -> dict[str, Any]:
+        """GET /healthz on the sidecar: one attempt, no breaker, since a probe must report state."""
+        async with httpx.AsyncClient(timeout=build_http_timeout(self.timeout_seconds)) as client:
+            response = await client.get(f"{self.base_url}/healthz")
+        response.raise_for_status()
+        return response.json()
+
     async def extract_clauses(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Call POST /extract/clauses on the ai-worker sidecar."""
         return await self._post("/extract/clauses", payload)

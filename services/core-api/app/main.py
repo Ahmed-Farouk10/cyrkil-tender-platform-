@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 
+from app.core.ai_client import AiWorkerClient
 from app.core.logging import configure_logging
 from app.core.middleware import RateLimitMiddleware, RequestIdMiddleware, configure_cors
 from app.db.session import AsyncSessionLocal, engine
@@ -56,6 +57,14 @@ def create_app() -> FastAPI:
             return JSONResponse(status_code=200, content={"status": "ready"})
         except Exception:
             return JSONResponse(status_code=503, content={"status": "unavailable"})
+
+    @application.get("/api/v1/system/ai-worker")
+    async def ai_worker_health() -> JSONResponse:
+        """Probe the internal ai-worker over its binding (the sidecar has no public route)."""
+        try:
+            return JSONResponse(status_code=200, content={"ai_worker": await AiWorkerClient().healthz()})
+        except Exception:
+            return JSONResponse(status_code=503, content={"ai_worker": {"status": "unreachable"}})
 
     application.include_router(tenders_router)
     application.include_router(governance_router)

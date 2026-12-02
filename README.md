@@ -115,9 +115,10 @@ docker compose -f docker-compose.yml -f docker-compose.observability.yml --profi
 
 Prometheus scrapes `core-api` and `ai-worker`. Grafana (`:3001`) provisions the **CYRKIL Layer 09 — Operations & Governance Control Tower** dashboard, which shows export-gate blocks, optimistic-lock conflicts, guardrail downgrades and request latency.
 
-## Demo deployment
+## Deployment
 
-For stakeholder demos, `apps/web` runs on Vercel behind HTTP Basic Auth while the backend stays on a local machine. Traffic reaches it through a Cloudflare tunnel and an nginx gateway that requires a shared secret. A sidecar keeps the tunnel URL in sync through Vercel Global Config, and pushes to `main` never auto-deploy. Setup is in [`docs/RUNBOOK.md`](docs/RUNBOOK.md) §8.
+- **Vercel (all services):** [`vercel.json`](vercel.json) deploys `web` as the only public service, behind HTTP Basic Auth. `core-api`, `analytics-duckdb` and `ai-worker` stay internal and are reachable only through service bindings, so tenant headers can never be sent from the internet. The data lives in Neon Postgres in Frankfurt, for EU data residency. Pushes to `main` never auto-deploy. See [`docs/RUNBOOK.md`](docs/RUNBOOK.md) §9.
+- **Local-first control tower:** the full Docker Compose stack with Prometheus and Grafana, plus an optional Cloudflare tunnel mode that serves a Vercel-hosted frontend from a local backend. See §6–§8.
 
 ## Status and known limits
 

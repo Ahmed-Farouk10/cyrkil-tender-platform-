@@ -75,21 +75,34 @@ export function AlertsDrawer({
     if (!open) return;
 
     let es: EventSource | null = null;
-    try {
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let attempt = 0;
+
+    const connect = () => {
       es = new EventSource("/api/bff/alerts/stream?once=false");
-      es.onopen = () => setSseConnected(true);
+      es.onopen = () => {
+        attempt = 0;
+        setSseConnected(true);
+      };
       es.onmessage = () => {
         void fetchAlerts();
       };
       es.onerror = () => {
+        // The BFF recycles the stream before the serverless time limit; the browser then
+        // reconnects on its own (readyState CONNECTING). Only if it gave up (CLOSED, e.g. a
+        // non-200 response) do we retry ourselves, with capped backoff and no error banner.
         setSseConnected(false);
-        es?.close();
+        if (es?.readyState === EventSource.CLOSED) {
+          es.close();
+          const delay = Math.min(30_000, 2_000 * 2 ** attempt++);
+          retryTimer = setTimeout(connect, delay);
+        }
       };
-    } catch {
-      setSseConnected(false);
-    }
+    };
+    connect();
 
     return () => {
+      clearTimeout(retryTimer);
       es?.close();
       setSseConnected(false);
     };

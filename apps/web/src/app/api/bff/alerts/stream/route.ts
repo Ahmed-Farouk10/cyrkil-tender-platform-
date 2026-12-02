@@ -2,6 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buildCoreApiHeaders, getCoreApiBaseUrl } from "@/lib/coreApi";
 
 export const dynamic = "force-dynamic";
+// Long-lived streams are recycled by us at STREAM_WINDOW_MS, before the platform limit can cut them.
+export const maxDuration = 60;
+const STREAM_WINDOW_MS = 50_000;
+const RECONNECT_HINT = new TextEncoder().encode("retry: 2000\n\n");
 
 export async function GET(request: NextRequest): Promise<Response> {
   const once = request.nextUrl.searchParams.get("once") ?? "true";
@@ -29,19 +33,45 @@ export async function GET(request: NextRequest): Promise<Response> {
     }
 
     // Re-wrap so an upstream drop (client abort, tunnel blip, function time limit) ends the
-    // stream cleanly instead of surfacing as an unhandled error.
+    // stream cleanly instead of surfacing as an unhandled error. A clean end makes the browser's
+    // EventSource reconnect after `retry` ms without logging anything.
     const reader = upstream.body.getReader();
+    let closed = false;
+    let recycleTimer: ReturnType<typeof setTimeout> | undefined;
     const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(RECONNECT_HINT);
+        if (once !== "true") {
+          recycleTimer = setTimeout(() => {
+            if (closed) return;
+            closed = true;
+            controller.close();
+            void reader.cancel().catch(() => undefined);
+          }, STREAM_WINDOW_MS);
+        }
+      },
       async pull(controller) {
         try {
           const { done, value } = await reader.read();
-          if (done) controller.close();
-          else controller.enqueue(value);
+          if (closed) return;
+          if (done) {
+            closed = true;
+            clearTimeout(recycleTimer);
+            controller.close();
+          } else {
+            controller.enqueue(value);
+          }
         } catch {
-          controller.close();
+          if (!closed) {
+            closed = true;
+            clearTimeout(recycleTimer);
+            controller.close();
+          }
         }
       },
       cancel(reason) {
+        closed = true;
+        clearTimeout(recycleTimer);
         return reader.cancel(reason);
       },
     });

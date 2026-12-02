@@ -1,0 +1,37 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": false
+  },
+  "services": {
+    "web": {
+      "root": "apps/web",
+      "framework": "nextjs",
+      "bindings": [
+        { "type": "service", "service": "core-api", "format": "url", "env": "CORE_API_URL" },
+        { "type": "service", "service": "analytics-duckdb", "format": "url", "env": "ANALYTICS_URL" }
+      ]
+    },
+    "core-api": {
+      "root": "services/core-api",
+      "framework": "fastapi",
+      "entrypoint": "app.main:app",
+      "bindings": [
+        { "type": "service", "service": "ai-worker", "format": "url", "env": "AI_WORKER_URL" }
+      ]
+    },
+    "ai-worker": {
+      "root": "services/ai-worker",
+      "framework": "fastapi",
+      "entrypoint": "app.main:app"
+    },
+    "analytics-duckdb": {
+      "root": "services/analytics-duckdb",
+      "framework": "fastapi",
+      "entrypoint": "app.main:app"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

@@ -6,10 +6,15 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.config import settings
+from app.db.urls import psycopg_url
 from app.db.models import Base
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_admin_url)
+# configparser treats "%" as interpolation, so escape it (passwords may contain it).
+config.set_main_option(
+    "sqlalchemy.url",
+    psycopg_url(settings.database_admin_url).render_as_string(hide_password=False).replace("%", "%%"),
+)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.db.urls import psycopg_url
 from app.db.models import (
     ApprovalRecord,
     AuditLog,
@@ -102,8 +103,8 @@ def _upsert_ignore(session: Session, model: type, values: dict) -> None:
 
 def seed_all() -> None:
     """Seed CYRKIL Demo Bidder SAS + Acme Rival SARL idempotently under cyrkil_app + RLS."""
-    admin_engine = create_engine(settings.database_admin_url)
-    app_engine = create_engine(settings.database_app_sync_url)
+    admin_engine = create_engine(psycopg_url(settings.database_admin_url))
+    app_engine = create_engine(psycopg_url(settings.database_app_sync_url))
 
     # 1. Global reference catalog (HS 8413.70) via admin role
     with Session(admin_engine) as admin_session:
