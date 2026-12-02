@@ -13,9 +13,9 @@ services:
     environment:
       # Fail closed: an empty secret would let header-less requests through.
       CYRKIL_BFF_SECRET: ${CYRKIL_BFF_SECRET:?set CYRKIL_BFF_SECRET (e.g. openssl rand -hex 32) in .env}
-      NGINX_ENVSUBST_FILTER: ^CYRKIL_
+      NGINX_ENVSUBST_FILTER: ^CYRKIL_BFF_SECRET$
     volumes:
-      - ./infra/gateway/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./infra/gateway/default.conf.template:/etc/nginx/templates/default.conf.template:ro
     expose:
       - "8080"
 

@@ -28,7 +28,25 @@ export async function GET(request: NextRequest): Promise<Response> {
       );
     }
 
-    return new Response(upstream.body, {
+    // Re-wrap so an upstream drop (client abort, tunnel blip, function time limit) ends the
+    // stream cleanly instead of surfacing as an unhandled error.
+    const reader = upstream.body.getReader();
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await reader.read();
+          if (done) controller.close();
+          else controller.enqueue(value);
+        } catch {
+          controller.close();
+        }
+      },
+      cancel(reason) {
+        return reader.cancel(reason);
+      },
+    });
+
+    return new Response(body, {
       status: 200,
       headers: {
         "Content-Type": "text/event-stream; charset=utf-8",
@@ -37,6 +55,9 @@ export async function GET(request: NextRequest): Promise<Response> {
       },
     });
   } catch (err: unknown) {
+    if (request.signal.aborted) {
+      return new Response(null, { status: 499 }); // client went away; nothing to report
+    }
     const message =
       err instanceof Error ? err.message : "Failed to reach Core API SSE";
     return NextResponse.json(

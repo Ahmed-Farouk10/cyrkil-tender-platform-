@@ -122,6 +122,7 @@ All commands run from `cyrkil-tender-platform-`.
 3. **Reset-to-v1 demo replay** (deletes v2+, approvals, enquiries, outbox, idempotency keys and the tender's audit events, then re-seeds `TED-2026-418920` v1; dev/demo only):
    ```powershell
    cd services/core-api; uv run python -m app.seed.reset_trial; cd ../..
+   # or, with no host Python: docker exec cyrkil-core-api python -m app.seed.reset_trial
    ```
    Then replay in the UI: **Governance** approve `FINANCIAL_OFFER` + `ADMINISTRATIVE_FILE` -> **Workspace** *Ingest Addendum v2* -> **Sourcing** `HydroForge` = `NON_COMPLIANT` -> **Governance** *Official Export* = `409` card -> approve all four sections -> export `200` -> *Verify Cryptographic Chain* (`valid=True`) -> **Market Intelligence**.
 
@@ -160,12 +161,14 @@ After an intentional `core-api` API change, refresh the contract snapshot with `
    # any 64-char random hex string, e.g. from Git Bash: openssl rand -hex 32
    Add-Content .env "CYRKIL_BFF_SECRET=<generated-secret>"
    ```
-2. **Start backend + gateway + tunnel:**
+2. **Start backend + gateway + tunnel** (no local `web`; Vercel hosts it):
    ```powershell
-   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --profile app up -d --build
+   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --profile app up -d --build postgres core-api ai-worker analytics-duckdb gateway tunnel tunnel-sync
+   docker exec cyrkil-core-api alembic upgrade head
+   docker exec cyrkil-core-api python -m app.seed.reset_trial
    docker logs cyrkil-tunnel 2>&1 | Select-String trycloudflare.com
    ```
-   (First run on an empty volume: migrations + seed as in §6.)
+   The gateway config is `infra/gateway/default.conf.template`; nginx substitutes only `${CYRKIL_BFF_SECRET}` (`NGINX_ENVSUBST_FILTER`), so `$http_*` variables are untouched.
 3. **Smoke-test the gateway** (replace the URL):
    - `curl -i https://<random>.trycloudflare.com/api/v1/tenders` -> `403` (no secret).
    - `curl -i -H "X-CYRKIL-BFF-SECRET: <secret>" https://<random>.trycloudflare.com/analytics/demand` -> `200`.
@@ -184,7 +187,7 @@ After an intentional `core-api` API change, refresh the contract snapshot with `
    ```
 6. **Run the E2E against the deployment:**
    ```powershell
-   $env:WEB_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; cd tests; npx playwright test
+   $env:BASE_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; cd tests; npx playwright test
    ```
 7. **Stop the tunnel** (the backend keeps running locally):
    ```powershell
