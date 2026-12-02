@@ -25,7 +25,7 @@ export function EvidenceVaultPanel({
   tenderId,
   refreshKey,
 }: EvidenceVaultPanelProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [events, setEvents] = useState<AuditLogItem[]>([]);
   const [verifyResult, setVerifyResult] = useState<AuditVerifyResponse | null>(
     null
@@ -74,10 +74,14 @@ export function EvidenceVaultPanel({
           <Link2 className="h-4 w-4 text-primary" />
           <div>
             <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-              Evidence Vault — {t("audit.title")}
+              {locale === "fr"
+                ? `Coffre de preuves — ${t("audit.title")}`
+                : `Evidence Vault — ${t("audit.title")}`}
             </h2>
             <p className="font-mono text-xs text-muted">
-              SHA-256 hash-chained immutable audit trail ({events.length} events)
+              {locale === "fr"
+                ? `Piste d'audit immuable chaînée par hachage SHA-256 (${events.length} événements)`
+                : `SHA-256 hash-chained immutable audit trail (${events.length} events)`}
             </p>
           </div>
         </div>
@@ -101,7 +105,9 @@ export function EvidenceVaultPanel({
             className="btn-cta inline-flex items-center gap-1.5 px-4 py-1.5 text-xs"
           >
             <ShieldCheck className="h-4 w-4" />
-            Verify Cryptographic Chain
+            {locale === "fr"
+              ? "Vérifier la chaîne cryptographique"
+              : "Verify Cryptographic Chain"}
           </button>
         </div>
       </div>

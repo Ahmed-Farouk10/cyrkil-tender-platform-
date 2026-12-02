@@ -109,11 +109,15 @@ export function EnquiryDrafterModal({
     setError(null);
     if (activeTender && !activeTender.is_simulated_seed) {
       setDraftQuestion(
-        `Regarding ${activeTender.external_ref} (${activeTender.title}): please clarify mandatory technical conformity standards and delivery acceptance criteria.`
+        locale === "fr"
+          ? `Concernant ${activeTender.external_ref} (${activeTender.title}) : merci de préciser les normes de conformité technique obligatoires et les critères d'acceptation de livraison.`
+          : `Regarding ${activeTender.external_ref} (${activeTender.title}): please clarify mandatory technical conformity standards and delivery acceptance criteria.`
       );
     } else {
       setDraftQuestion(
-        "Please confirm whether ATEX Zone 1 certification is mandatory for auxiliary control panels or exclusively for main pump motors."
+        locale === "fr"
+          ? "Veuillez confirmer si la certification ATEX Zone 1 est obligatoire pour les armoires de commande auxiliaires ou uniquement pour les moteurs de pompes principaux."
+          : "Please confirm whether ATEX Zone 1 certification is mandatory for auxiliary control panels or exclusively for main pump motors."
       );
     }
 
@@ -233,7 +237,7 @@ export function EnquiryDrafterModal({
         >
           <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-3">
             <span className="font-mono text-xs text-[var(--accent-highlight)]">
-              requires_human_approval: true · auto_submitted: false · AI SYSTEM — NOT A HUMAN
+              requires_human_approval: true · auto_submitted: false
             </span>
             <button
               type="button"

@@ -128,7 +128,8 @@ export function BidSectionBoard({
     }
   }
 
-  const actorFirstName = actor?.name.split(" ")[0] ?? "Reviewer";
+  const actorFirstName =
+    actor?.name.split(" ")[0] ?? (locale === "fr" ? "Réviseur" : "Reviewer");
   const actorQueue = actor ? ROLE_QUEUE_MAP[actor.key] ?? [] : [];
 
   return (
@@ -144,7 +145,9 @@ export function BidSectionBoard({
               {t("governance.title")}
             </h2>
             <p className="text-xs text-muted">
-              Optimistic-locked section state machine · Human sign-off required
+              {locale === "fr"
+                ? "Machine à états à verrouillage optimiste · Validation humaine requise"
+                : "Optimistic-locked section state machine · Human sign-off required"}
             </p>
           </div>
         </div>
@@ -163,14 +166,18 @@ export function BidSectionBoard({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised/60 px-3.5 py-2.5 text-xs">
           <div className="flex items-center gap-2">
             <UserCheck className="h-3.5 w-3.5 text-primary" />
-            <span className="text-muted">Active Sign-Off Identity:</span>
+            <span className="text-muted">
+              {locale === "fr"
+                ? "Identité de validation active :"
+                : "Active Sign-Off Identity:"}
+            </span>
             <strong className="text-foreground">{actor.name}</strong>
             <span className="text-secondary">· {actor.title}</span>
           </div>
           {actorQueue.length > 0 ? (
             <span className="font-mono text-[11px] text-primary">
               {locale === "fr" ? "File : " : "Queue: "}
-            {actorQueue.map((key) => codeLabel(key, locale)).join(" · ")}
+              {actorQueue.map((key) => codeLabel(key, locale)).join(" · ")}
             </span>
           ) : null}
         </div>
@@ -187,7 +194,7 @@ export function BidSectionBoard({
             onClick={() => setActionToast(null)}
             className="font-mono text-[11px] underline"
           >
-            Dismiss
+            {locale === "fr" ? "Fermer" : "Dismiss"}
           </button>
         </div>
       ) : null}
@@ -207,7 +214,7 @@ export function BidSectionBoard({
             onClick={() => setErrorBanner(null)}
             className="font-mono text-[11px] text-critical underline"
           >
-            Dismiss
+            {locale === "fr" ? "Fermer" : "Dismiss"}
           </button>
         </div>
       )}
@@ -242,7 +249,7 @@ export function BidSectionBoard({
                       </h3>
                       {isInQueue ? (
                         <span className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
-                          Your Queue
+                          {locale === "fr" ? "Votre file" : "Your Queue"}
                         </span>
                       ) : null}
                     </div>
@@ -264,21 +271,24 @@ export function BidSectionBoard({
                   <div className="flex items-center gap-2 text-xs text-secondary">
                     <UserCheck className="h-3.5 w-3.5 text-primary" />
                     <span>
-                      Reviewer:{" "}
+                      {locale === "fr" ? "Réviseur :" : "Reviewer:"}{" "}
                       <strong className="text-foreground">
-                        {sec.assigned_reviewer_name ?? "Unassigned"}
+                        {sec.assigned_reviewer_name ??
+                          (locale === "fr" ? "Non assigné" : "Unassigned")}
                       </strong>
                     </span>
                   </div>
 
                   <div>
                     <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                      Checklist / Missing Items ({sec.missing_items_json.length})
+                      {locale === "fr"
+                        ? `Liste de contrôle / Éléments manquants (${sec.missing_items_json.length})`
+                        : `Checklist / Missing Items (${sec.missing_items_json.length})`}
                     </p>
                     {sec.missing_items_json.length === 0 ? (
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        No missing items
+                        {locale === "fr" ? "Aucun élément manquant" : "No missing items"}
                       </p>
                     ) : (
                       <ul className="mt-1.5 space-y-1 text-xs text-caution">
@@ -321,7 +331,7 @@ export function BidSectionBoard({
                           className="inline-flex items-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
                         >
                           <Send className="h-3.5 w-3.5" />
-                          Submit for Review
+                          {locale === "fr" ? "Soumettre pour revue" : "Submit for Review"}
                         </button>
                       )}
                       {canApprove && (
@@ -336,7 +346,9 @@ export function BidSectionBoard({
                           className="inline-flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/10 px-3.5 py-1.5 text-xs font-medium text-success transition-colors hover:bg-success/20 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve as {actorFirstName}
+                          {locale === "fr"
+                            ? `Approuver en tant que ${actorFirstName}`
+                            : `Approve as ${actorFirstName}`}
                         </button>
                       )}
                     </div>
