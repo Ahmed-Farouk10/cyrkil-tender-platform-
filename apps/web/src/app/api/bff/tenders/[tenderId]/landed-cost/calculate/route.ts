@@ -1,0 +1,18 @@
+import type { NextRequest, NextResponse } from "next/server";
+import { proxyCoreApiJson } from "@/lib/coreApi";
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ tenderId: string }> }
+): Promise<NextResponse> {
+  const { tenderId } = await context.params;
+  const body = await request.json();
+  return proxyCoreApiJson(
+    `/api/v1/tenders/${encodeURIComponent(tenderId)}/landed-cost/calculate`,
+    {
+      method: "POST",
+      body,
+      idempotencyKey: request.headers.get("idempotency-key"),
+    }
+  );
+}

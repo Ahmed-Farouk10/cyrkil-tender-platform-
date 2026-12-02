@@ -1,0 +1,13 @@
+import type { NextRequest, NextResponse } from "next/server";
+import { proxyCoreApiJson } from "@/lib/coreApi";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ tenderId: string }> }
+): Promise<NextResponse> {
+  const { tenderId } = await context.params;
+  return proxyCoreApiJson(
+    `/api/v1/tenders/${encodeURIComponent(tenderId)}/audit-log`,
+    { method: "GET" }
+  );
+}

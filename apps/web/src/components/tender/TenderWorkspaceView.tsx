@@ -1,0 +1,226 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Clock,
+  FileWarning,
+  ShieldCheck,
+} from "lucide-react";
+import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
+import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
+import { ClauseSearchPanel } from "@/components/tender/ClauseSearchPanel";
+import { ConnectorRegistryPanel } from "@/components/tender/ConnectorRegistryPanel";
+import { PipelineStepper } from "@/components/tender/PipelineStepper";
+import { getBidReadiness } from "@/lib/bffClient";
+import { useI18n } from "@/lib/i18n";
+import type { BidReadinessResponse } from "@/lib/types";
+
+interface TenderWorkspaceViewProps {
+  tenderId: string;
+  refreshKey: number;
+  onDataChanged: () => void;
+}
+
+export function TenderWorkspaceView({
+  tenderId,
+  refreshKey,
+  onDataChanged,
+}: TenderWorkspaceViewProps) {
+  const { locale, t } = useI18n();
+  const [readiness, setReadiness] = useState<BidReadinessResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const userTimezone = useMemo(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch {
+      return "UTC";
+    }
+  }, []);
+
+  const fetchReadiness = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getBidReadiness(tenderId, userTimezone);
+      setReadiness(data);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load bid readiness");
+    } finally {
+      setLoading(false);
+    }
+  }, [tenderId, userTimezone]);
+
+  useEffect(() => {
+    void fetchReadiness();
+  }, [fetchReadiness, refreshKey]);
+
+  if (loading && !readiness) {
+    return (
+      <div className="glass-panel rounded-2xl p-8 text-center text-sm text-muted">
+        {t("common.loading")}
+      </div>
+    );
+  }
+
+  if (error && !readiness) {
+    return (
+      <div className="rounded-2xl border border-critical/40 bg-critical/10 p-6 text-sm text-critical">
+        {error}
+      </div>
+    );
+  }
+
+  if (!readiness) return null;
+
+  const { deadline_summary: dl, sanctions_gate_summary: sanctions } = readiness;
+  const hasUnpublishedTimeWarning =
+    !dl.closing_time_published ||
+    dl.warnings.some((w) => w.toUpperCase().includes("UNPUBLISHED_TIME"));
+
+  const recBadgeClass =
+    readiness.recommendation === "GO"
+      ? "border-success/40 bg-success/10 text-success"
+      : readiness.recommendation === "CONDITIONAL_GO"
+        ? "border-caution/40 bg-caution/10 text-caution"
+        : "border-critical/40 bg-critical/10 text-critical";
+
+  return (
+    <div className="space-y-6">
+      {/* Readiness Hero & Dual-Timezone Deadline Banner */}
+      <section className="glass-panel rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-semibold text-highlight">
+                {readiness.external_ref}
+              </span>
+              {readiness.is_simulated_seed ? (
+                <span className="rounded-full border border-premium/40 bg-premium/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-premium uppercase">
+                  {readiness.seed_badge ?? t("banner.simulatedSeed")}
+                </span>
+              ) : null}
+              <AiDisclosureBadge compact />
+            </div>
+            <h1 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              {readiness.title}
+            </h1>
+          </div>
+
+          <div className="flex flex-col items-end gap-1.5">
+            <span className="text-[11px] font-medium text-muted uppercase">
+              {t("readiness.recommendation")}
+            </span>
+            <span
+              data-testid="readiness-recommendation"
+              className={`rounded-full border px-3.5 py-1 font-mono text-xs font-bold tracking-wider uppercase ${recBadgeClass}`}
+            >
+              {readiness.recommendation}
+            </span>
+          </div>
+        </div>
+
+        {/* Dual-Timezone Deadline Banner */}
+        <div className="mt-5 grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface-raised/70 p-4 md:grid-cols-3">
+          <div className="flex items-start gap-2.5">
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-highlight" aria-hidden="true" />
+            <div>
+              <div className="text-[11px] font-medium text-muted uppercase">
+                {t("readiness.buyerTz")} ({dl.buyer_timezone ?? "Europe/Paris"})
+              </div>
+              <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
+                {dl.closing_at_buyer_tz ?? dl.closing_at_utc ?? "—"}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5">
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+            <div>
+              <div className="text-[11px] font-medium text-muted uppercase">
+                {t("readiness.userTz")} ({dl.user_timezone})
+              </div>
+              <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
+                {dl.closing_at_user_tz ?? dl.closing_at_utc ?? "—"}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5">
+            <ShieldCheck
+              className={`mt-0.5 h-4 w-4 shrink-0 ${
+                sanctions.status === "CLEAR" ? "text-success" : "text-caution"
+              }`}
+              aria-hidden="true"
+            />
+            <div>
+              <div className="text-[11px] font-medium text-muted uppercase">
+                {t("readiness.sanctionsGate")}
+              </div>
+              <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
+                {sanctions.status} ({sanctions.clear_count} clear /{" "}
+                {sanctions.needs_review_count} review)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {hasUnpublishedTimeWarning ? (
+          <div
+            role="alert"
+            className="mt-3 flex items-start gap-2.5 rounded-xl border border-caution/45 bg-caution/10 p-3 text-xs text-caution"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <div>
+              <span className="font-mono font-semibold">UNPUBLISHED_TIME: </span>
+              {locale === "fr"
+                ? "L'heure exacte de clôture n'était pas publiée dans l'avis initial ; vérifiez le fuseau acheteur avant soumission."
+                : "Exact closing time was not published in the notice; verify buyer timezone before final submission."}
+            </div>
+          </div>
+        ) : null}
+
+        {readiness.missing_documents.length > 0 ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-raised/50 px-3.5 py-2.5 text-xs">
+            <FileWarning className="h-4 w-4 shrink-0 text-caution" aria-hidden="true" />
+            <span className="font-medium text-secondary">
+              {t("readiness.missingDocs")}:
+            </span>
+            {readiness.missing_documents.map((doc) => (
+              <span
+                key={doc}
+                className="rounded-full border border-caution/35 bg-caution/10 px-2.5 py-0.5 font-mono text-[11px] text-caution"
+              >
+                {doc}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </section>
+
+      {/* Pipeline Stepper */}
+      <PipelineStepper
+        currentVersionNumber={readiness.current_version_number}
+        status={readiness.status}
+        recommendation={readiness.recommendation}
+      />
+
+      {/* Addendum Diff & One-Click COR1 v2 Ingest */}
+      <AddendumDiffPanel
+        tenderId={tenderId}
+        currentVersionNumber={readiness.current_version_number}
+        refreshKey={refreshKey}
+        userTimezone={userTimezone}
+        onIngestSuccess={onDataChanged}
+      />
+
+      {/* Clause Search */}
+      <ClauseSearchPanel refreshKey={refreshKey} />
+
+      {/* Procurement Portal Connector Registry */}
+      <ConnectorRegistryPanel />
+    </div>
+  );
+}

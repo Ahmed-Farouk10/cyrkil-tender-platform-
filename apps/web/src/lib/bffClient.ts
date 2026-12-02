@@ -1,0 +1,261 @@
+"use client";
+
+import type {
+  AddendumIngestRequest,
+  AddendumIngestResponse,
+  AuditLogListResponse,
+  AuditVerifyResponse,
+  BidExportResponse,
+  BidReadinessResponse,
+  BidSectionListResponse,
+  CreateEnquiryRequest,
+  CreateEnquiryResponse,
+  DemoActor,
+  DemoActorKey,
+  LandedCostCalculateRequest,
+  LandedCostCalculateResponse,
+  PartnerScoreRequest,
+  PartnerScoreResponse,
+  SupplierComparisonResponse,
+  TenderAlertsResponse,
+  TenderDiffResponse,
+  TenderSearchResponse,
+  TransitionSectionRequest,
+  TransitionSectionResponse,
+} from "@/lib/types";
+
+export class BffHttpError extends Error {
+  public readonly status: number;
+  public readonly detail: unknown;
+  public readonly rawBody: unknown;
+
+  constructor(status: number, detail: unknown, rawBody: unknown) {
+    const msg =
+      typeof detail === "string"
+        ? detail
+        : typeof detail === "object" &&
+            detail !== null &&
+            "message" in detail &&
+            typeof (detail as { message?: unknown }).message === "string"
+          ? (detail as { message: string }).message
+          : typeof detail === "object" &&
+              detail !== null &&
+              "code" in detail &&
+              typeof (detail as { code?: unknown }).code === "string"
+            ? (detail as { code: string }).code
+            : `BFF request failed with status ${status}`;
+    super(msg);
+    this.name = "BffHttpError";
+    this.status = status;
+    this.detail = detail;
+    this.rawBody = rawBody;
+  }
+}
+
+async function requestBff<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  const text = await res.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = { detail: text };
+    }
+  }
+
+  if (!res.ok) {
+    const detail =
+      typeof parsed === "object" && parsed !== null && "detail" in parsed
+        ? (parsed as { detail: unknown }).detail
+        : parsed;
+    throw new BffHttpError(res.status, detail, parsed);
+  }
+
+  return parsed as T;
+}
+
+export async function getActiveActor(): Promise<DemoActor> {
+  return requestBff<DemoActor>("/api/bff/actor");
+}
+
+export async function setActiveActor(actorKey: DemoActorKey): Promise<DemoActor> {
+  return requestBff<DemoActor>("/api/bff/actor", {
+    method: "POST",
+    body: JSON.stringify({ actor_key: actorKey }),
+  });
+}
+
+export async function searchTenders(
+  query: string,
+  limit = 20
+): Promise<TenderSearchResponse> {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  return requestBff<TenderSearchResponse>(`/api/bff/tenders/search?${params.toString()}`);
+}
+
+export async function getBidReadiness(
+  tenderId: string,
+  userTimezone?: string
+): Promise<BidReadinessResponse> {
+  const params = new URLSearchParams();
+  if (userTimezone) {
+    params.set("user_timezone", userTimezone);
+  }
+  const qs = params.toString();
+  return requestBff<BidReadinessResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/bid-readiness${qs ? `?${qs}` : ""}`
+  );
+}
+
+export async function createEnquiry(
+  tenderId: string,
+  payload: CreateEnquiryRequest
+): Promise<CreateEnquiryResponse> {
+  return requestBff<CreateEnquiryResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/enquiries`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function compareSuppliers(
+  tenderId: string
+): Promise<SupplierComparisonResponse> {
+  return requestBff<SupplierComparisonResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/suppliers/compare`
+  );
+}
+
+export async function getPartnerScores(
+  tenderId: string
+): Promise<PartnerScoreResponse> {
+  return requestBff<PartnerScoreResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/partners/score`
+  );
+}
+
+export async function scorePartners(
+  tenderId: string,
+  payload?: PartnerScoreRequest
+): Promise<PartnerScoreResponse> {
+  return requestBff<PartnerScoreResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/partners/score`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload ?? {}),
+    }
+  );
+}
+
+export async function calculateLandedCost(
+  tenderId: string,
+  payload: LandedCostCalculateRequest
+): Promise<LandedCostCalculateResponse> {
+  return requestBff<LandedCostCalculateResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/landed-cost/calculate`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function listBidSections(
+  tenderId: string
+): Promise<BidSectionListResponse> {
+  return requestBff<BidSectionListResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/bid-sections`
+  );
+}
+
+export async function transitionBidSection(
+  tenderId: string,
+  sectionId: string,
+  payload: TransitionSectionRequest
+): Promise<TransitionSectionResponse> {
+  return requestBff<TransitionSectionResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/bid-sections/${encodeURIComponent(sectionId)}/transition`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function exportBidPackage(
+  tenderId: string,
+  draftPreview = false
+): Promise<BidExportResponse> {
+  return requestBff<BidExportResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/bids/export`,
+    {
+      method: "POST",
+      body: JSON.stringify({ draft_preview: draftPreview }),
+    }
+  );
+}
+
+export async function ingestAddendum(
+  tenderId: string,
+  payload: AddendumIngestRequest
+): Promise<AddendumIngestResponse> {
+  return requestBff<AddendumIngestResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/addenda/ingest`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function getTenderDiff(
+  tenderId: string,
+  fromVersion = 1,
+  toVersion = 2,
+  userTimezone = "UTC"
+): Promise<TenderDiffResponse> {
+  const params = new URLSearchParams({
+    from_version: String(fromVersion),
+    to_version: String(toVersion),
+    user_timezone: userTimezone,
+  });
+  return requestBff<TenderDiffResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/diff?${params.toString()}`
+  );
+}
+
+export async function getTenderAuditLog(
+  tenderId: string
+): Promise<AuditLogListResponse> {
+  return requestBff<AuditLogListResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/audit-log`
+  );
+}
+
+export async function verifyTenderAuditLog(
+  tenderId: string
+): Promise<AuditVerifyResponse> {
+  return requestBff<AuditVerifyResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/audit-log/verify`
+  );
+}
+
+export async function listTenderAlerts(
+  tenderId: string
+): Promise<TenderAlertsResponse> {
+  return requestBff<TenderAlertsResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/alerts`
+  );
+}

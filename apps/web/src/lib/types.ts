@@ -1,0 +1,498 @@
+export type Locale = "en" | "fr";
+
+export type DemoActorKey = "claire" | "karim" | "jeanluc";
+
+export interface DemoActor {
+  key: DemoActorKey;
+  id: string;
+  name: string;
+  role: string;
+  title: string;
+}
+
+export interface SourceCoverageItem {
+  id: string;
+  name: string;
+  region: string;
+  protocol: string;
+  status: "LIVE_SEED" | "CONNECTOR_READY" | "MONITORED";
+  note: string;
+}
+
+export interface DeadlineSummaryDTO {
+  closing_at_utc: string | null;
+  buyer_timezone: string | null;
+  closing_at_buyer_tz: string | null;
+  user_timezone: string;
+  closing_at_user_tz: string | null;
+  closing_time_published: boolean;
+  timezone_published: boolean;
+  deadline_status: string;
+  warnings: string[];
+}
+
+export interface SupplierReadinessSummaryDTO {
+  total_evaluations: number;
+  compliant_count: number;
+  non_compliant_count: number;
+}
+
+export interface PartnerReadinessSummaryDTO {
+  total_evaluated: number;
+  eligible_count: number;
+}
+
+export interface BidSectionStatusDTO {
+  id: string;
+  section_key: string;
+  status: string;
+  approved_tender_version_id: string | null;
+  assigned_reviewer_id: string | null;
+  missing_items: string[];
+}
+
+export interface SanctionsGateSummaryDTO {
+  status: "CLEAR" | "NEEDS_REVIEW" | "BLOCKED";
+  clear_count: number;
+  needs_review_count: number;
+  flagged_count: number;
+  blocked_count: number;
+}
+
+export interface BidReadinessResponse {
+  tender_id: string;
+  external_ref: string;
+  title: string;
+  is_simulated_seed: boolean;
+  seed_badge: string | null;
+  current_version_number: number;
+  status: string;
+  deadline_summary: DeadlineSummaryDTO;
+  supplier_summary: SupplierReadinessSummaryDTO;
+  partner_summary: PartnerReadinessSummaryDTO;
+  bid_sections: BidSectionStatusDTO[];
+  missing_documents: string[];
+  sanctions_gate_summary: SanctionsGateSummaryDTO;
+  recommendation: "GO" | "CONDITIONAL_GO" | "BLOCKED";
+}
+
+export interface SupplierCertificateDTO {
+  id: string;
+  cert_code: string;
+  cert_scope: string;
+  issued_at: string;
+  expires_at: string;
+  verification_status: string;
+  is_expiring_before_validity_end: boolean;
+  is_verified: boolean;
+}
+
+export interface LandedCostQuoteDTO {
+  id: string;
+  incoterm: string;
+  currency: string;
+  pricing_basis: string;
+  goods_value: string;
+  freight_cost: string;
+  insurance_cost: string;
+  customs_duty: string;
+  handling_inland_cost: string;
+  bank_guarantee_fee: string;
+  total_landed_cost: string;
+  transit_days: number;
+  duty_exempt: boolean;
+  version: number;
+}
+
+export interface SupplierComparisonItem {
+  evaluation_id: string;
+  supplier_id: string;
+  boq_item_id: string;
+  boq_item_code: string | null;
+  legal_name: string;
+  supplier_role: string;
+  is_direct_factory: boolean;
+  origin_country: string;
+  lei_or_reg_number: string | null;
+  sanctions_screening_status: string;
+  sanctions_checked_at: string | null;
+  sanctions_source: string | null;
+  compliance_status: string;
+  gap_reasons: string[];
+  certificates: SupplierCertificateDTO[];
+  missing_certs: string[];
+  expiring_certs: string[];
+  landed_cost_quotes: LandedCostQuoteDTO[];
+}
+
+export interface SupplierComparisonResponse {
+  tender_id: string;
+  tender_version_id: string;
+  version_number: number;
+  closing_at_utc: string | null;
+  bid_validity_days: number;
+  validity_end_date: string | null;
+  total_suppliers: number;
+  items: SupplierComparisonItem[];
+}
+
+export interface PartnerScoreWeights {
+  sector_execution: string;
+  delivery_reliability: string;
+  financial_capacity: string;
+  compliance_maturity: string;
+}
+
+export interface PartnerDimensionInput {
+  partner_id: string;
+  sector_execution: string;
+  delivery_reliability: string;
+  financial_capacity: string;
+  compliance_maturity: string;
+}
+
+export interface PartnerScoreRequest {
+  weights?: PartnerScoreWeights;
+  partner_inputs?: PartnerDimensionInput[];
+}
+
+export interface PartnerDimensionBreakdown {
+  sector_execution: string;
+  delivery_reliability: string;
+  financial_capacity: string;
+  compliance_maturity: string;
+}
+
+export interface PartnerScoreItem {
+  rank: number;
+  partner_id: string;
+  legal_name: string;
+  country: string;
+  lei_or_reg_number: string | null;
+  active_registration: boolean;
+  sanctions_screening_status: string;
+  has_required_license: boolean;
+  tax_clearance_expires_at: string;
+  eligible: boolean;
+  disqualification_reasons: string[];
+  weighted_score: string | null;
+  dimension_scores: PartnerDimensionBreakdown | null;
+  covers: string[];
+  missing_gaps: string[];
+}
+
+export interface PartnerScoreResponse {
+  tender_id: string;
+  tender_version_id: string;
+  validity_end_date: string;
+  weights: Record<string, string>;
+  total_partners: number;
+  eligible_count: number;
+  governance_notice: string;
+  items: PartnerScoreItem[];
+}
+
+export type IncotermType = "EXW" | "FOB" | "CIF" | "CIP" | "DAP" | "DDP";
+export type PricingBasisType = "INITIAL_ESTIMATE" | "CONFIRMED_QUOTE";
+
+export interface LandedCostCalculateRequest {
+  incoterm: IncotermType;
+  currency?: string;
+  pricing_basis: PricingBasisType;
+  goods_value: string;
+  export_freight?: string;
+  marine_insurance?: string;
+  customs_duty_rate?: string;
+  port_handling?: string;
+  inland_transport?: string;
+  bank_guarantee_fee?: string;
+  duty_exempt?: boolean;
+  transit_days?: number;
+}
+
+export interface LandedCostBreakdown {
+  goods_value: string;
+  export_freight: string;
+  marine_insurance: string;
+  customs_duty: string;
+  port_handling: string;
+  inland_transport: string;
+  bank_guarantee_fee: string;
+  total_landed_cost: string;
+}
+
+export interface LandedCostCalculateResponse {
+  tender_id: string;
+  tenant_id: string;
+  incoterm: IncotermType;
+  currency: string;
+  pricing_basis: PricingBasisType;
+  duty_exempt: boolean;
+  customs_duty_rate: string;
+  transit_days: number;
+  normalized_legs: string[];
+  breakdown: LandedCostBreakdown;
+}
+
+export interface BidSectionItem {
+  id: string;
+  tender_id: string;
+  section_key: string;
+  status: string;
+  approved_tender_version_id: string | null;
+  assigned_reviewer_id: string | null;
+  assigned_reviewer_name: string | null;
+  missing_items_json: string[];
+  version: number;
+}
+
+export interface BidSectionListResponse {
+  tender_id: string;
+  total: number;
+  sections: BidSectionItem[];
+}
+
+export interface TransitionSectionRequest {
+  target_status: string;
+  expected_version: number;
+  rationale: string;
+  clear_missing_items?: boolean;
+}
+
+export interface TransitionSectionResponse {
+  id: string;
+  tender_id: string;
+  section_key: string;
+  previous_status: string;
+  status: string;
+  version: number;
+  approved_tender_version_id: string | null;
+  tender_status: string;
+}
+
+export interface ClauseUpdateInput {
+  clause_ref: string;
+  page_number?: number;
+  category?: string;
+  requirement_text: string;
+  verbatim_quote: string;
+}
+
+export interface AddendumIngestRequest {
+  version_number?: number | null;
+  addendum_ref: string;
+  eforms_tags?: string[];
+  required_certs?: string[];
+  closing_at_utc?: string | null;
+  buyer_timezone?: string | null;
+  closing_time_published?: boolean;
+  timezone_published?: boolean;
+  enquiry_deadline_utc?: string | null;
+  bid_validity_days?: number;
+  official_source_url: string;
+  changes_summary?: string[];
+  clause_updates?: ClauseUpdateInput[];
+  document_filename: string;
+  document_sha256: string;
+}
+
+export interface SupplierDeltaItem {
+  supplier_id: string;
+  legal_name: string;
+  from_status: string | null;
+  to_status: string | null;
+  gap_reasons: string[];
+}
+
+export interface AddendumIngestResponse {
+  tender_id: string;
+  tender_version_id: string;
+  version_number: number;
+  addendum_ref: string;
+  tender_status: string;
+  cancelled_reminders: number;
+  re_evaluated_suppliers: SupplierDeltaItem[];
+  needs_reapproval_sections: string[];
+}
+
+export interface ClauseDiffItem {
+  clause_ref: string;
+  change_kind: string;
+  from_requirement_text: string | null;
+  to_requirement_text: string | null;
+  from_verbatim_quote: string | null;
+  to_verbatim_quote: string | null;
+  category: string;
+}
+
+export interface SectionReapprovalItem {
+  section_id: string;
+  section_key: string;
+  status: string;
+  assigned_reviewer_id: string | null;
+  assigned_reviewer_name: string | null;
+  version: number;
+}
+
+export interface AffectedBoqDiffItem {
+  item_code: string;
+  description: string;
+  change_kind: string;
+  from_spec?: string | null;
+  to_spec?: string | null;
+}
+
+export interface DeadlineDeltaDTO {
+  from_closing_at_utc?: string | null;
+  to_closing_at_utc?: string | null;
+  from_closing_display?: string | null;
+  to_closing_display?: string | null;
+  delta_days?: number | null;
+  changed?: boolean;
+}
+
+export interface TenderDiffResponse {
+  tender_id: string;
+  from_version: number;
+  to_version: number;
+  eforms_tags: string[];
+  clause_diffs: ClauseDiffItem[];
+  affected_boq_items: AffectedBoqDiffItem[];
+  supplier_compliance_deltas: SupplierDeltaItem[];
+  deadline_delta: DeadlineDeltaDTO;
+  needs_reapproval_sections: SectionReapprovalItem[];
+}
+
+export interface TenderClauseSearchHit {
+  id: string;
+  clause_ref: string;
+  page_number: number;
+  category: string;
+  requirement_text: string;
+  verification_status: string;
+}
+
+export interface TenderSearchItem {
+  id: string;
+  external_ref: string;
+  source_portal: string;
+  title: string;
+  buyer_name: string;
+  buyer_country: string;
+  sector_code: string;
+  status: string;
+  is_simulated_seed: boolean;
+  seed_badge: string | null;
+  matching_clauses: TenderClauseSearchHit[];
+}
+
+export interface TenderSearchResponse {
+  query: string;
+  total: intOrNumber;
+  items: TenderSearchItem[];
+}
+
+type intOrNumber = number;
+
+export interface AuditLogItem {
+  id: string;
+  tenant_id: string;
+  tender_id: string | null;
+  actor_id: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  payload_json: Record<string, unknown>;
+  prev_hash: string;
+  record_hash: string;
+  created_at: string;
+}
+
+export interface AuditLogListResponse {
+  tender_id: string;
+  total: number;
+  events: AuditLogItem[];
+}
+
+export interface AuditVerifyResponse {
+  tender_id: string;
+  valid: boolean;
+  event_count: number;
+  latest_hash: string;
+}
+
+export interface OutboxAlertItem {
+  id: string;
+  tenant_id: string;
+  tender_id: string | null;
+  event_type: string;
+  payload_json: Record<string, unknown>;
+  status: string;
+  scheduled_for_utc: string | null;
+  created_at: string;
+}
+
+export interface TenderAlertsResponse {
+  tender_id: string;
+  total: number;
+  alerts: OutboxAlertItem[];
+}
+
+export interface CreateEnquiryRequest {
+  clause_id: string;
+  draft_question: string;
+}
+
+export interface CreateEnquiryResponse {
+  id: string;
+  tender_id: string;
+  clause_id: string;
+  draft_question: string;
+  status: string;
+  requires_human_approval: boolean;
+  auto_submitted: boolean;
+  ai_disclosure: string;
+}
+
+export interface BlockingSectionDetail {
+  section_id: string;
+  section_key: string;
+  status: string;
+  approved_tender_version_id: string | null;
+  assigned_reviewer_name: string | null;
+  missing_items: string[];
+}
+
+export interface NonCompliantSupplierDetail {
+  supplier_id: string;
+  legal_name: string;
+  compliance_status: string;
+  gap_reasons: string[];
+}
+
+export interface ExportBlockedDetail {
+  code: string;
+  message?: string;
+  current_tender_version: number;
+  blocking_sections: BlockingSectionDetail[];
+  missing_documents: string[];
+  non_compliant_suppliers: NonCompliantSupplierDetail[];
+}
+
+export interface ExportSuccessResponse {
+  tender_id: string;
+  tender_version_number: number;
+  submittable: true;
+  package_sha256: string;
+}
+
+export interface DraftPreviewResponse {
+  tender_id: string;
+  tender_version_number: number;
+  submittable: false;
+  watermark: string;
+  blocking_sections: BlockingSectionDetail[];
+  missing_documents: string[];
+}
+
+export type BidExportResponse = ExportSuccessResponse | DraftPreviewResponse;
