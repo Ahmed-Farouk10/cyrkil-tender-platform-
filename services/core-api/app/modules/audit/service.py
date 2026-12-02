@@ -1,6 +1,6 @@
 """Business logic and cryptographic hash-chain verification for audit_log."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import hashlib
 import json
 from typing import Any
@@ -93,8 +93,12 @@ class AuditService:
     ) -> AuditLog:
         """Append a hash-chained AuditLog entry in the active transaction."""
         await set_tenant_context(session, tenant_id)
-        prev_hash = await self._repository.get_latest_hash(session, tenant_id, tender_id)
+        prev_hash, tip_created_at = await self._repository.get_chain_tip(session, tenant_id, tender_id)
         now_utc = datetime.now(UTC)
+        # Chain order is read back by created_at; keep it strictly increasing even when the clock
+        # does not advance between two appends (Windows ticks every ~15.6 ms).
+        if tip_created_at is not None and now_utc <= tip_created_at:
+            now_utc = tip_created_at + timedelta(microseconds=1)
         created_at_iso = now_utc.isoformat()
         record_hash = compute_audit_hash(
             prev_hash=prev_hash,

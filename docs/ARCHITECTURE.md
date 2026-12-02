@@ -38,7 +38,7 @@ flowchart TB
     CICD["GitHub Actions CI/CD (Deploy Gated: Future Work)"]
   end
 
-  CoreAPI -.->|"Phase B: Analytics Proxy"| DuckDB
+  WebBFF -.->|"Phase B: ANALYTICS_URL read-only GET (/analytics/demand, /analytics/awards)"| DuckDB
   DuckDB -.->|"cyrkil_readonly"| Postgres
   Obs -.->|"Scrape /metrics"| CoreAPI
   Obs -.->|"Scrape /metrics"| AIWorker
@@ -52,7 +52,7 @@ flowchart TB
 | **`services/core-api` (FastAPI Monolith)** | Unified tender lifecycle, state machine, optimistic locking, addendum cascade, cert-expiry & sanctions checks, partner scoring, `Decimal` landed-cost math, timezone-safe deadlines, SHA-256 audit log, outbox, hard `409` export gate. | Delegating any approval, compliance, scoring, or financial calculation to an LLM; using `float` for money. |
 | **`services/ai-worker` (Python Sidecar)** | PDF/BOQ layout parsing, RAG HS-code/clause extraction with mandatory citations, EN/FR/AR translation, strict Pydantic + citation guardrail (`NEEDS_REVIEW` fallback). | Mutating tender/bid state, writing to `audit_log` or `bid_sections`, approving suppliers, guessing missing deadlines. |
 | **`services/mcp-tender-server` (MCP)** | Read-only exposure of TED EU notices, PDFs, addenda, HS tariff schedules, and source coverage metadata. | Any write/mutation tools, submitting bids/enquiries, bypassing source ToS. |
-| **`services/analytics-duckdb` (Phase B)** | Read-only analytical aggregations (demand vs. awarded quantities with explicit scope/period disclaimers). | Writing to transactional tables, altering RLS state. |
+| **`services/analytics-duckdb` (Phase B)** | Read-only analytical aggregations (demand vs. awarded quantities with explicit scope/period disclaimers), called **only** server-to-server by the BFF (`/api/bff/analytics/*` → `ANALYTICS_URL`). Attaches Postgres `READ_ONLY` as `cyrkil_readonly` over non-tenant `market_award_records`. | Writing to transactional tables, altering RLS state, being called by the browser or by `core-api`. |
 
 ---
 
@@ -603,7 +603,7 @@ All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`,
 | `/api/v1/tenders/{id}/audit-log` | `GET` | Ordered append-only audit events for the tender. |
 | `/api/v1/tenders/{id}/audit-log/verify` | `GET` | Recomputes SHA-256 hash chain; returns `{ "valid": true, "event_count": N }`. |
 | `/api/v1/tenders/{id}/alerts` | `GET` | Outbox alerts (`PENDING`, `DISPATCHED`, `CANCELLED`) showing superseded reminders cancelled on addendum. |
-| `/api/v1/analytics/demand-vs-awarded` | `GET` | *(Phase B)* DuckDB read-only query separating requested vs. awarded quantities with explicit scope/period disclaimer. |
+| `analytics-duckdb` `/analytics/demand` · `/analytics/awards` | `GET` | *(Phase B — served by `analytics-duckdb`, not `core-api`)* Reached via BFF `/api/bff/analytics/{demand,awards}` → `ANALYTICS_URL`. Separates requested vs. proven-awarded quantities with scope/period disclaimer; award reasons are official-or-`"Award reasons not published"`, with analytical inference flagged `is_official = false`. |
 
 ---
 

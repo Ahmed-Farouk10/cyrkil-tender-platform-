@@ -1,6 +1,8 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { proxyCoreApiJson } from "@/lib/coreApi";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const q = request.nextUrl.searchParams.get("q") ?? "";
   const limit = request.nextUrl.searchParams.get("limit") ?? "20";

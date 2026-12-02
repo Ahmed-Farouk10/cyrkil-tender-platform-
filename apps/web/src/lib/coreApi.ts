@@ -45,6 +45,12 @@ export async function buildCoreApiHeaders(options?: {
     "X-Request-ID": crypto.randomUUID(),
   };
 
+  // Only set when the backend sits behind the tunnel gateway (Vercel); plain local dev needs none.
+  const bffSecret = process.env.CYRKIL_BFF_SECRET;
+  if (bffSecret) {
+    headers["X-CYRKIL-BFF-SECRET"] = bffSecret;
+  }
+
   if (options?.contentType) {
     headers["Content-Type"] = options.contentType;
   }

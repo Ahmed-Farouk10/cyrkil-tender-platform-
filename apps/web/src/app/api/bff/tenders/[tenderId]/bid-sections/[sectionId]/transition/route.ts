@@ -1,6 +1,8 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { proxyCoreApiJson } from "@/lib/coreApi";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ tenderId: string; sectionId: string }> }

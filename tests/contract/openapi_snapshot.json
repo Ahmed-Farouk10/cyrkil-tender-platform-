@@ -1,0 +1,842 @@
+{
+  "paths": {
+    "/api/v1/alerts/stream": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/search": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/addenda/ingest": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/alerts": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/audit-log": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/audit-log/verify": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-readiness": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-sections": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-sections/{section_id}/transition": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bids/export": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/diff": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/enquiries": {
+      "post": [
+        "201",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/landed-cost/calculate": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/partners/score": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/suppliers/compare": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/healthz": {
+      "get": [
+        "200"
+      ]
+    },
+    "/readyz": {
+      "get": [
+        "200"
+      ]
+    }
+  },
+  "schemas": {
+    "AddendumIngestRequest": {
+      "required": [
+        "addendum_ref",
+        "document_filename",
+        "document_sha256",
+        "official_source_url"
+      ],
+      "properties": [
+        "addendum_ref",
+        "bid_validity_days",
+        "buyer_timezone",
+        "changes_summary",
+        "clause_updates",
+        "closing_at_utc",
+        "closing_time_published",
+        "document_filename",
+        "document_sha256",
+        "eforms_tags",
+        "enquiry_deadline_utc",
+        "official_source_url",
+        "required_certs",
+        "timezone_published",
+        "version_number"
+      ]
+    },
+    "AuditLogItem": {
+      "required": [
+        "action",
+        "actor_id",
+        "created_at",
+        "entity_id",
+        "entity_type",
+        "id",
+        "payload_json",
+        "prev_hash",
+        "record_hash",
+        "tenant_id",
+        "tender_id"
+      ],
+      "properties": [
+        "action",
+        "actor_id",
+        "created_at",
+        "entity_id",
+        "entity_type",
+        "id",
+        "payload_json",
+        "prev_hash",
+        "record_hash",
+        "tenant_id",
+        "tender_id"
+      ]
+    },
+    "AuditLogListResponse": {
+      "required": [
+        "events",
+        "tender_id",
+        "total"
+      ],
+      "properties": [
+        "events",
+        "tender_id",
+        "total"
+      ]
+    },
+    "AuditVerifyResponse": {
+      "required": [
+        "event_count",
+        "latest_hash",
+        "tender_id",
+        "valid"
+      ],
+      "properties": [
+        "event_count",
+        "latest_hash",
+        "tender_id",
+        "valid"
+      ]
+    },
+    "BidExportRequest": {
+      "required": [],
+      "properties": [
+        "draft_preview"
+      ]
+    },
+    "BidReadinessResponse": {
+      "required": [
+        "current_version_number",
+        "deadline_summary",
+        "external_ref",
+        "is_simulated_seed",
+        "partner_summary",
+        "recommendation",
+        "sanctions_gate_summary",
+        "status",
+        "supplier_summary",
+        "tender_id",
+        "title"
+      ],
+      "properties": [
+        "bid_sections",
+        "current_version_number",
+        "deadline_summary",
+        "external_ref",
+        "is_simulated_seed",
+        "missing_documents",
+        "partner_summary",
+        "recommendation",
+        "sanctions_gate_summary",
+        "seed_badge",
+        "status",
+        "supplier_summary",
+        "tender_id",
+        "title"
+      ]
+    },
+    "BidSectionItem": {
+      "required": [
+        "id",
+        "missing_items_json",
+        "section_key",
+        "status",
+        "tender_id",
+        "version"
+      ],
+      "properties": [
+        "approved_tender_version_id",
+        "assigned_reviewer_id",
+        "assigned_reviewer_name",
+        "id",
+        "missing_items_json",
+        "section_key",
+        "status",
+        "tender_id",
+        "version"
+      ]
+    },
+    "BidSectionListResponse": {
+      "required": [
+        "sections",
+        "tender_id",
+        "total"
+      ],
+      "properties": [
+        "sections",
+        "tender_id",
+        "total"
+      ]
+    },
+    "BidSectionStatusDTO": {
+      "required": [
+        "id",
+        "section_key",
+        "status"
+      ],
+      "properties": [
+        "approved_tender_version_id",
+        "assigned_reviewer_id",
+        "id",
+        "missing_items",
+        "section_key",
+        "status"
+      ]
+    },
+    "ClauseDiffItem": {
+      "required": [
+        "category",
+        "change_kind",
+        "clause_ref"
+      ],
+      "properties": [
+        "category",
+        "change_kind",
+        "clause_ref",
+        "from_requirement_text",
+        "from_verbatim_quote",
+        "to_requirement_text",
+        "to_verbatim_quote"
+      ]
+    },
+    "ClauseUpdateInput": {
+      "required": [
+        "clause_ref",
+        "requirement_text",
+        "verbatim_quote"
+      ],
+      "properties": [
+        "category",
+        "clause_ref",
+        "page_number",
+        "requirement_text",
+        "verbatim_quote"
+      ]
+    },
+    "CreateEnquiryRequest": {
+      "required": [
+        "clause_id",
+        "draft_question"
+      ],
+      "properties": [
+        "clause_id",
+        "draft_question"
+      ]
+    },
+    "CreateEnquiryResponse": {
+      "required": [
+        "ai_disclosure",
+        "auto_submitted",
+        "clause_id",
+        "draft_question",
+        "id",
+        "requires_human_approval",
+        "status",
+        "tender_id"
+      ],
+      "properties": [
+        "ai_disclosure",
+        "auto_submitted",
+        "clause_id",
+        "draft_question",
+        "id",
+        "requires_human_approval",
+        "status",
+        "tender_id"
+      ]
+    },
+    "DeadlineSummaryDTO": {
+      "required": [
+        "closing_time_published",
+        "deadline_status",
+        "timezone_published",
+        "user_timezone"
+      ],
+      "properties": [
+        "buyer_timezone",
+        "closing_at_buyer_tz",
+        "closing_at_user_tz",
+        "closing_at_utc",
+        "closing_time_published",
+        "deadline_status",
+        "timezone_published",
+        "user_timezone",
+        "warnings"
+      ]
+    },
+    "HTTPValidationError": {
+      "required": [],
+      "properties": [
+        "detail"
+      ]
+    },
+    "LandedCostBreakdown": {
+      "required": [
+        "bank_guarantee_fee",
+        "customs_duty",
+        "export_freight",
+        "goods_value",
+        "inland_transport",
+        "marine_insurance",
+        "port_handling",
+        "total_landed_cost"
+      ],
+      "properties": [
+        "bank_guarantee_fee",
+        "customs_duty",
+        "export_freight",
+        "goods_value",
+        "inland_transport",
+        "marine_insurance",
+        "port_handling",
+        "total_landed_cost"
+      ]
+    },
+    "LandedCostCalculateRequest": {
+      "required": [
+        "goods_value",
+        "incoterm",
+        "pricing_basis"
+      ],
+      "properties": [
+        "bank_guarantee_fee",
+        "currency",
+        "customs_duty_rate",
+        "duty_exempt",
+        "export_freight",
+        "goods_value",
+        "incoterm",
+        "inland_transport",
+        "marine_insurance",
+        "port_handling",
+        "pricing_basis",
+        "transit_days"
+      ]
+    },
+    "LandedCostCalculateResponse": {
+      "required": [
+        "breakdown",
+        "currency",
+        "customs_duty_rate",
+        "duty_exempt",
+        "incoterm",
+        "pricing_basis",
+        "tenant_id",
+        "tender_id",
+        "transit_days"
+      ],
+      "properties": [
+        "breakdown",
+        "currency",
+        "customs_duty_rate",
+        "duty_exempt",
+        "incoterm",
+        "normalized_legs",
+        "pricing_basis",
+        "tenant_id",
+        "tender_id",
+        "transit_days"
+      ]
+    },
+    "LandedCostQuoteDTO": {
+      "required": [
+        "bank_guarantee_fee",
+        "currency",
+        "customs_duty",
+        "duty_exempt",
+        "freight_cost",
+        "goods_value",
+        "handling_inland_cost",
+        "id",
+        "incoterm",
+        "insurance_cost",
+        "pricing_basis",
+        "total_landed_cost",
+        "transit_days",
+        "version"
+      ],
+      "properties": [
+        "bank_guarantee_fee",
+        "currency",
+        "customs_duty",
+        "duty_exempt",
+        "freight_cost",
+        "goods_value",
+        "handling_inland_cost",
+        "id",
+        "incoterm",
+        "insurance_cost",
+        "pricing_basis",
+        "total_landed_cost",
+        "transit_days",
+        "version"
+      ]
+    },
+    "OutboxAlertItem": {
+      "required": [
+        "created_at",
+        "event_type",
+        "id",
+        "payload_json",
+        "scheduled_for_utc",
+        "status",
+        "tenant_id",
+        "tender_id"
+      ],
+      "properties": [
+        "created_at",
+        "event_type",
+        "id",
+        "payload_json",
+        "scheduled_for_utc",
+        "status",
+        "tenant_id",
+        "tender_id"
+      ]
+    },
+    "PartnerDimensionBreakdown": {
+      "required": [
+        "compliance_maturity",
+        "delivery_reliability",
+        "financial_capacity",
+        "sector_execution"
+      ],
+      "properties": [
+        "compliance_maturity",
+        "delivery_reliability",
+        "financial_capacity",
+        "sector_execution"
+      ]
+    },
+    "PartnerDimensionInput": {
+      "required": [
+        "compliance_maturity",
+        "delivery_reliability",
+        "financial_capacity",
+        "partner_id",
+        "sector_execution"
+      ],
+      "properties": [
+        "compliance_maturity",
+        "delivery_reliability",
+        "financial_capacity",
+        "partner_id",
+        "sector_execution"
+      ]
+    },
+    "PartnerReadinessSummaryDTO": {
+      "required": [
+        "eligible_count",
+        "total_evaluated"
+      ],
+      "properties": [
+        "eligible_count",
+        "total_evaluated"
+      ]
+    },
+    "PartnerScoreItem": {
+      "required": [
+        "active_registration",
+        "country",
+        "eligible",
+        "has_required_license",
+        "legal_name",
+        "partner_id",
+        "rank",
+        "sanctions_screening_status",
+        "tax_clearance_expires_at"
+      ],
+      "properties": [
+        "active_registration",
+        "country",
+        "covers",
+        "dimension_scores",
+        "disqualification_reasons",
+        "eligible",
+        "has_required_license",
+        "legal_name",
+        "lei_or_reg_number",
+        "missing_gaps",
+        "partner_id",
+        "rank",
+        "sanctions_screening_status",
+        "tax_clearance_expires_at",
+        "weighted_score"
+      ]
+    },
+    "PartnerScoreRequest": {
+      "required": [],
+      "properties": [
+        "partner_inputs",
+        "weights"
+      ]
+    },
+    "PartnerScoreResponse": {
+      "required": [
+        "eligible_count",
+        "tender_id",
+        "tender_version_id",
+        "total_partners",
+        "validity_end_date",
+        "weights"
+      ],
+      "properties": [
+        "eligible_count",
+        "governance_notice",
+        "items",
+        "tender_id",
+        "tender_version_id",
+        "total_partners",
+        "validity_end_date",
+        "weights"
+      ]
+    },
+    "PartnerScoreWeights": {
+      "required": [],
+      "properties": [
+        "compliance_maturity",
+        "delivery_reliability",
+        "financial_capacity",
+        "sector_execution"
+      ]
+    },
+    "SanctionsGateSummaryDTO": {
+      "required": [
+        "blocked_count",
+        "clear_count",
+        "flagged_count",
+        "needs_review_count",
+        "status"
+      ],
+      "properties": [
+        "blocked_count",
+        "clear_count",
+        "flagged_count",
+        "needs_review_count",
+        "status"
+      ]
+    },
+    "SectionReapprovalItem": {
+      "required": [
+        "section_id",
+        "section_key",
+        "status",
+        "version"
+      ],
+      "properties": [
+        "assigned_reviewer_id",
+        "assigned_reviewer_name",
+        "section_id",
+        "section_key",
+        "status",
+        "version"
+      ]
+    },
+    "SupplierCertificateDTO": {
+      "required": [
+        "cert_code",
+        "cert_scope",
+        "expires_at",
+        "id",
+        "is_expiring_before_validity_end",
+        "is_verified",
+        "issued_at",
+        "verification_status"
+      ],
+      "properties": [
+        "cert_code",
+        "cert_scope",
+        "expires_at",
+        "id",
+        "is_expiring_before_validity_end",
+        "is_verified",
+        "issued_at",
+        "verification_status"
+      ]
+    },
+    "SupplierComparisonItem": {
+      "required": [
+        "boq_item_id",
+        "compliance_status",
+        "evaluation_id",
+        "is_direct_factory",
+        "legal_name",
+        "origin_country",
+        "sanctions_screening_status",
+        "supplier_id",
+        "supplier_role"
+      ],
+      "properties": [
+        "boq_item_code",
+        "boq_item_id",
+        "certificates",
+        "compliance_status",
+        "evaluation_id",
+        "expiring_certs",
+        "gap_reasons",
+        "is_direct_factory",
+        "landed_cost_quotes",
+        "legal_name",
+        "lei_or_reg_number",
+        "missing_certs",
+        "origin_country",
+        "sanctions_checked_at",
+        "sanctions_screening_status",
+        "sanctions_source",
+        "supplier_id",
+        "supplier_role"
+      ]
+    },
+    "SupplierComparisonResponse": {
+      "required": [
+        "bid_validity_days",
+        "tender_id",
+        "tender_version_id",
+        "total_suppliers",
+        "version_number"
+      ],
+      "properties": [
+        "bid_validity_days",
+        "closing_at_utc",
+        "items",
+        "tender_id",
+        "tender_version_id",
+        "total_suppliers",
+        "validity_end_date",
+        "version_number"
+      ]
+    },
+    "SupplierDeltaItem": {
+      "required": [
+        "from_status",
+        "legal_name",
+        "supplier_id",
+        "to_status"
+      ],
+      "properties": [
+        "from_status",
+        "gap_reasons",
+        "legal_name",
+        "supplier_id",
+        "to_status"
+      ]
+    },
+    "SupplierReadinessSummaryDTO": {
+      "required": [
+        "compliant_count",
+        "non_compliant_count",
+        "total_evaluations"
+      ],
+      "properties": [
+        "compliant_count",
+        "non_compliant_count",
+        "total_evaluations"
+      ]
+    },
+    "TenderAlertsResponse": {
+      "required": [
+        "alerts",
+        "tender_id",
+        "total"
+      ],
+      "properties": [
+        "alerts",
+        "tender_id",
+        "total"
+      ]
+    },
+    "TenderClauseSearchHit": {
+      "required": [
+        "category",
+        "clause_ref",
+        "id",
+        "page_number",
+        "requirement_text",
+        "verification_status"
+      ],
+      "properties": [
+        "category",
+        "clause_ref",
+        "id",
+        "page_number",
+        "requirement_text",
+        "verification_status"
+      ]
+    },
+    "TenderDiffResponse": {
+      "required": [
+        "affected_boq_items",
+        "clause_diffs",
+        "deadline_delta",
+        "from_version",
+        "needs_reapproval_sections",
+        "supplier_compliance_deltas",
+        "tender_id",
+        "to_version"
+      ],
+      "properties": [
+        "affected_boq_items",
+        "clause_diffs",
+        "deadline_delta",
+        "eforms_tags",
+        "from_version",
+        "needs_reapproval_sections",
+        "supplier_compliance_deltas",
+        "tender_id",
+        "to_version"
+      ]
+    },
+    "TenderSearchItem": {
+      "required": [
+        "buyer_country",
+        "buyer_name",
+        "external_ref",
+        "id",
+        "is_simulated_seed",
+        "sector_code",
+        "source_portal",
+        "status",
+        "title"
+      ],
+      "properties": [
+        "buyer_country",
+        "buyer_name",
+        "external_ref",
+        "id",
+        "is_simulated_seed",
+        "matching_clauses",
+        "sector_code",
+        "seed_badge",
+        "source_portal",
+        "status",
+        "title"
+      ]
+    },
+    "TenderSearchResponse": {
+      "required": [
+        "items",
+        "query",
+        "total"
+      ],
+      "properties": [
+        "items",
+        "query",
+        "total"
+      ]
+    },
+    "TransitionSectionRequest": {
+      "required": [
+        "expected_version",
+        "rationale",
+        "target_status"
+      ],
+      "properties": [
+        "clear_missing_items",
+        "expected_version",
+        "rationale",
+        "target_status"
+      ]
+    },
+    "ValidationError": {
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "properties": [
+        "ctx",
+        "input",
+        "loc",
+        "msg",
+        "type"
+      ]
+    }
+  }
+}

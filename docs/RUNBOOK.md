@@ -10,11 +10,12 @@
    ```powershell
    Copy-Item .env.example .env
    ```
-2. **Start Phase A stack** from `cyrkil-tender-platform-`:
+2. **Start the full stack** from `cyrkil-tender-platform-` (see [§6](#6-one-command-startup-observability--demo-replay) for first-run migrations + seed):
    ```powershell
-   docker compose up -d --build
+   docker compose --profile app up -d --build
    docker compose ps
    ```
+   Without `--profile app` only `postgres` starts.
 3. **Verify service health:**
    - `GET http://localhost:8000/healthz` -> `200 OK` (liveness)
    - `GET http://localhost:8000/readyz` -> `200 OK` (`asyncpg` pool + `cyrkil_app` RLS check)
@@ -22,9 +23,10 @@
 4. **Local Python tooling with `uv`** (for running tests/migrations outside containers):
    ```powershell
    cd services/core-api
-   uv sync
-   uv run pytest
+   uv sync --extra dev
+   uv run python -m pytest
    ```
+   Use `python -m pytest`: Windows Smart App Control blocks the `pytest.exe` shim.
 
 ---
 
@@ -91,3 +93,92 @@ Run these checks after migrations and seeding:
   python .agents/scripts/validate_kit.py
   python .agents/scripts/checklist.py .
   ```
+
+---
+
+## 6. One-Command Startup, Observability & Demo Replay
+
+All commands run from `cyrkil-tender-platform-`.
+
+1. **One-command startup** (Postgres + core-api + ai-worker + mcp-tender-server + analytics-duckdb + web):
+   ```powershell
+   docker compose --profile app up -d --build
+   ```
+   **First run on an empty volume only**, then open `http://127.0.0.1:3000`:
+   ```powershell
+   cd services/core-api; uv run alembic upgrade head; uv run python -m app.seed.trial_seed; cd ../..
+   ```
+2. **Observability (Prometheus `:9090`, Grafana `:3001`)** alongside the app stack:
+   ```powershell
+   docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile app up -d
+   ```
+   - `GET http://127.0.0.1:9090/api/v1/targets` -> `core-api` and `ai-worker` both `health: "up"`.
+   - `GET http://127.0.0.1:3001/api/search` (basic auth `admin` / `GRAFANA_ADMIN_PASSWORD`) -> `CYRKIL Layer 09 — Operations & Governance Control Tower`.
+   - Tear down only the observability containers and their volumes:
+     ```powershell
+     docker compose -f docker-compose.yml -f docker-compose.observability.yml rm -sfv prometheus grafana
+     docker volume rm cyrkil-tender-platform-_prometheus-data cyrkil-tender-platform-_grafana-data
+     ```
+3. **Reset-to-v1 demo replay** (deletes v2+, approvals, enquiries, outbox, idempotency keys and the tender's audit events, then re-seeds `TED-2026-418920` v1; dev/demo only):
+   ```powershell
+   cd services/core-api; uv run python -m app.seed.reset_trial; cd ../..
+   ```
+   Then replay in the UI: **Governance** approve `FINANCIAL_OFFER` + `ADMINISTRATIVE_FILE` -> **Workspace** *Ingest Addendum v2* -> **Sourcing** `HydroForge` = `NON_COMPLIANT` -> **Governance** *Official Export* = `409` card -> approve all four sections -> export `200` -> *Verify Cryptographic Chain* (`valid=True`) -> **Market Intelligence**.
+
+---
+
+## 7. Phase B Test Pyramid
+
+Requires the stack from §6 running. Every suite resets the trial tender to v1 before and after.
+
+```powershell
+# Per-service unit/integration (host); DuckDB tests run inside its Linux container (Smart App Control blocks DuckDB on Windows)
+cd services/core-api; uv run --extra dev python -m pytest -q; cd ../..
+cd services/ai-worker; uv run --extra dev python -m pytest -q; cd ../..
+cd services/mcp-tender-server; uv run --extra dev python -m pytest -q; cd ../..
+docker run --rm --network cyrkil-tender-platform-_default -v ${PWD}/services/analytics-duckdb/tests:/app/tests `
+  -e ANALYTICS_PG_DSN="host=postgres port=5432 dbname=cyrkil_tenders user=cyrkil_readonly password=cyrkil_ro_dev_password" `
+  cyrkil-tender-platform--analytics-duckdb sh -c "pip install -q pytest httpx && python -m pytest -q tests"
+
+# Root suite: optimistic-lock race, RLS, read-only analytics, OpenAPI/409/BFF/ai-worker contracts
+uv run --project services/core-api --extra dev python -m pytest -q tests/integration tests/contract
+
+# Playwright E2E walkthrough (first run: npm ci; npx playwright install chromium)
+cd tests; npx playwright test; cd ..
+```
+
+After an intentional `core-api` API change, refresh the contract snapshot with `$env:UPDATE_OPENAPI_SNAPSHOT=1` before the root suite. CI runs the same pyramid in `.github/workflows/ci-cd.yml`; `deploy-production` stays Phase 2 Future Work (manual dispatch + environment approval, fails closed).
+
+---
+
+## 8. Vercel Frontend + Local Docker Backend (Tunnel Gateway)
+
+`apps/web` runs on Vercel; Postgres, core-api, ai-worker, mcp-tender-server and analytics-duckdb stay in Docker Desktop. Traffic path: browser -> Vercel BFF `/api/bff/*` -> `https://<random>.trycloudflare.com` (`cyrkil-tunnel`) -> `cyrkil-gateway:8080` (nginx) -> `core-api:8000` (`/api/v1/*`) or `analytics-duckdb:8003` (`/analytics/*`). Nothing is installed on Windows; `cloudflared` runs as a container.
+
+1. **Set the shared secret** in `.env` (the gateway refuses to start without it):
+   ```powershell
+   # any 64-char random hex string, e.g. from Git Bash: openssl rand -hex 32
+   Add-Content .env "CYRKIL_BFF_SECRET=<generated-secret>"
+   ```
+2. **Start backend + gateway + tunnel:**
+   ```powershell
+   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --profile app up -d --build
+   docker logs cyrkil-tunnel 2>&1 | Select-String trycloudflare.com
+   ```
+   (First run on an empty volume: migrations + seed as in §6.)
+3. **Smoke-test the gateway** (replace the URL):
+   - `curl -i https://<random>.trycloudflare.com/api/v1/tenders` -> `403` (no secret).
+   - `curl -i -H "X-CYRKIL-BFF-SECRET: <secret>" https://<random>.trycloudflare.com/analytics/demand` -> `200`.
+4. **Configure Vercel** (Project -> Settings -> Environment Variables), then redeploy:
+   - `CORE_API_URL` = `https://<random>.trycloudflare.com`
+   - `ANALYTICS_URL` = `https://<random>.trycloudflare.com`
+   - `CYRKIL_BFF_SECRET` = same value as `.env`
+
+   The BFF adds `X-CYRKIL-BFF-SECRET` to every upstream call (JSON and SSE) only when `CYRKIL_BFF_SECRET` is set, so local dev without the gateway is unchanged. All `/api/bff/**` handlers are `force-dynamic`, so Vercel never caches governance, diff or audit responses.
+5. **Stop the tunnel** (the backend keeps running locally):
+   ```powershell
+   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --profile app rm -sf tunnel gateway
+   ```
+
+**Limits (demo only):** a quick-tunnel URL changes on every `cyrkil-tunnel` restart, so update both Vercel URLs and redeploy each time. Anyone holding the secret can send any `X-Tenant-ID`, so treat it like a credential and rotate it after demos. Cloudflare documents that quick tunnels do not support Server-Sent Events and cap in-flight requests; use a named Cloudflare tunnel for a durable URL or live alert streaming.
+

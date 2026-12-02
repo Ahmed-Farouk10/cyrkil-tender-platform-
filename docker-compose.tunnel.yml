@@ -1,0 +1,27 @@
+# Local backend + Vercel-hosted apps/web. Use with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --profile app up -d
+# The public HTTPS URL is printed by cyrkil-tunnel:  docker logs cyrkil-tunnel 2>&1 | grep trycloudflare.com
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: cyrkil-gateway
+    restart: unless-stopped
+    depends_on:
+      - core-api
+      - analytics-duckdb
+    environment:
+      # Fail closed: an empty secret would let header-less requests through.
+      CYRKIL_BFF_SECRET: ${CYRKIL_BFF_SECRET:?set CYRKIL_BFF_SECRET (e.g. openssl rand -hex 32) in .env}
+      NGINX_ENVSUBST_FILTER: ^CYRKIL_
+    volumes:
+      - ./infra/gateway/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+    expose:
+      - "8080"
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: cyrkil-tunnel
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    command: tunnel --no-autoupdate --url http://gateway:8080

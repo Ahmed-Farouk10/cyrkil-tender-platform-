@@ -4,6 +4,8 @@ import { ACTOR_COOKIE_NAME, DEMO_ACTORS } from "@/lib/demoConfig";
 import { getActiveDemoActor, resolveDemoActorFromKey } from "@/lib/coreApi";
 import type { DemoActorKey } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(): Promise<NextResponse> {
   const actor = await getActiveDemoActor();
   return NextResponse.json(actor, { status: 200 });

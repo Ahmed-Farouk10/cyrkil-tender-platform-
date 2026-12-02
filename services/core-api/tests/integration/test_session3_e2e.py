@@ -5,12 +5,11 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pytest
-from sqlalchemy import create_engine, text
 
-from app.config import settings
 from app.core.ai_client import AiWorkerClient
 from app.core.resilience import CircuitBreaker, CircuitOpenError
 from app.main import app
+from app.seed.reset_trial import reset_trial_to_v1
 from app.seed.trial_seed import (
     CLAUSE_V1_CERT_ID,
     SECTION_ADMIN_ID,
@@ -19,55 +18,17 @@ from app.seed.trial_seed import (
     SECTION_TECH_ID,
     TENANT_CYRKIL_ID,
     TENDER_SEED_ID,
-    TENDER_V1_ID,
     USER_CLAIRE_ID,
     USER_JEANLUC_ID,
     USER_KARIM_ID,
-    seed_all,
 )
-
-
-def _reset_trial_tender_to_v1_baseline() -> None:
-    """Reset TED-2026-418920 to clean v1 seeded baseline for repeatable E2E runs."""
-    admin_engine = create_engine(settings.database_admin_url)
-    with admin_engine.begin() as conn:
-        tid = str(TENDER_SEED_ID)
-        v1 = str(TENDER_V1_ID)
-        tenant = str(TENANT_CYRKIL_ID)
-
-        # Delete any post-v1 records created by prior test runs
-        conn.execute(text("DELETE FROM approval_records WHERE bid_section_id IN (SELECT id FROM bid_sections WHERE tender_id = :tid)"), {"tid": tid})
-        conn.execute(text("DELETE FROM bid_enquiries WHERE tender_id = :tid"), {"tid": tid})
-        conn.execute(text("DELETE FROM landed_cost_quotes WHERE supplier_evaluation_id IN (SELECT id FROM supplier_evaluations WHERE tender_version_id != :v1 AND tenant_id = :t)"), {"v1": v1, "t": tenant})
-        conn.execute(text("DELETE FROM supplier_evaluations WHERE tender_version_id != :v1 AND tenant_id = :t"), {"v1": v1, "t": tenant})
-        conn.execute(text("DELETE FROM boq_items WHERE tender_version_id != :v1 AND tenant_id = :t"), {"v1": v1, "t": tenant})
-        conn.execute(text("DELETE FROM tender_clauses WHERE tender_version_id != :v1 AND tenant_id = :t"), {"v1": v1, "t": tenant})
-        conn.execute(text("DELETE FROM tender_documents WHERE tender_version_id != :v1 AND tenant_id = :t"), {"v1": v1, "t": tenant})
-        conn.execute(text("DELETE FROM outbox_events WHERE tender_id = :tid"), {"tid": tid})
-        conn.execute(text("DELETE FROM idempotency_keys WHERE tenant_id = :t"), {"t": tenant})
-
-        # Point tender back to v1 and delete v2+ versions
-        conn.execute(
-            text("UPDATE tenders SET current_version_id = :v1, status = 'IN_REVIEW', version = 1 WHERE id = :tid"),
-            {"v1": v1, "tid": tid},
-        )
-        conn.execute(text("DELETE FROM tender_versions WHERE tender_id = :tid AND version_number > 1"), {"tid": tid})
-
-        # Reset bid_sections to v1 baseline
-        conn.execute(text("DELETE FROM bid_sections WHERE tender_id = :tid"), {"tid": tid})
-        # Reset audit_log for this tender using session_replication_role = replica only in test reset
-        conn.execute(text("ALTER TABLE audit_log DISABLE TRIGGER trg_audit_log_immutable"))
-        conn.execute(text("DELETE FROM audit_log WHERE tender_id = :tid"), {"tid": tid})
-        conn.execute(text("ALTER TABLE audit_log ENABLE TRIGGER trg_audit_log_immutable"))
-
-    seed_all()
 
 
 @pytest.fixture(scope="module", autouse=True)
 def clean_trial_baseline() -> None:
-    _reset_trial_tender_to_v1_baseline()
+    reset_trial_to_v1()
     yield
-    _reset_trial_tender_to_v1_baseline()
+    reset_trial_to_v1()
 
 
 def _headers(actor_id=USER_CLAIRE_ID, idempotency_key: str | None = None) -> dict[str, str]:
