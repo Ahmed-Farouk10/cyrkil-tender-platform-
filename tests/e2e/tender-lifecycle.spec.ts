@@ -1,12 +1,11 @@
-import { expect, test, type Page, type Response } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { bff, monitor, SEED_TENDER_ID, switchActor } from "./helpers";
 
 /**
  * Permanent CYRKIL walkthrough (Gates G1–G7) against the live stack on http://127.0.0.1:3000.
  * globalSetup/globalTeardown reset TED-2026-418920 to the v1 baseline.
  */
 
-const BACKEND_PORTS = new Set(["8000", "8001", "8002", "8003"]);
-const SEED_TENDER_ID = "33333333-3333-4333-8333-333333333301";
 const SECTION_KEYS = ["TECHNICAL_OFFER", "SUPPLIER_SELECTION", "FINANCIAL_OFFER", "ADMINISTRATIVE_FILE"];
 const SECTION_APPROVERS: Record<string, string> = {
   TECHNICAL_OFFER: "claire",
@@ -17,38 +16,6 @@ const SECTION_APPROVERS: Record<string, string> = {
 // The only console error the walkthrough is allowed: Chrome logging the deliberate 409 export block
 // (HTTP/1.1 prints "409 (Conflict)"; HTTP/2 on Vercel omits reason phrase and prints "409 ()").
 const EXPECTED_409_CONSOLE = /status of 409 \((Conflict)?\)/;
-
-type Monitor = { consoleErrors: string[]; serverErrors: string[]; notFound: string[]; backendCalls: string[] };
-
-function monitor(page: Page): Monitor {
-  const m: Monitor = { consoleErrors: [], serverErrors: [], notFound: [], backendCalls: [] };
-  page.on("console", (msg) => {
-    if (msg.type() === "error") m.consoleErrors.push(msg.text());
-  });
-  page.on("pageerror", (err) => m.consoleErrors.push(`pageerror: ${err.message}`));
-  page.on("request", (req) => {
-    const url = new URL(req.url());
-    if (BACKEND_PORTS.has(url.port)) m.backendCalls.push(req.url());
-  });
-  page.on("response", (res) => {
-    if (res.status() >= 500) m.serverErrors.push(`${res.status()} ${res.url()}`);
-    if (res.status() === 404) m.notFound.push(res.url());
-  });
-  return m;
-}
-
-const bff = (fragment: string, method: string) => (res: Response) =>
-  res.url().includes(fragment) && res.request().method() === method;
-
-async function switchActor(page: Page, key: string): Promise<void> {
-  const select = page.getByTestId("actor-select");
-  if ((await select.inputValue()) === key) return;
-  const switched = page.waitForResponse(bff("/api/bff/actor", "POST"));
-  await select.selectOption(key);
-  expect((await switched).status()).toBe(200);
-  await expect(select).toHaveValue(key);
-  await expect(select).toBeEnabled();
-}
 
 async function approveSection(page: Page, key: string): Promise<void> {
   const section = page.getByTestId(`bid-section-${key}`);

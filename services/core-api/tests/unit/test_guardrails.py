@@ -1,9 +1,12 @@
 """Unit tests for core resilience guardrails, request correlation, and rate limiting."""
 
+from uuid import UUID
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
+from app.config import settings
 from app.core.middleware import RateLimitMiddleware, RequestIdMiddleware
 from app.core.resilience import CircuitBreaker, CircuitOpenError, retry_with_backoff
 from app.main import app
@@ -75,7 +78,7 @@ def test_rate_limit_middleware_returns_429_when_exceeded() -> None:
         assert "X-Request-ID" in blocked.headers
 
 
-def test_rate_limit_middleware_isolates_tenants_and_bounds_keys() -> None:
+def test_rate_limit_middleware_isolates_actors_and_bounds_keys() -> None:
     limited_app = FastAPI()
     middleware = RateLimitMiddleware(limited_app, rpm=1, max_keys=2)
     assert middleware.max_keys == 2
@@ -87,11 +90,42 @@ def test_rate_limit_middleware_isolates_tenants_and_bounds_keys() -> None:
     async def ping() -> dict[str, str]:
         return {"pong": "ok"}
 
+    def who(actor: int) -> dict[str, str]:
+        return {"X-Tenant-ID": str(UUID(int=1)), "X-Actor-ID": str(UUID(int=actor))}
+
     with TestClient(bounded_app) as client:
-        assert client.get("/ping", headers={"X-Tenant-ID": "t1"}).status_code == 200
-        assert client.get("/ping", headers={"X-Tenant-ID": "t1"}).status_code == 429
-        # Different tenant on same IP is not starved
-        assert client.get("/ping", headers={"X-Tenant-ID": "t2"}).status_code == 200
-        # Third tenant evicts LRU ("t1") so max_keys=2 is respected and t1 is fresh again
-        assert client.get("/ping", headers={"X-Tenant-ID": "t3"}).status_code == 200
-        assert client.get("/ping", headers={"X-Tenant-ID": "t1"}).status_code == 200
+        assert client.get("/ping", headers=who(1)).status_code == 200
+        assert client.get("/ping", headers=who(1)).status_code == 429
+        assert client.get("/ping", headers=who(2)).status_code == 200
+        # Third key evicts LRU (actor 1) so max_keys=2 is respected and actor 1 is fresh again
+        assert client.get("/ping", headers=who(3)).status_code == 200
+        assert client.get("/ping", headers=who(1)).status_code == 200
+
+
+def test_rate_limit_is_per_actor_and_falls_back_to_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "rate_limit_rpm", 2)
+    limited_app = FastAPI()
+    limited_app.add_middleware(RateLimitMiddleware)
+
+    @limited_app.get("/ping")
+    async def ping() -> dict[str, str]:
+        return {"pong": "ok"}
+
+    tenant, alice, bob = str(UUID(int=1)), str(UUID(int=0xA)), str(UUID(int=0xB))
+    with TestClient(limited_app) as client:
+
+        def status(headers: dict[str, str]) -> int:
+            return client.get("/ping", headers=headers).status_code
+
+        as_alice = {"X-Tenant-ID": tenant, "X-Actor-ID": alice}
+        assert [status(as_alice) for _ in range(3)] == [200, 200, 429]
+        # Same IP and tenant, another actor: own bucket.
+        assert status({"X-Tenant-ID": tenant, "X-Actor-ID": bob}) == 200
+        # Same actor id under another tenant: own bucket.
+        assert status({"X-Tenant-ID": str(UUID(int=2)), "X-Actor-ID": alice}) == 200
+        # Re-spelling a UUID must not mint a fresh bucket.
+        assert status({"X-Tenant-ID": tenant, "X-Actor-ID": alice.upper().replace("-", "")}) == 429
+        # Missing or malformed identity all shares the one IP bucket.
+        assert status({}) == 200
+        assert status({"X-Tenant-ID": tenant}) == 200
+        assert status({"X-Tenant-ID": tenant, "X-Actor-ID": "not-a-uuid"}) == 429

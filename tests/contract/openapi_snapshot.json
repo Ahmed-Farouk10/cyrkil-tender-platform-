@@ -105,6 +105,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/partners": {
+      "post": [
+        "201",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/partners/score": {
       "get": [
         "200",
@@ -139,6 +145,36 @@
     }
   },
   "schemas": {
+    "AddPartnerRequest": {
+      "required": [
+        "country",
+        "legal_name",
+        "tax_clearance_expires_at"
+      ],
+      "properties": [
+        "certifications",
+        "country",
+        "covers",
+        "legal_name",
+        "sanctions_screening_status",
+        "tax_clearance_expires_at"
+      ]
+    },
+    "AddPartnerResponse": {
+      "required": [
+        "eligible",
+        "evaluation_id",
+        "partner_id",
+        "sanctions_screening_status"
+      ],
+      "properties": [
+        "disqualification_reasons",
+        "eligible",
+        "evaluation_id",
+        "partner_id",
+        "sanctions_screening_status"
+      ]
+    },
     "AddSupplierRequest": {
       "required": [
         "legal_name",
@@ -890,6 +926,7 @@
       "required": [
         "category",
         "clause_ref",
+        "document_version_id",
         "id",
         "page",
         "requirement_text",
@@ -898,6 +935,7 @@
       "properties": [
         "category",
         "clause_ref",
+        "document_version_id",
         "id",
         "page",
         "requirement_text",

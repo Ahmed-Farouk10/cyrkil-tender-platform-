@@ -27,6 +27,7 @@ import type {
   DraftPreviewResponse,
   ExportBlockedDetail,
   ExportSuccessResponse,
+  Locale,
   TenderSummaryItem,
 } from "@/lib/types";
 
@@ -44,6 +45,44 @@ function isExportBlockedDetail(detail: unknown): detail is ExportBlockedDetail {
     "code" in detail &&
     typeof (detail as { code?: unknown }).code === "string"
   );
+}
+
+function looksLikeJson(text: string): boolean {
+  const trimmed = text.trim();
+  return (
+    (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+    (trimmed.startsWith("[") && trimmed.endsWith("]"))
+  );
+}
+
+function formatExportError(err: unknown, locale: Locale): string {
+  if (err instanceof BffHttpError) {
+    const denied = roleDeniedMessage(err.detail, locale);
+    if (denied) return denied;
+    const msg = err.message?.trim() ?? "";
+    if (err.status === 404) {
+      return locale === "fr"
+        ? "Appel d'offres ou version active introuvable (HTTP 404)."
+        : "Tender or active version not found (HTTP 404).";
+    }
+    if (err.status >= 500) {
+      return locale === "fr"
+        ? `Erreur serveur lors de l'export (HTTP ${err.status}). Veuillez réessayer.`
+        : `Server error during export (HTTP ${err.status}). Please try again.`;
+    }
+    if (msg && !looksLikeJson(msg)) {
+      return msg;
+    }
+    return locale === "fr"
+      ? `Échec de l'export (HTTP ${err.status}).`
+      : `Export request failed (HTTP ${err.status}).`;
+  }
+  if (err instanceof Error && err.message && !looksLikeJson(err.message)) {
+    return err.message;
+  }
+  return locale === "fr"
+    ? "Une erreur inattendue est survenue lors de l'export."
+    : "An unexpected error occurred during export.";
 }
 
 export function ExportLockGate({
@@ -74,18 +113,22 @@ export function ExportLockGate({
         setSuccess(res);
         setExportedAt(new Date().toISOString());
         onDataChanged();
+      } else {
+        setError(
+          locale === "fr"
+            ? "L'export officiel n'est pas soumissionnable."
+            : "Official export is not submittable."
+        );
       }
     } catch (err) {
       if (err instanceof BffHttpError && err.status === 409) {
         if (isExportBlockedDetail(err.detail)) {
           setBlocked(err.detail);
         } else {
-          setError(err.message);
+          setError(formatExportError(err, locale));
         }
-      } else if (err instanceof BffHttpError) {
-        setError(roleDeniedMessage(err.detail, locale) ?? err.message);
       } else {
-        setError(String(err));
+        setError(formatExportError(err, locale));
       }
     } finally {
       setLoadingOfficial(false);
@@ -128,12 +171,19 @@ export function ExportLockGate({
         listBidSections(tenderId),
       ]);
       const refSlug = readiness.external_ref.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const summaryTitle =
+        locale === "fr"
+          ? "Résumé de travail — pas le dossier scellé"
+          : "Working summary — not the sealed package";
       const exportedBy = actor
         ? `${actor.name} (${actor.title})`
-        : "Authorized Human Sign-Off";
+        : locale === "fr"
+          ? "Validation humaine habilitée"
+          : "Authorized Human Sign-Off";
 
       if (format === "json") {
         const manifest = {
+          title: summaryTitle,
           generated_by: "CYRKIL Tender Intelligence Platform",
           exported_at: exportedAt ?? new Date().toISOString(),
           exported_by: exportedBy,
@@ -144,10 +194,6 @@ export function ExportLockGate({
             version_number: success.tender_version_number,
             recommendation: readiness.recommendation,
             deadline_summary: readiness.deadline_summary,
-          },
-          cryptographic_seal: {
-            package_sha256: success.package_sha256,
-            submittable: true,
           },
           suppliers: suppliers.items.map((s) => ({
             legal_name: s.legal_name,
@@ -165,53 +211,82 @@ export function ExportLockGate({
           })),
         };
         triggerDownload(
-          `CYRKIL_${refSlug}_v${success.tender_version_number}_manifest.json`,
+          `CYRKIL_${refSlug}_v${success.tender_version_number}_working_summary.json`,
           JSON.stringify(manifest, null, 2),
           "application/json;charset=utf-8"
         );
       } else {
+        const noneLabel = locale === "fr" ? "Aucun" : "None";
         const supplierLines = suppliers.items
-          .map(
-            (s) =>
-              `- **${s.legal_name}** (${s.supplier_role} · ${s.origin_country}) — Compliance: \`${s.compliance_status}\` | Sanctions: \`${s.sanctions_screening_status}\` | Certs: ${s.certificates.map((c) => c.cert_code).join(", ") || "None"}`
+          .map((s) =>
+            locale === "fr"
+              ? `- **${s.legal_name}** (${s.supplier_role} · ${s.origin_country}) — Conformité : \`${s.compliance_status}\` | Sanctions : \`${s.sanctions_screening_status}\` | Certificats : ${s.certificates.map((c) => c.cert_code).join(", ") || noneLabel}`
+              : `- **${s.legal_name}** (${s.supplier_role} · ${s.origin_country}) — Compliance: \`${s.compliance_status}\` | Sanctions: \`${s.sanctions_screening_status}\` | Certs: ${s.certificates.map((c) => c.cert_code).join(", ") || noneLabel}`
           )
           .join("\n");
         const sectionLines = sectionsRes.sections
-          .map(
-            (sec) =>
-              `- **${codeLabel(sec.section_key, "en")}** (${sec.section_key}, v${sec.version}) — Status: \`${sec.status}\` | Reviewer: ${sec.assigned_reviewer_name ?? "Assigned"}`
+          .map((sec) =>
+            locale === "fr"
+              ? `- **${codeLabel(sec.section_key, "fr")}** (${sec.section_key}, v${sec.version}) — Statut : \`${sec.status}\` | Réviseur : ${sec.assigned_reviewer_name ?? "Assigné"}`
+              : `- **${codeLabel(sec.section_key, "en")}** (${sec.section_key}, v${sec.version}) — Status: \`${sec.status}\` | Reviewer: ${sec.assigned_reviewer_name ?? "Assigned"}`
           )
           .join("\n");
 
-        const md = [
-          `# CYRKIL Official Submittable Bid Dossier`,
-          ``,
-          `- **Tender Reference:** ${readiness.external_ref}`,
-          `- **Title:** ${readiness.title}`,
-          `- **Tender Version:** v${success.tender_version_number}`,
-          `- **Recommendation:** ${codeLabel(readiness.recommendation, "en")} (${readiness.recommendation})`,
-          `- **Exported By:** ${exportedBy}`,
-          `- **Exported At:** ${exportedAt ?? new Date().toISOString()}`,
-          `- **Package SHA-256 Seal:** \`${success.package_sha256}\``,
-          ``,
-          `## Deadlines`,
-          `- **Buyer Timezone (${readiness.deadline_summary.buyer_timezone ?? "UNPUBLISHED"}):** ${readiness.deadline_summary.closing_at_buyer_tz ?? readiness.deadline_summary.closing_at_utc ?? "See official notice"}`,
-          `- **Local Timezone (${readiness.deadline_summary.user_timezone}):** ${readiness.deadline_summary.closing_at_user_tz ?? readiness.deadline_summary.closing_at_utc ?? "See official notice"}`,
-          ``,
-          `## Qualified Suppliers (${suppliers.items.length})`,
-          supplierLines || "- None recorded",
-          ``,
-          `## Approved Bid Sections (${sectionsRes.sections.length})`,
-          sectionLines || "- None recorded",
-          ``,
-        ].join("\n");
+        const seeNotice =
+          locale === "fr" ? "Voir avis officiel" : "See official notice";
+        const md =
+          locale === "fr"
+            ? [
+                `# ${summaryTitle}`,
+                ``,
+                `- **Référence appel d'offres :** ${readiness.external_ref}`,
+                `- **Intitulé :** ${readiness.title}`,
+                `- **Version :** v${success.tender_version_number}`,
+                `- **Recommandation :** ${codeLabel(readiness.recommendation, "fr")} (${readiness.recommendation})`,
+                `- **Exporté par :** ${exportedBy}`,
+                `- **Horodatage :** ${exportedAt ?? new Date().toISOString()}`,
+                ``,
+                `## Échéances`,
+                `- **Fuseau acheteur (${readiness.deadline_summary.buyer_timezone ?? "NON PUBLIÉ"}) :** ${readiness.deadline_summary.closing_at_buyer_tz ?? readiness.deadline_summary.closing_at_utc ?? seeNotice}`,
+                `- **Fuseau local (${readiness.deadline_summary.user_timezone}) :** ${readiness.deadline_summary.closing_at_user_tz ?? readiness.deadline_summary.closing_at_utc ?? seeNotice}`,
+                ``,
+                `## Fournisseurs qualifiés (${suppliers.items.length})`,
+                supplierLines || `- ${noneLabel}`,
+                ``,
+                `## Sections de l'offre (${sectionsRes.sections.length})`,
+                sectionLines || `- ${noneLabel}`,
+                ``,
+              ].join("\n")
+            : [
+                `# ${summaryTitle}`,
+                ``,
+                `- **Tender Reference:** ${readiness.external_ref}`,
+                `- **Title:** ${readiness.title}`,
+                `- **Tender Version:** v${success.tender_version_number}`,
+                `- **Recommendation:** ${codeLabel(readiness.recommendation, "en")} (${readiness.recommendation})`,
+                `- **Exported By:** ${exportedBy}`,
+                `- **Exported At:** ${exportedAt ?? new Date().toISOString()}`,
+                ``,
+                `## Deadlines`,
+                `- **Buyer Timezone (${readiness.deadline_summary.buyer_timezone ?? "UNPUBLISHED"}):** ${readiness.deadline_summary.closing_at_buyer_tz ?? readiness.deadline_summary.closing_at_utc ?? seeNotice}`,
+                `- **Local Timezone (${readiness.deadline_summary.user_timezone}):** ${readiness.deadline_summary.closing_at_user_tz ?? readiness.deadline_summary.closing_at_utc ?? seeNotice}`,
+                ``,
+                `## Qualified Suppliers (${suppliers.items.length})`,
+                supplierLines || `- ${noneLabel}`,
+                ``,
+                `## Approved Bid Sections (${sectionsRes.sections.length})`,
+                sectionLines || `- ${noneLabel}`,
+                ``,
+              ].join("\n");
 
         triggerDownload(
-          `CYRKIL_${refSlug}_v${success.tender_version_number}_dossier.md`,
+          `CYRKIL_${refSlug}_v${success.tender_version_number}_working_summary.md`,
           md,
           "text/markdown;charset=utf-8"
         );
       }
+    } catch (err) {
+      setError(formatExportError(err, locale));
     } finally {
       setDownloading(null);
     }
@@ -227,7 +302,7 @@ export function ExportLockGate({
         setPreview(res);
       }
     } catch (err) {
-      setError(err instanceof BffHttpError ? err.message : String(err));
+      setError(formatExportError(err, locale));
     } finally {
       setLoadingPreview(false);
     }
@@ -243,10 +318,12 @@ export function ExportLockGate({
           <Lock className="h-4 w-4 text-premium" />
           <div>
             <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-              Export Lock Gate
+              {locale === "fr" ? "Porte de Verrouillage d'Export" : "Export Lock Gate"}
             </h2>
             <p className="text-xs text-muted">
-              Stale-version &amp; supplier compliance enforcement before official submission
+              {locale === "fr"
+                ? "Contrôle des versions obsolètes et de la conformité fournisseurs avant soumission officielle"
+                : "Stale-version & supplier compliance enforcement before official submission"}
             </p>
           </div>
         </div>
@@ -260,7 +337,9 @@ export function ExportLockGate({
             className="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs"
           >
             <FileWarning className="h-4 w-4 text-caution" />
-            Draft Preview (Non-Submittable)
+            {locale === "fr"
+              ? "Aperçu Brouillon (Non Soumissionnable)"
+              : "Draft Preview (Non-Submittable)"}
           </button>
 
           <button
@@ -271,7 +350,9 @@ export function ExportLockGate({
             className="btn-cta inline-flex items-center gap-2 px-5 py-2 text-xs"
           >
             <FileCheck2 className="h-4 w-4" />
-            Export Official Bid Package
+            {locale === "fr"
+              ? "Exporter le Dossier d'Offre Officiel"
+              : "Export Official Bid Package"}
           </button>
         </div>
       </div>
@@ -304,26 +385,43 @@ export function ExportLockGate({
               <AlertOctagon className="h-5 w-5 text-critical" />
               <h3 className="text-sm font-semibold">{t("governance.blockedTitle")}</h3>
             </div>
-            <span
-              title={codeLabel(blocked.code, locale)}
-              className="rounded-md border border-critical/35 bg-critical/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-critical"
-            >
-              {blocked.code} · v{blocked.current_tender_version}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-critical">
+                {codeLabel(blocked.code, locale)}
+              </span>
+              <span
+                title={codeLabel(blocked.code, locale)}
+                className="rounded-md border border-critical/35 bg-critical/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-critical"
+              >
+                {blocked.code} · v{blocked.current_tender_version}
+              </span>
+            </div>
           </div>
 
           {blocked.blocking_sections.length === 0 &&
           blocked.missing_documents.length === 0 &&
           blocked.non_compliant_suppliers.length === 0 ? (
             <div className="mt-4 rounded-lg border border-caution/30 bg-surface p-3.5 text-xs text-caution">
-              At least one qualified <strong>COMPLIANT</strong> supplier is required before official export. Open <strong>Sourcing &amp; Landed Cost</strong> to add and qualify a supplier.
+              {locale === "fr" ? (
+                <>
+                  Au moins un fournisseur qualifié <strong>COMPLIANT</strong> est requis avant l&apos;export officiel. Ouvrez{" "}
+                  <strong>Fournisseurs &amp; Coût Rendu</strong> pour ajouter et qualifier un fournisseur.
+                </>
+              ) : (
+                <>
+                  At least one qualified <strong>COMPLIANT</strong> supplier is required before official export. Open{" "}
+                  <strong>Sourcing &amp; Landed Cost</strong> to add and qualify a supplier.
+                </>
+              )}
             </div>
           ) : null}
 
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             <div>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-critical">
-                Blocking Sections ({blocked.blocking_sections.length})
+                {locale === "fr"
+                  ? `Sections bloquantes (${blocked.blocking_sections.length})`
+                  : `Blocking Sections (${blocked.blocking_sections.length})`}
               </h4>
               <ul className="mt-2 space-y-2 text-xs">
                 {blocked.blocking_sections.map((sec) => (
@@ -333,16 +431,24 @@ export function ExportLockGate({
                   >
                     <div className="flex items-center justify-between gap-2 font-semibold text-foreground">
                       <span title={sec.section_key}>{codeLabel(sec.section_key, locale)}</span>
-                      <span title={sec.status} className="text-[11px] text-critical">
-                        {codeLabel(sec.status, locale)}
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-[11px] text-critical">
+                          {codeLabel(sec.status, locale)}
+                        </span>
+                        <span className="font-mono text-[10px] text-critical">
+                          {sec.status}
+                        </span>
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-secondary">
-                      Reviewer: {sec.assigned_reviewer_name ?? "Unassigned"}
+                      {locale === "fr" ? "Réviseur :" : "Reviewer:"}{" "}
+                      {sec.assigned_reviewer_name ??
+                        (locale === "fr" ? "Non assigné" : "Unassigned")}
                     </p>
                     {sec.missing_items.length > 0 && (
                       <p className="mt-1 font-mono text-[10px] text-caution">
-                        Missing: {sec.missing_items.join(", ")}
+                        {locale === "fr" ? "Manquants :" : "Missing:"}{" "}
+                        {sec.missing_items.join(", ")}
                       </p>
                     )}
                   </li>
@@ -352,10 +458,14 @@ export function ExportLockGate({
 
             <div>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-critical">
-                Missing Documents ({blocked.missing_documents.length})
+                {locale === "fr"
+                  ? `Documents manquants (${blocked.missing_documents.length})`
+                  : `Missing Documents (${blocked.missing_documents.length})`}
               </h4>
               {blocked.missing_documents.length === 0 ? (
-                <p className="mt-2 text-xs text-muted">None</p>
+                <p className="mt-2 text-xs text-muted">
+                  {locale === "fr" ? "Aucun" : "None"}
+                </p>
               ) : (
                 <ul className="mt-2 space-y-1.5 text-xs">
                   {blocked.missing_documents.map((doc, idx) => (
@@ -372,10 +482,14 @@ export function ExportLockGate({
 
             <div>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-critical">
-                Non-Compliant Suppliers ({blocked.non_compliant_suppliers.length})
+                {locale === "fr"
+                  ? `Fournisseurs non conformes (${blocked.non_compliant_suppliers.length})`
+                  : `Non-Compliant Suppliers (${blocked.non_compliant_suppliers.length})`}
               </h4>
               {blocked.non_compliant_suppliers.length === 0 ? (
-                <p className="mt-2 text-xs text-muted">None</p>
+                <p className="mt-2 text-xs text-muted">
+                  {locale === "fr" ? "Aucun" : "None"}
+                </p>
               ) : (
                 <ul className="mt-2 space-y-2 text-xs">
                   {blocked.non_compliant_suppliers.map((sup) => (
@@ -385,11 +499,16 @@ export function ExportLockGate({
                     >
                       <div className="flex items-center justify-between gap-2 font-semibold text-foreground">
                         <span>{sup.legal_name}</span>
-                        <span
-                          title={codeLabel(sup.compliance_status, locale)}
-                          className="font-mono text-[10px] text-critical"
-                        >
-                          {sup.compliance_status}
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-[11px] text-critical">
+                            {codeLabel(sup.compliance_status, locale)}
+                          </span>
+                          <span
+                            title={codeLabel(sup.compliance_status, locale)}
+                            className="font-mono text-[10px] text-critical"
+                          >
+                            {sup.compliance_status}
+                          </span>
                         </span>
                       </div>
                       {sup.gap_reasons.length > 0 && (
@@ -417,7 +536,9 @@ export function ExportLockGate({
               <CheckCircle2 className="h-5 w-5 text-success" />
               <div>
                 <h3 className="text-sm font-semibold">
-                  Official Submittable Bid Package Exported
+                  {locale === "fr"
+                    ? "Dossier d'Offre Officiel Soumissionnable Exporté"
+                    : "Official Submittable Bid Package Exported"}
                 </h3>
                 {activeTender ? (
                   <p className="text-xs text-secondary">
@@ -427,22 +548,28 @@ export function ExportLockGate({
               </div>
             </div>
             <span className="rounded-md border border-success/35 bg-success/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-success">
-              Tender v{success.tender_version_number}
+              {locale === "fr" ? "AO" : "Tender"} v{success.tender_version_number}
             </span>
           </div>
 
           <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
             <div className="rounded-lg border border-border bg-surface px-3 py-2">
               <span className="font-mono text-[10px] uppercase text-muted">
-                Exported By
+                {locale === "fr" ? "Exporté par" : "Exported By"}
               </span>
               <div className="mt-0.5 font-medium text-foreground">
-                {actor ? `${actor.name} · ${actor.title}` : "Authorized Reviewer"}
+                {actor
+                  ? `${actor.name} · ${actor.title}`
+                  : locale === "fr"
+                    ? "Réviseur habilité"
+                    : "Authorized Reviewer"}
               </div>
             </div>
             <div className="rounded-lg border border-border bg-surface px-3 py-2">
               <span className="font-mono text-[10px] uppercase text-muted">
-                Export Timestamp (UTC)
+                {locale === "fr"
+                  ? "Horodatage d'export (UTC)"
+                  : "Export Timestamp (UTC)"}
               </span>
               <div className="mt-0.5 font-mono text-xs tabular-nums text-foreground">
                 {exportedAt ?? new Date().toISOString()}
@@ -467,7 +594,13 @@ export function ExportLockGate({
               ) : (
                 <Copy className="h-3 w-3" />
               )}
-              {copiedSha ? "Copied" : "Copy SHA-256"}
+              {copiedSha
+                ? locale === "fr"
+                  ? "Copié"
+                  : "Copied"
+                : locale === "fr"
+                  ? "Copier SHA-256"
+                  : "Copy SHA-256"}
             </button>
           </div>
 
@@ -480,7 +613,13 @@ export function ExportLockGate({
               className="btn-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs"
             >
               <Download className="h-3.5 w-3.5" />
-              {downloading === "md" ? "Preparing…" : "Download Bid Dossier (.md)"}
+              {downloading === "md"
+                ? locale === "fr"
+                  ? "Préparation…"
+                  : "Preparing…"
+                : locale === "fr"
+                  ? "Télécharger le résumé de travail (.md)"
+                  : "Download Working Summary (.md)"}
             </button>
             <button
               type="button"
@@ -490,7 +629,13 @@ export function ExportLockGate({
               className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
             >
               <FileJson className="h-3.5 w-3.5 text-primary" />
-              {downloading === "json" ? "Preparing…" : "Download Audit Manifest (.json)"}
+              {downloading === "json"
+                ? locale === "fr"
+                  ? "Préparation…"
+                  : "Preparing…"
+                : locale === "fr"
+                  ? "Télécharger le résumé de travail (.json)"
+                  : "Download Working Summary (.json)"}
             </button>
           </div>
         </div>
@@ -508,14 +653,20 @@ export function ExportLockGate({
               <h3 className="font-mono text-sm font-bold uppercase tracking-wider">
                 {preview.watermark}
               </h3>
+              {locale === "fr" ? (
+                <span className="text-xs font-medium">
+                  (Aperçu brouillon non soumissionnable)
+                </span>
+              ) : null}
             </div>
             <span className="font-mono text-xs text-caution">
               v{preview.tender_version_number} · submittable: false
             </span>
           </div>
           <p className="mt-3 text-xs text-caution">
-            Blocking sections remaining: {preview.blocking_sections.length} · Missing
-            documents: {preview.missing_documents.length}
+            {locale === "fr"
+              ? `Sections bloquantes restantes : ${preview.blocking_sections.length} · Documents manquants : ${preview.missing_documents.length}`
+              : `Blocking sections remaining: ${preview.blocking_sections.length} · Missing documents: ${preview.missing_documents.length}`}
           </p>
         </div>
       )}

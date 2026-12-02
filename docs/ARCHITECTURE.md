@@ -25,10 +25,10 @@ flowchart TB
   MCPServer["services/mcp-tender-server — Local Read-Only MCP Connector"]
 
   Browser -->|"HTTPS / Session Cookie"| WebBFF
-  WebBFF -->|"X-Tenant-ID, X-Actor-ID, X-Actor-Role"| CoreAPI
+  WebBFF -->|"X-Tenant-ID, X-Actor-ID, X-Request-ID"| CoreAPI
   CoreAPI -->|"SQLAlchemy Async + SET LOCAL app.current_tenant_id"| Postgres
   CoreAPI -->|"Internal HTTP + Strict JSON Schema"| AIWorker
-  CoreAPI -->|"MCP Read-Only Tools (Notices, PDFs, Addenda, HS)"| MCPServer
+  MCPServer["services/mcp-tender-server — Standalone Read-Only MCP Connector"]
   AIWorker -->|"pgvector Read-Only Similarity Lookup"| Postgres
 
   subgraph PhaseB ["Phase B — Post-Phase-A Verification Additions"]
@@ -48,10 +48,10 @@ flowchart TB
 
 | Component | Allowed Responsibilities | Strictly Forbidden |
 | --- | --- | --- |
-| **`apps/web` (Next.js 16 BFF)** | Render CYRKIL UI (`DESIGN_SYSTEM.md`), manage auth session, inject `X-Tenant-ID`/`X-Actor-ID`/`X-Actor-Role`, proxy BFF API routes. | Direct DB queries, business logic, trusting client-supplied `X-Tenant-ID`, bypassing `409 Conflict` export gates. |
-| **`services/core-api` (FastAPI Monolith)** | Unified tender lifecycle, state machine, optimistic locking, addendum cascade, cert-expiry & sanctions checks, partner scoring, `Decimal` landed-cost math, timezone-safe deadlines, SHA-256 audit log, outbox, hard `409` export gate. | Delegating any approval, compliance, scoring, or financial calculation to an LLM; using `float` for money. |
-| **`services/ai-worker` (Python Sidecar)** | PDF/BOQ layout parsing, RAG HS-code/clause extraction with mandatory citations, EN/FR/AR translation, strict Pydantic + citation guardrail (`NEEDS_REVIEW` fallback). | Mutating tender/bid state, writing to `audit_log` or `bid_sections`, approving suppliers, guessing missing deadlines. |
-| **`services/mcp-tender-server` (MCP)** | Read-only exposure of TED EU notices, PDFs, addenda, HS tariff schedules, and source coverage metadata. | Any write/mutation tools, submitting bids/enquiries, bypassing source ToS. |
+| **`apps/web` (Next.js 16 BFF)** | Render CYRKIL UI (`DESIGN_SYSTEM.md`), manage demo-actor/Basic Auth session, inject `X-Tenant-ID`/`X-Actor-ID`/`X-Request-ID`, re-fetch live notices server-side (`TED_EU`, `BOAMP_FR`, `WORLD_BANK`, `SAM_GOV`), proxy BFF API routes. | Direct DB queries, business logic, trusting client-supplied `X-Tenant-ID` or notice payloads, bypassing `409 Conflict` export gates. |
+| **`services/core-api` (FastAPI Monolith)** | Unified tender lifecycle, state machine, DB-backed role checks (`users.role`, never headers), optimistic locking, addendum cascade, cert-expiry & sanctions checks, partner scoring, `Decimal` landed-cost math, timezone-safe deadlines, SHA-256 audit log, outbox recording (no delivery worker yet), hard `409` export gate. | Delegating any approval, compliance, scoring, or financial calculation to an LLM; trusting HTTP role headers; using `float` for money. |
+| **`services/ai-worker` (Python Sidecar)** | PDF/BOQ layout parsing, RAG HS-code/clause extraction with mandatory citations, EN/FR/AR translation, strict Pydantic + citation guardrail (`NEEDS_REVIEW` fallback; `offline_fixture` returns `NEEDS_REVIEW` / `NOT_TRANSLATED_OFFLINE_FIXTURE`). | Mutating tender/bid state, writing to `audit_log` or `bid_sections`, approving suppliers, guessing missing deadlines. |
+| **`services/mcp-tender-server` (MCP)** | Standalone read-only MCP server for external agents (TED EU notices, PDFs, addenda, HS tariff schedules, source coverage, simulated trial sanctions); not called by `core-api` or `apps/web`. | Any write/mutation tools, submitting bids/enquiries, bypassing source ToS. |
 | **`services/analytics-duckdb` (Phase B)** | Read-only analytical aggregations (demand vs. awarded quantities with explicit scope/period disclaimers), called **only** server-to-server by the BFF (`/api/bff/analytics/*` → `ANALYTICS_URL`). Attaches Postgres `READ_ONLY` as `cyrkil_readonly` over non-tenant `market_award_records`. | Writing to transactional tables, altering RLS state, being called by the browser or by `core-api`. |
 
 ---
@@ -121,7 +121,11 @@ cyrkil-tender-platform-/
 │   │   │   └── versions/
 │   │   │       ├── 0001_initial_schema.py
 │   │   │       ├── 0002_rls_and_audit_triggers.py
-│   │   │       └── 0003_pgvector_indexes.py
+│   │   │       ├── 0003_pgvector_indexes.py
+│   │   │       ├── 0004_competitor_enhancements_and_idempotency.py
+│   │   │       ├── 0005_audit_truncate_guard.py
+│   │   │       ├── 0006_market_award_records.py
+│   │   │       └── 0007_bid_enquiry_created_at.py
 │   │   ├── app/
 │   │   │   ├── main.py
 │   │   │   ├── config.py
@@ -175,6 +179,7 @@ cyrkil-tender-platform-/
 │       │   └── router.py
 │       └── tests/
 ├── tests/                                  # Phase B Full Suite
+│   ├── *.check.ts                          # Web unit checks run in CI (tsx)
 │   ├── integration/
 │   ├── contract/
 │   └── e2e/                                # Playwright G1-G7 + theme/i18n specs
@@ -492,6 +497,10 @@ erDiagram
   3. Re-evaluate every `supplier_evaluation` against v2 requirements: if a required certificate is missing or expires before `closing_at_utc + bid_validity_days`, set `compliance_status = 'NON_COMPLIANT'` and record exact `gap_reasons_json`.
   4. Transition all affected `bid_sections` (`TECHNICAL_OFFER`, `SUPPLIER_SELECTION`, `FINANCIAL_OFFER`) from `APPROVED` → `NEEDS_REAPPROVAL`, bind `assigned_reviewer_id` to the named owner, increment `version`, and cancel stale deadline reminders in `outbox_events`.
   5. Append `ADDENDUM_IMPACT_PROPAGATED` to `audit_log`.
+- **Role-Gated Approvals & Export (DB-Backed):**
+  - `core-api` reads the actor's role from the `users` table (`(tenant_id, actor_id)`), never from HTTP headers (`403 ROLE_NOT_PERMITTED` on denial).
+  - `TECHNICAL_OFFER` and `SUPPLIER_SELECTION` require `TECHNICAL_BID_LEAD` (or `AUTHORIZED_SIGNATORY`); `FINANCIAL_OFFER` requires `COMMERCIAL_LEAD` (or `AUTHORIZED_SIGNATORY`); `ADMINISTRATIVE_FILE`, unlisted sections, and final non-preview export (`draft_preview = false`) require `AUTHORIZED_SIGNATORY`.
+  - Approving a section with `clear_missing_items = true` snapshots `missing_items_json` and records `acknowledged_missing_items`, `acknowledged_by`, and `acknowledged_at` in `audit_log` (`BID_SECTION_APPROVED`).
 - **Hard Export & Final Approval Gate (`HTTP 409 Conflict`):**
   - `POST /api/v1/tenders/{id}/bids/export` checks:
     1. Every `bid_section.status == 'APPROVED'`.
@@ -549,6 +558,7 @@ erDiagram
   - Guardrail normalizes whitespace and verifies `verbatim_quote` exists in the parsed text of `page_number`.
   - If verification fails, citation is missing, or confidence `< 0.80`, the field is coerced to `verification_status = "NEEDS_REVIEW"`.
   - Every response includes `ai_disclosure: "AI SYSTEM — NOT A HUMAN"`.
+  - **Offline Fixture (`AI_PROVIDER=offline_fixture`):** HS/CPV matching returns `verification_status = "NEEDS_REVIEW"` (`confidence = 0.0`) and translation returns `translation_status = "NOT_TRANSLATED_OFFLINE_FIXTURE"` with un-translated normalized text.
 
 ### 5.2 Local Read-Only MCP Server (`services/mcp-tender-server`)
 Exposed tools (strictly read-only):
@@ -559,7 +569,9 @@ Exposed tools (strictly read-only):
 - `lookup_hs_tariff(hs_code, origin_country, dest_country)`
 - `get_source_coverage()` — includes **TED (EU)**, **BOAMP (France)**, **UNGM**, **SAM.gov**, **World Bank**, and **Etimad**
 - `search_ted_live(query, limit=5)` — live read-only POST lookup against `https://api.ted.europa.eu/v3/notices/search`
-- `screen_sanctions_entity(entity_name, country=None)` — read-only EU/UN/OFAC/World Bank debarment check
+- `screen_sanctions_entity(entity_name, country=None)` — simulated local trial registry check (`sanctions_source = "SIMULATED_TRIAL_REGISTRY"`, always returns `NEEDS_REVIEW`, never `CLEAR` and never claims live EU/UN/OFAC/WB feeds)
+
+`mcp-tender-server` is a standalone read-only MCP connector for external agents (stdio / HTTP `/mcp`) and is not called at runtime by `core-api` or `apps/web`.
 
 **SSRF & Scraping Guardrails:**
 - **Zero Unauthorized Scraping:** Only official APIs (TED API v3, BOAMP), OCDS feeds, or user-supplied BYOT documents are permitted.
@@ -571,13 +583,14 @@ Registered identically in `../.agents/mcp_config.json`, `../.mcp.json`, and `.mc
 
 ## 6. REST API Contracts (`core-api` & Next.js BFF)
 
-All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`, or `mcp-tender-server` directly). The BFF resolves the authenticated user/tenant session and forwards `X-Tenant-ID`, `X-Actor-ID`, `X-Actor-Role`, and `X-Request-ID` to `core-api` `/api/v1/*`.
+All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`, or `mcp-tender-server` directly). The BFF resolves the demo-actor/Basic Auth session (no SSO yet) and forwards `X-Tenant-ID`, `X-Actor-ID`, and `X-Request-ID` to `core-api` `/api/v1/*`; authorization roles are always read from PostgreSQL `users.role`, never from HTTP headers.
 
 **Cross-Cutting HTTP & Resilience Controls:**
 - **Structured Logging & Correlation:** Every request propagates or generates `X-Request-ID` and emits structured JSON logs (`timestamp`, `level`, `request_id`, `tenant_id`, `method`, `path`, `status`, `latency_ms`).
 - **CORS & Rate-Limit Scaffolding:** Configured via `ALLOWED_CORS_ORIGINS` (strictly locked to the Next.js origin) and `RATE_LIMIT_RPM` per-tenant/IP sliding-window middleware.
-- **Idempotency:** Mutating endpoints (`ingest`, `addenda/ingest`, `transition`, `bids/export`) accept `Idempotency-Key` backed by `idempotency_keys`; matching `request_hash` replays the stored response, while mismatched payloads return `HTTP 422` / `409`.
-- **Resilience Primitives:** Outbound calls to `ai-worker` and `mcp-tender-server` enforce strict `HTTP_TIMEOUT_SECONDS`, bounded retries with exponential backoff + full jitter, and a circuit breaker (`CB_FAILURE_THRESHOLD`, `CB_RECOVERY_SECONDS`).
+- **Idempotency:** Mutating endpoints (`POST /api/v1/tenders/import`, `POST /api/v1/tenders/{id}/suppliers`, `addenda/ingest`, `transition`, `bids/export`) require `Idempotency-Key` backed by `idempotency_keys`; matching `request_hash` replays the stored response, while mismatched payloads return `HTTP 422` / `409`.
+- **Live Portal Search & Trusted Import (`/api/bff/tenders/import-live`):** Searches 4 official portals (`TED_EU`, `BOAMP_FR`, `WORLD_BANK`, `SAM_GOV`; `SAM_GOV` requires `SAM_GOV_API_KEY`, otherwise it reports `SAM_GOV_API_KEY not configured` and shows as unavailable). On import, the BFF accepts `{portal, external_ref}` and re-fetches the notice server-side from the official portal (`422 NOTICE_NOT_FOUND_AT_SOURCE` if missing, `502 SOURCE_UNAVAILABLE` if unreachable) before calling `POST /api/v1/tenders/import`.
+- **Resilience Primitives:** Outbound calls to `ai-worker` enforce strict `HTTP_TIMEOUT_SECONDS`, bounded retries with exponential backoff + full jitter, and a circuit breaker (`CB_FAILURE_THRESHOLD`, `CB_RECOVERY_SECONDS`). `outbox_events` rows are recorded transactionally, with no background delivery worker yet.
 
 | Endpoint | Method | Purpose & Key Contract Behavior |
 | --- | --- | --- |
@@ -586,7 +599,8 @@ All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`,
 | `/metrics` | `GET` | *(Phase B)* Prometheus metrics endpoint. |
 | `/api/v1/tenders` | `GET` | List unified canonical tenders for current tenant (filterable by sector/country/status). |
 | `/api/v1/tenders/search?q=...` | `GET` | Full-text search across `tender_clauses.search_tsv` (GIN) and tender titles/refs. |
-| `/api/v1/tenders/ingest` | `POST` | Ingest v1 notice + PDFs via MCP/BYOT; archives SHA-256 docs; emits `audit_log` + `outbox_events`. |
+| `/api/v1/tenders/import` | `POST` | Import a server-verified live portal notice (`Idempotency-Key` required); emits `audit_log` + `outbox_events`. |
+| `/api/v1/tenders/{id}/suppliers` | `POST` | Qualify and add a supplier evaluation to the active version (`Idempotency-Key` required). |
 | `/api/v1/tenders/{id}` | `GET` | Unified tender record with active version, dual-timezone deadlines, and source coverage. |
 | `/api/v1/tenders/{id}/versions` | `GET` | Version history (`v1`, `v2`, ...) with SHA-256 hashes and publication timestamps. |
 | `/api/v1/tenders/{id}/addenda/ingest` | `POST` | Ingest official addendum v2 under **same** `tender.id`; triggers deterministic invalidation cascade. |
@@ -630,7 +644,7 @@ All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`,
 | Task | Agent & Skills | INPUT → OUTPUT → VERIFY |
 | --- | --- | --- |
 | **S2.1** Docker Compose & Postgres Init | `devops-engineer` (`deployment-procedures`) | **IN:** `docs/ARCHITECTURE.md` → **OUT:** `docker-compose.yml`, `.env.example`, `infra/postgres/init.sql` (`pgvector`, `cyrkil_app`, `cyrkil_readonly`) → **VERIFY:** `docker compose config` passes; Postgres starts healthy. |
-| **S2.2** Alembic Schema, RLS & Audit Triggers | `database-architect` (`database-design`) | **IN:** ERD in Section 3 → **OUT:** `services/core-api/alembic/versions/0001..0003.py` (all tables, `FORCE ROW LEVEL SECURITY`, `audit_log` immutability trigger, `pgvector` index) → **VERIFY:** `alembic upgrade head` succeeds; `psql` as `cyrkil_app` confirms 0 cross-tenant rows visible. |
+| **S2.2** Alembic Schema, RLS & Audit Triggers | `database-architect` (`database-design`) | **IN:** ERD in Section 3 → **OUT:** `services/core-api/alembic/versions/0001..0007.py` (all tables, `FORCE ROW LEVEL SECURITY`, `audit_log` immutability trigger, `pgvector` index, `idempotency_keys`, `market_award_records`) → **VERIFY:** `alembic upgrade head` succeeds; `psql` as `cyrkil_app` confirms 0 cross-tenant rows visible. |
 | **S2.3** Read-Only `mcp-tender-server` | `backend-specialist` (`mcp-builder`) | **IN:** TED v1/v2 fixtures, TED API v3, BOAMP/coverage & HS `8413.70` tariff data → **OUT:** `services/mcp-tender-server` exposing 8 read-only tools → **VERIFY:** MCP unit tests pass; no write tools exist. |
 | **S2.4** Dual-Agent MCP Config Sync | `devops-engineer` | **IN:** `mcp-tender-server` command → **OUT:** Identical `../.agents/mcp_config.json`, `../.mcp.json`, & `.mcp.json` → **VERIFY:** `Compare-Object` returns empty (strict parity). |
 | **S2.5** Idempotent Trial Seed Script | `backend-specialist` (`python-patterns`) | **IN:** Section 7 dataset → **OUT:** `services/core-api/app/seed/trial_seed.py` → **VERIFY:** Running seed twice produces `tender_count=1`, `suppliers=2`, `partners=3` without duplicates. |
@@ -666,5 +680,5 @@ All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`,
 | **S5.2** Prometheus + Grafana Observability | `devops-engineer` | **IN:** `core-api` & `ai-worker` `/metrics` → **OUT:** `docker-compose.observability.yml`, `prometheus.yml`, `cyrkil-tenders.json` dashboard → **VERIFY:** Prometheus targets `UP`; Grafana loads dashboard. |
 | **S5.3** Integration & OpenAPI Contract Tests | `test-engineer` (`testing-patterns`) | **IN:** `core-api` OpenAPI schema + BFF → **OUT:** `tests/integration/` & `tests/contract/` → **VERIFY:** All contract schemas & RLS/409 invariants pass. |
 | **S5.4** Playwright E2E Suite (Gates G1–G7) | `test-engineer` (`webapp-testing`) | **IN:** Running Phase A+B stack → **OUT:** `tests/e2e/` proving G1–G7 (v1 ingest → approve → v2 addendum → `409` block → named re-approval → export + dark/light toggle) → **VERIFY:** Playwright passes headless against Chrome. |
-| **S5.5** GitHub Actions CI/CD (Deploy Gated) | `devops-engineer` | **IN:** Test suites + Dockerfiles → **OUT:** `.github/workflows/ci-cd.yml` (Lint → Unit → Integration → Contract → E2E → Build → `deploy` job with `if: false` / manual Future Work gate) → **VERIFY:** Workflow YAML lints cleanly. |
+| **S5.5** GitHub Actions CI/CD (Deploy Gated) | `devops-engineer` | **IN:** Test suites + Dockerfiles → **OUT:** `.github/workflows/ci-cd.yml` (Lint → Unit → `tests/*.check.ts` → Integration → Contract → E2E → Build → `deploy` job with `if: false` / manual Future Work gate) → **VERIFY:** Workflow YAML lints cleanly. |
 | **S5.6** Phase X Final Workspace Verification | `project-planner` | **IN:** Completed repo → **OUT:** `validate_kit.py`, `checklist.py`, `verify_all.py` reports → **VERIFY:** Zero critical errors; ready for stakeholder demo. |
