@@ -32,7 +32,7 @@
 
 ## 2. Database Migrations (Alembic) & Rollback
 
-Migrations run against `DATABASE_ADMIN_URL` (never `cyrkil_app`).
+Migrations (`0001_initial_schema.py` through `0007_bid_enquiry_created_at.py` in `services/core-api/alembic/versions/`) run against `DATABASE_ADMIN_URL` (never `cyrkil_app`).
 
 - **Apply all migrations:**
   ```powershell
@@ -79,7 +79,8 @@ Run these checks after migrations and seeding:
 3. **Evidence Vault Immutability:**
    - Attempt `UPDATE audit_log SET action = 'TAMPERED' WHERE ...;` or `DELETE FROM audit_log;` -> PostgreSQL trigger must raise `AUDIT_LOG_IMMUTABLE`.
    - Call `GET /api/v1/tenders/{id}/audit-log/verify` (via BFF) -> returns `{"valid": true, "event_count": N}`.
-4. **Hard `409` Export Gate:**
+4. **Role-Gated Approvals & Hard `409` Export Gate:**
+   - Approvals read `users.role` from PostgreSQL (never HTTP headers): `TECHNICAL_OFFER`/`SUPPLIER_SELECTION` require `TECHNICAL_BID_LEAD` (or `AUTHORIZED_SIGNATORY`), `FINANCIAL_OFFER` requires `COMMERCIAL_LEAD` (or `AUTHORIZED_SIGNATORY`), and `ADMINISTRATIVE_FILE` + final export require `AUTHORIZED_SIGNATORY`. Approving with `clear_missing_items=true` writes `acknowledged_missing_items` to `audit_log`.
    - Ingest Addendum v2 (`TED-2026-418920-COR1`) -> confirm `bid_sections` transition to `NEEDS_REAPPROVAL` and `POST /api/v1/tenders/{id}/bids/export` returns `HTTP 409 Conflict` (`STALE_VERSION_APPROVAL_BLOCKED`).
 
 ---
@@ -91,6 +92,7 @@ Run these checks after migrations and seeding:
   ```bash
   uvx ruff check --isolated --select E9,F63,F7,F82 services tests
   (cd services/core-api && uv run --extra dev python -m pytest -q)
+  for f in tests/*.check.ts; do npx --yes tsx "$f"; done
   (cd apps/web && npx tsc --noEmit && npm run build)
   ```
 
@@ -200,7 +202,7 @@ After an intentional `core-api` API change, refresh the contract snapshot with `
 
 ## 9. All-Vercel Services + Neon Postgres (EU)
 
-The root [`vercel.json`](../vercel.json) deploys four services as one project: `web` (Next.js, the **only** public service, at `/`, behind Basic Auth) and three **internal** Python services, `core-api`, `analytics-duckdb` and `ai-worker`. They are reachable only through service bindings, so `X-Tenant-ID` can never be sent to `core-api` from the internet. `mcp-tender-server` stays local (stdio). Pushes never auto-deploy (`git.deploymentEnabled: false`).
+The root [`vercel.json`](../vercel.json) deploys four services as one project: `web` (Next.js, the **only** public service, at `/`, behind Basic Auth) and three **internal** Python services, `core-api`, `analytics-duckdb` and `ai-worker`. They are reachable only through service bindings, so `X-Tenant-ID` can never be sent to `core-api` from the internet. `mcp-tender-server` stays standalone (stdio / HTTP `/mcp`) and is not called by `core-api` or `apps/web`. Pushes never auto-deploy (`git.deploymentEnabled: false`).
 
 | Binding (caller -> target) | Env var injected by Vercel (never set it yourself) |
 | --- | --- |
@@ -230,7 +232,7 @@ $RO_PW  = "<strong-random-password-2>"
 docker run --rm -v "${PWD}/infra/postgres:/sql:ro" pgvector/pgvector:pg16 psql $OWNER_DIRECT -v ON_ERROR_STOP=1 `
   -c "SET cyrkil.app_password = '$APP_PW'" -c "SET cyrkil.readonly_password = '$RO_PW'" -f /sql/init.sql
 
-# 2. Migrations + trial seed (direct endpoint)
+# 2. Migrations (0001–0007) + trial seed (direct endpoint)
 $env:DATABASE_ADMIN_URL    = $OWNER_DIRECT
 $env:DATABASE_APP_SYNC_URL = $OWNER_DIRECT.Replace("neondb_owner:<pw>", "cyrkil_app:$APP_PW")
 cd services/core-api; uv run alembic upgrade head; uv run python -m app.seed.trial_seed; cd ../..
@@ -249,7 +251,8 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 | `DATABASE_APP_URL` | pooled string as `cyrkil_app` (`...@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`) |
 | `ANALYTICS_PG_DSN` | `host=ep-xxx.eu-central-1.aws.neon.tech port=5432 dbname=neondb user=cyrkil_readonly password=<RO_PW> sslmode=require` (direct) |
 | `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | demo login (the app returns `503` on Vercel if unset) |
-| `AI_PROVIDER` | `offline_fixture` |
+| `AI_PROVIDER` | `offline_fixture` (HS matching returns `NEEDS_REVIEW`; translation returns `NOT_TRANSLATED_OFFLINE_FIXTURE`) |
+| `SAM_GOV_API_KEY` | Optional; required for `SAM_GOV` live portal search/import (otherwise `SAM_GOV` shows as unavailable; `TED_EU`, `BOAMP_FR`, `WORLD_BANK` need no key) |
 
    Do **not** set `CORE_API_URL`, `ANALYTICS_URL`, `AI_WORKER_URL` (bindings), `CYRKIL_BFF_SECRET` or `GLOBAL_CONFIG` (tunnel mode only), or any owner credentials.
 4. Deploy: `npx vercel@latest deploy --prod`

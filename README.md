@@ -20,12 +20,13 @@ Bid teams lose tenders to amendments. An addendum changes a certificate requirem
 
 | Principle | How it is enforced |
 | --- | --- |
-| **No LLM makes a decision** | State transitions, eligibility, partner scoring, landed cost and export gating are plain Python/SQL in `core-api`. The AI sidecar only parses, extracts and translates. |
+| **No LLM makes a decision** | State transitions, eligibility, partner scoring, landed cost and export gating are plain Python/SQL in `core-api`. The AI sidecar only parses, extracts and translates (`offline_fixture` returns `NEEDS_REVIEW` on HS matching and `NOT_TRANSLATED_OFFLINE_FIXTURE` on translation). |
+| **Role-gated governance** | Section approvals (`TECHNICAL_OFFER`/`SUPPLIER_SELECTION` → `TECHNICAL_BID_LEAD`, `FINANCIAL_OFFER` → `COMMERCIAL_LEAD`, `ADMINISTRATIVE_FILE` & final export → `AUTHORIZED_SIGNATORY`) read `users.role` from PostgreSQL, never HTTP headers. Clearing missing items on approval logs `acknowledged_missing_items` in `audit_log`. |
 | **Nothing is invented** | Every extracted clause carries `(document_version_id, page, clause_ref, verbatim_quote)`. A quote that is not on the cited page is downgraded to `NEEDS_REVIEW`. A closing time or timezone the notice did not publish is flagged as unpublished, never guessed. |
 | **Tenants cannot see each other** | Every tenant table has `FORCE ROW LEVEL SECURITY`; the app connects as the non-superuser `cyrkil_app` with a transaction-scoped tenant id. |
 | **Money is exact** | `decimal.Decimal` with `ROUND_HALF_UP` and `NUMERIC(18,4)`; no floats anywhere near a price. |
 | **Concurrent edits fail loudly** | Bid sections use optimistic locking (`version`); a stale write gets `409 OPTIMISTIC_LOCK_CONFLICT`, never a silent overwrite. |
-| **Only official sources** | Ingestion is limited to official APIs, OCDS feeds and user-uploaded documents. The MCP connector is read-only, and its live TED v3 search goes through an SSRF host allowlist (`api.ted.europa.eu` only). |
+| **Only official sources** | Live import re-fetches `{portal, external_ref}` server-side (`422` if missing, `502` if unreachable) across TED EU, BOAMP France, World Bank, and SAM.gov (requires `SAM_GOV_API_KEY`). `POST /tenders/import` and `POST /suppliers` require `Idempotency-Key`. |
 
 ## Architecture
 
@@ -36,7 +37,7 @@ flowchart LR
   BFF -->|"read-only"| OLAP["analytics-duckdb"]
   Core --> PG[("PostgreSQL 16 + pgvector<br/>RLS · audit_log · outbox")]
   Core --> AI["ai-worker<br/>parse · cite · translate"]
-  Core --> MCP["mcp-tender-server<br/>read-only MCP"]
+  MCP["mcp-tender-server<br/>standalone read-only MCP"]
   OLAP -->|"cyrkil_readonly, READ_ONLY attach"| PG
 ```
 
@@ -101,7 +102,7 @@ On Windows, use `python -m pytest` (Smart App Control blocks the `pytest.exe` sh
 
 1. **Lint:** ruff, hard errors only.
 2. **Service tests:** pytest for all four Python services against a `pgvector/pgvector:pg16` service container.
-3. **Web:** `tsc --noEmit` and `next build`, with dependency and build caching.
+3. **Web:** `tests/*.check.ts` unit checks (`tsx`), `tsc --noEmit`, and `next build`, with dependency and build caching.
 4. **Full stack:** the integration and contract suites plus Playwright, against the complete Docker Compose stack.
 5. **Security:** gitleaks over the full history, `npm audit`, and `pip-audit`.
 
@@ -124,13 +125,14 @@ Prometheus scrapes `core-api` and `ai-worker`. Grafana (`:3001`) provisions the 
 
 This is a POC, and these are the deliberate gaps:
 
-- **Data:** one simulated trial tender and two tenants, alongside live EU TED v3, BOAMP France, World Bank, and SAM.gov notices that are re-fetched server-side and imported into the workflow.
-- **Authentication:** demo actors plus Basic Auth for the hosted demo. There is no SSO or per-user accounts yet.
-- **Live alerts:** the quick tunnel does not carry server-sent events, so live alert streaming needs a named Cloudflare tunnel.
-- **Production deployment:** not yet built; see [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- **Data:** one simulated trial tender and two tenants, alongside live TED EU, BOAMP France, World Bank, and SAM.gov notices re-fetched server-side by `{portal, external_ref}` (`SAM_GOV` requires `SAM_GOV_API_KEY`, otherwise it shows as unavailable).
+- **Authentication:** demo actors plus Basic Auth for the hosted demo; there is no SSO or per-user accounts yet.
+- **Outbox & MCP:** `outbox_events` rows are recorded transactionally, but no background outbox delivery worker runs yet. `mcp-tender-server` is standalone for external MCP clients and is not called by `core-api` or `apps/web`.
+- **Sanctions & offline AI:** `screen_sanctions_entity` uses `SIMULATED_TRIAL_REGISTRY` (`NEEDS_REVIEW`, never `CLEAR`). With `AI_PROVIDER=offline_fixture`, HS matching returns `NEEDS_REVIEW` and translation returns `NOT_TRANSLATED_OFFLINE_FIXTURE`.
+- **Live alerts & deploy:** the quick tunnel does not carry SSE; `deploy-production` is Phase 2 work (see [`docs/ROADMAP.md`](docs/ROADMAP.md)).
 
 ## Repository conventions
 
 - [`AGENTS.md`](AGENTS.md) is the single source of truth for architecture rules. It is shared by the human team and the AI coding agents working in this repo.
 - UI work follows [`design/DESIGN_SYSTEM.md`](design/DESIGN_SYSTEM.md).
-- Migrations live in `services/core-api/alembic` and always run as the admin role, never as `cyrkil_app`.
+- Migrations (`0001`–`0007`) live in `services/core-api/alembic/versions` and always run as the admin role, never as `cyrkil_app`.
