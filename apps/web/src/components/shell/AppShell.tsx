@@ -131,10 +131,10 @@ export function AppShell({
     <div className="min-h-screen bg-canvas text-foreground">
       {/* Slim Enterprise Top Header */}
       <header className="sticky top-0 z-40 border-b border-border bg-surface">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6">
           {/* Left: Brand + Active Tender Context */}
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex min-w-0 flex-1 basis-auto items-center gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2.5">
               <CyrkilLogo size="sm" />
               <span className="font-display text-sm font-bold tracking-tight text-foreground">
                 CYRKIL
@@ -144,7 +144,7 @@ export function AppShell({
             <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
 
             {tenders.length > 0 && onSelectTender ? (
-              <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-2.5 py-1">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-2.5 py-1 sm:max-w-[240px] lg:max-w-[260px] 2xl:max-w-[320px]">
                 <label htmlFor="workspace-tender-select" className="sr-only">
                   Active Workspace Tender
                 </label>
@@ -153,7 +153,7 @@ export function AppShell({
                   data-testid="workspace-tender-select"
                   value={tenderId}
                   onChange={(e) => onSelectTender(e.target.value)}
-                  className="w-full min-w-0 max-w-[180px] truncate bg-transparent text-xs font-medium text-foreground focus:outline-none lg:max-w-[240px] 2xl:max-w-[320px]"
+                  className="w-full min-w-0 truncate bg-transparent text-xs font-medium text-foreground focus:outline-none"
                 >
                   {tenders.map((item) => (
                     <option
@@ -184,12 +184,12 @@ export function AppShell({
           </div>
 
           {/* Right: Compact Utility Controls + Active Reviewer Identity */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5">
             <div
-              className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-surface-raised px-2 sm:inline-flex"
+              className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-lg border border-border bg-surface-raised px-2"
               title={t("header.actorLabel")}
             >
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/15 font-mono text-[10px] font-bold text-primary">
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[10px] font-bold text-primary">
                 {actorInitials}
               </span>
               <label htmlFor="demo-actor-select" className="sr-only">
@@ -201,7 +201,7 @@ export function AppShell({
                 value={actor.key}
                 disabled={switchingActor}
                 onChange={(e) => void handleActorSelect(e.target.value as DemoActorKey)}
-                className="max-w-[210px] truncate bg-transparent text-xs font-medium text-foreground focus:outline-none"
+                className="min-w-0 max-w-[150px] truncate bg-transparent text-xs font-medium text-foreground focus:outline-none sm:max-w-[210px]"
               >
                 {Object.values(DEMO_ACTORS).map((item) => (
                   <option
@@ -262,7 +262,14 @@ export function AppShell({
                 {locale === "fr" ? "Alertes" : "Alerts"}
               </span>
               {pendingAlertsCount > 0 ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-caution px-1 font-mono text-[10px] font-bold text-black">
+                <span
+                  title={
+                    locale === "fr"
+                      ? `${pendingAlertsCount} enregistré(s)`
+                      : `${pendingAlertsCount} recorded`
+                  }
+                  className="inline-flex h-4 min-w-4 items-center justify-center rounded-full border border-border bg-canvas px-1.5 font-mono text-[10px] font-semibold text-secondary"
+                >
                   {pendingAlertsCount}
                 </span>
               ) : null}
@@ -286,16 +293,16 @@ export function AppShell({
       </header>
 
       {/* Main Layout */}
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 overflow-x-hidden px-4 py-6 sm:px-6 lg:flex-row">
         {/* Linear-style Left Navigation */}
-        <aside className="flex w-full shrink-0 flex-col gap-5 lg:w-60">
-          <nav aria-label="Workspace navigation" className="space-y-5">
+        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-5 lg:w-60">
+          <nav aria-label="Workspace navigation" className="min-w-0 space-y-5">
             {navGroups.map((group) => (
-              <div key={group.heading}>
+              <div key={group.heading} className="min-w-0">
                 <div className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
                   {group.heading}
                 </div>
-                <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+                <div className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-1">
                   {group.items.map(({ id, label, Icon }) => {
                     const active = activeTab === id;
                     return (
@@ -305,7 +312,7 @@ export function AppShell({
                         data-testid={`nav-${id}`}
                         aria-current={active ? "page" : undefined}
                         onClick={() => onTabChange(id)}
-                        className={`relative flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors lg:w-full ${
+                        className={`relative flex min-h-9 max-w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors lg:w-full ${
                           active
                             ? "bg-primary/12 font-semibold text-foreground"
                             : "font-medium text-secondary hover:bg-surface-raised hover:text-foreground"
@@ -340,7 +347,7 @@ export function AppShell({
         </aside>
 
         {/* Active View */}
-        <main className="min-w-0 flex-1 space-y-5">
+        <main className="min-w-0 flex-1 space-y-5 overflow-x-hidden">
           {/* Optional Workflow Guide (Closed by default) */}
           {guideOpen ? (
             <section className="glass-panel rounded-xl p-4 sm:p-5">
