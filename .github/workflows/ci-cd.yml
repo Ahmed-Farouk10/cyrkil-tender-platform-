@@ -88,6 +88,13 @@ jobs:
           key: nextjs-${{ hashFiles('apps/web/package-lock.json') }}-${{ hashFiles('apps/web/src/**') }}
           restore-keys: nextjs-${{ hashFiles('apps/web/package-lock.json') }}-
       - run: npm ci
+      - name: Web unit checks
+        working-directory: .
+        run: |
+          set -e
+          for f in tests/*.check.ts; do
+            npx --yes tsx "$f"
+          done
       - run: npx tsc --noEmit
       - run: npm run build
 
