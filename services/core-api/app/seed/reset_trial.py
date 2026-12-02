@@ -10,6 +10,26 @@ from app.db.urls import psycopg_url
 from app.seed.trial_seed import TENANT_CYRKIL_ID, TENDER_SEED_ID, TENDER_V1_ID, seed_all
 
 
+# Rows created by tests carry a TEST- prefix so a reset can remove them without touching real imports.
+_T = "SELECT id FROM tenders WHERE external_ref LIKE 'TEST-%' AND tenant_id = :t"
+_V = f"SELECT id FROM tender_versions WHERE tender_id IN ({_T})"
+_PURGE_TEST_ROWS = (
+    f"DELETE FROM approval_records WHERE tender_version_id IN ({_V})",
+    f"DELETE FROM bid_enquiries WHERE tender_id IN ({_T})",
+    f"DELETE FROM partner_evaluations WHERE tender_id IN ({_T})",
+    f"DELETE FROM landed_cost_quotes WHERE supplier_evaluation_id IN (SELECT id FROM supplier_evaluations WHERE tender_version_id IN ({_V}))",
+    f"DELETE FROM supplier_evaluations WHERE tender_version_id IN ({_V})",
+    f"DELETE FROM boq_items WHERE tender_version_id IN ({_V})",
+    f"DELETE FROM tender_clauses WHERE tender_version_id IN ({_V})",
+    f"DELETE FROM tender_documents WHERE tender_version_id IN ({_V})",
+    f"DELETE FROM bid_sections WHERE tender_id IN ({_T})",
+    f"DELETE FROM outbox_events WHERE tender_id IN ({_T})",
+    f"DELETE FROM tender_versions WHERE tender_id IN ({_T})",
+    "DELETE FROM supplier_certificates WHERE supplier_id IN (SELECT id FROM suppliers WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t)",
+    "DELETE FROM suppliers WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t AND id NOT IN (SELECT supplier_id FROM supplier_evaluations)",
+)
+
+
 def reset_trial_to_v1() -> None:
     """Delete every post-v1 artefact of the trial tender, then re-run the idempotent seed."""
     admin_engine = create_engine(psycopg_url(settings.database_admin_url))
@@ -29,12 +49,15 @@ def reset_trial_to_v1() -> None:
                 "UPDATE tenders SET current_version_id = :v1, status = 'IN_REVIEW', version = 1 WHERE id = :tid",
                 "DELETE FROM tender_versions WHERE tender_id = :tid AND version_number > 1",
                 "DELETE FROM bid_sections WHERE tender_id = :tid",
+                *_PURGE_TEST_ROWS,
             ):
                 conn.execute(text(sql), params)
             # The immutability trigger is lifted only inside this admin-only, transactional reset.
             conn.execute(text("ALTER TABLE audit_log DISABLE TRIGGER trg_audit_log_immutable"))
             conn.execute(text("DELETE FROM audit_log WHERE tender_id = :tid"), params)
+            conn.execute(text(f"DELETE FROM audit_log WHERE tender_id IN ({_T})"), params)
             conn.execute(text("ALTER TABLE audit_log ENABLE TRIGGER trg_audit_log_immutable"))
+            conn.execute(text(f"DELETE FROM tenders WHERE id IN ({_T})"), params)
     finally:
         admin_engine.dispose()
     seed_all()
