@@ -21,3 +21,9 @@ def test_psycopg_url_keeps_libpq_options() -> None:
 def test_local_urls_are_unchanged() -> None:
     local = "postgresql+asyncpg://cyrkil_app:pw@localhost:5432/cyrkil_tenders"
     assert asyncpg_url(local).render_as_string(hide_password=False) == local
+
+
+def test_bom_and_whitespace_from_pasted_env_values_are_ignored() -> None:
+    pasted = "﻿" + NEON + "\n"
+    assert asyncpg_url(pasted).host == "ep-x-pooler.eu-central-1.aws.neon.tech"
+    assert psycopg_url(pasted).database == "neondb"

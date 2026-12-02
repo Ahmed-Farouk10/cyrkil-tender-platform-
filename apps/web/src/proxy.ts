@@ -13,9 +13,14 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+// Env values pasted via Windows PowerShell 5.1 can carry a byte-order mark or stray whitespace.
+function cleanEnv(value: string | undefined): string | undefined {
+  return value?.replace(/^\uFEFF/, "").trim() || undefined;
+}
+
 export function proxy(request: NextRequest): NextResponse {
-  const user = process.env.BASIC_AUTH_USER;
-  const password = process.env.BASIC_AUTH_PASSWORD;
+  const user = cleanEnv(process.env.BASIC_AUTH_USER);
+  const password = cleanEnv(process.env.BASIC_AUTH_PASSWORD);
 
   if (!user || !password) {
     // Fail closed on Vercel: a missing secret must never publish the app unauthenticated.
@@ -26,7 +31,9 @@ export function proxy(request: NextRequest): NextResponse {
   }
 
   const header = request.headers.get("authorization") ?? "";
-  const expected = `Basic ${btoa(`${user}:${password}`)}`;
+  // UTF-8 base64 (btoa throws InvalidCharacterError on anything outside Latin-1); the 401
+  // challenge declares charset="UTF-8", so browsers send UTF-8 credentials.
+  const expected = `Basic ${Buffer.from(`${user}:${password}`, "utf8").toString("base64")}`;
   if (safeEqual(header, expected)) {
     return NextResponse.next();
   }

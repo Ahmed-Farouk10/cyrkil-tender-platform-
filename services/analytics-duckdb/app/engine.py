@@ -24,7 +24,8 @@ def get_cursor() -> duckdb.DuckDBPyConnection:
             conn = duckdb.connect(":memory:", config=config)
             conn.execute("INSTALL postgres")
             conn.execute("LOAD postgres")
-            dsn = PG_DSN.replace("'", "''")
+            # lstrip/strip: pasted env values (PowerShell 5.1) can carry a BOM or stray whitespace.
+            dsn = PG_DSN.lstrip("\ufeff").strip().replace("'", "''")
             conn.execute(f"ATTACH '{dsn}' AS pg (TYPE postgres, READ_ONLY)")
             _conn = conn
         return _conn.cursor()
