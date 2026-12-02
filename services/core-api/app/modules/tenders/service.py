@@ -22,6 +22,8 @@ class TenderClauseItem(BaseModel):
     category: str
     requirement_text: str
     verification_status: str
+    # The tender version is the document version that clause citations refer to.
+    document_version_id: UUID
 
 
 class TenderClausesResponse(BaseModel):
@@ -223,6 +225,7 @@ class TenderService:
             items.append(
                 TenderClauseItem(
                     id=clause.id,
+                    document_version_id=clause.tender_version_id,
                     clause_ref=clause.clause_ref,
                     page=clause.page_number,
                     category=clause.category,

@@ -926,6 +926,7 @@
       "required": [
         "category",
         "clause_ref",
+        "document_version_id",
         "id",
         "page",
         "requirement_text",
@@ -934,6 +935,7 @@
       "properties": [
         "category",
         "clause_ref",
+        "document_version_id",
         "id",
         "page",
         "requirement_text",
