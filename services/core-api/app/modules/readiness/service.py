@@ -105,6 +105,29 @@ class CreateEnquiryResponse(BaseModel):
     ai_disclosure: str
 
 
+class EnquiryItem(BaseModel):
+    """Saved buyer clarification enquiry draft."""
+
+    id: UUID
+    tender_id: UUID
+    clause_id: UUID
+    clause_ref: str | None = None
+    draft_question: str
+    status: str
+    official_reply: str | None = None
+    requires_human_approval: bool
+    auto_submitted: bool
+    ai_disclosure: str
+
+
+class EnquiryListResponse(BaseModel):
+    """Response envelope for listing saved buyer enquiry drafts."""
+
+    tender_id: UUID
+    total: int
+    items: list[EnquiryItem]
+
+
 def _convert_tz_iso(dt_utc: datetime | None, tz_name: str | None) -> str | None:
     """Convert a UTC datetime to an ISO-8601 string in the target IANA timezone."""
     if dt_utc is None or not tz_name:
@@ -365,3 +388,35 @@ class ReadinessService:
         )
         await session.commit()
         return saved["status_code"], saved["body"]
+
+    async def list_enquiries(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+    ) -> EnquiryListResponse:
+        """List saved buyer clarification enquiry drafts for a tender."""
+        rows = await self._repository.list_bid_enquiries(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+        )
+        if rows is None:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+
+        items = [
+            EnquiryItem(
+                id=enquiry.id,
+                tender_id=enquiry.tender_id,
+                clause_id=enquiry.clause_id,
+                clause_ref=clause_ref,
+                draft_question=enquiry.draft_question,
+                status=enquiry.status,
+                official_reply=enquiry.official_reply,
+                requires_human_approval=True,
+                auto_submitted=False,
+                ai_disclosure=_AI_DISCLOSURE,
+            )
+            for enquiry, clause_ref in rows
+        ]
+        return EnquiryListResponse(tender_id=tender_id, total=len(items), items=items)

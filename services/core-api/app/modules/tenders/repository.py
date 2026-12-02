@@ -384,3 +384,33 @@ class TenderRepository:
 
         await session.commit()
         return tender, True, len(clause_rows)
+
+    async def list_active_clauses(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+    ) -> list[TenderClause] | None:
+        """List clauses for the tender's active version under tenant RLS."""
+        await set_tenant_context(session, tenant_id)
+
+        tender_stmt = select(Tender).where(Tender.tenant_id == tenant_id, Tender.id == tender_id)
+        tender = (await session.execute(tender_stmt)).scalar_one_or_none()
+        if tender is None:
+            return None
+        if tender.current_version_id is None:
+            return []
+
+        clause_stmt = (
+            select(TenderClause)
+            .where(
+                TenderClause.tenant_id == tenant_id,
+                TenderClause.tender_version_id == tender.current_version_id,
+            )
+            .order_by(
+                TenderClause.page_number.asc(),
+                TenderClause.clause_ref.asc(),
+                TenderClause.id.asc(),
+            )
+        )
+        return list((await session.execute(clause_stmt)).scalars().all())

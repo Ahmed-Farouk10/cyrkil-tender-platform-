@@ -13,6 +13,25 @@ from app.db.rls import set_tenant_context
 from app.modules.tenders.repository import TenderRepository
 
 
+class TenderClauseItem(BaseModel):
+    """Clause summary for the active version of a tender."""
+
+    id: UUID
+    clause_ref: str
+    page: int
+    category: str
+    requirement_text: str
+    verification_status: str
+
+
+class TenderClausesResponse(BaseModel):
+    """Response envelope for listing active-version clauses of a tender."""
+
+    tender_id: UUID
+    total: int
+    items: list[TenderClauseItem]
+
+
 class TenderClauseSearchHit(BaseModel):
     """Clause summary returned within a tender search hit."""
 
@@ -181,6 +200,37 @@ class TenderService:
             for t, closing_at_utc, closing_time_published, buyer_timezone in rows
         ]
         return TenderListResponse(total=len(items), items=items)
+
+    async def list_clauses(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+    ) -> TenderClausesResponse:
+        """List active-version clauses for the given tender."""
+        clauses = await self._repository.list_active_clauses(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+        )
+        if clauses is None:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+
+        items: list[TenderClauseItem] = []
+        for clause in clauses:
+            clean_text = " ".join(clause.requirement_text.split())
+            short_text = clean_text if len(clean_text) <= 240 else clean_text[:237].rstrip() + "…"
+            items.append(
+                TenderClauseItem(
+                    id=clause.id,
+                    clause_ref=clause.clause_ref,
+                    page=clause.page_number,
+                    category=clause.category,
+                    requirement_text=short_text,
+                    verification_status=clause.verification_status,
+                )
+            )
+        return TenderClausesResponse(tender_id=tender_id, total=len(items), items=items)
 
     async def import_live_tender(
         self,
