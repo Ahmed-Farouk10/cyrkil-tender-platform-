@@ -13,7 +13,9 @@ import {
   XCircle,
 } from "lucide-react";
 import { BffHttpError, getBidReadiness } from "@/lib/bffClient";
+import { formatBuyerDeadline, formatUserDeadline } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type { BidReadinessResponse } from "@/lib/types";
 
 interface BidReadinessCardProps {
@@ -40,39 +42,6 @@ function getSanctionsBadgeClass(status: BidReadinessResponse["sanctions_gate_sum
       return "border-caution/30 bg-caution/10 text-caution";
     case "BLOCKED":
       return "border-critical/30 bg-critical/10 text-critical";
-  }
-}
-
-function formatReadableDate(
-  iso: string | null | undefined,
-  timeZone?: string,
-  locale?: string
-): string {
-  if (!iso) return "—";
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  const tag = locale === "fr" ? "fr-FR" : "en-GB";
-  try {
-    return new Intl.DateTimeFormat(tag, {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      ...(timeZone ? { timeZone } : {}),
-    }).format(parsed);
-  } catch {
-    try {
-      return new Intl.DateTimeFormat(tag, {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(parsed);
-    } catch {
-      return iso;
-    }
   }
 }
 
@@ -121,7 +90,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
             )}
             {data && (
               <span className="rounded-md border border-border bg-surface-raised px-2 py-0.5 font-mono text-xs text-secondary">
-                v{data.current_version_number} · {data.status}
+                v{data.current_version_number} · {codeLabel(data.status, locale)}
               </span>
             )}
           </div>
@@ -149,7 +118,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
                 <XCircle className="h-4 w-4" />
               )}
               <span>
-                {t("readiness.recommendation")}: {data.recommendation}
+                {t("readiness.recommendation")}: {codeLabel(data.recommendation, locale)}
               </span>
             </div>
           )}
@@ -191,11 +160,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
                 </span>
               </div>
               <div className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-                {formatReadableDate(
-                  data.deadline_summary.closing_at_buyer_tz,
-                  data.deadline_summary.buyer_timezone ?? undefined,
-                  locale
-                )}
+                {formatBuyerDeadline(data.deadline_summary, locale)}
               </div>
               <div className="flex justify-between gap-2 pt-1">
                 <span className="text-[var(--text-muted)]">{t("readiness.userTz")}:</span>
@@ -204,11 +169,7 @@ export function BidReadinessCard({ tenderId, refreshKey }: BidReadinessCardProps
                 </span>
               </div>
               <div className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-                {formatReadableDate(
-                  data.deadline_summary.closing_at_user_tz,
-                  data.deadline_summary.user_timezone,
-                  locale
-                )}
+                {formatUserDeadline(data.deadline_summary, locale)}
               </div>
               <div className="pt-1">
                 <span className="rounded bg-[var(--bg-surface-raised)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">

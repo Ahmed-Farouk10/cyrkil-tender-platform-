@@ -2,6 +2,7 @@
 
 import { CheckCircle2, CircleDot, Clock3, ShieldAlert } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 
 interface PipelineStepperProps {
   currentVersionNumber: number;
@@ -90,7 +91,8 @@ export function PipelineStepper({
             v{currentVersionNumber}
           </span>
           <span
-            className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+            title={status}
+            className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
               needsReapproval
                 ? "border-caution/30 bg-caution/10 text-caution"
                 : isReadyForExport
@@ -98,14 +100,16 @@ export function PipelineStepper({
                   : "border-primary/30 bg-primary/10 text-primary"
             }`}
           >
-            {status}
+            {codeLabel(status, locale)}
           </span>
         </div>
 
         {recommendation ? (
           <span className="font-mono text-xs text-secondary">
             {locale === "fr" ? "Statut décision : " : "Decision: "}
-            <strong className="text-foreground">{recommendation}</strong>
+            <strong className="text-foreground" title={recommendation}>
+              {codeLabel(recommendation, locale)}
+            </strong>
           </span>
         ) : null}
       </div>

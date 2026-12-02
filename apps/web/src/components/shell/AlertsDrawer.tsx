@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Bell, RefreshCw, X, CheckCircle2, Clock, Ban, Radio } from "lucide-react";
 import { listTenderAlerts } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type { OutboxAlertItem } from "@/lib/types";
 
 interface AlertsDrawerProps {
@@ -212,17 +213,18 @@ export function AlertsDrawer({
               >
                 <div className="flex items-start justify-between gap-2">
                   <span
-                    className={`font-mono text-xs font-semibold ${
+                    title={alert.event_type}
+                    className={`text-xs font-semibold ${
                       isCancelled ? "text-muted line-through" : "text-foreground"
                     }`}
                   >
-                    {alert.event_type}
+                    {codeLabel(alert.event_type, locale)}
                   </span>
                   <span
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${badgeClass}`}
                   >
                     <Icon className="h-3 w-3" aria-hidden="true" />
-                    <span>{alert.status}</span>
+                    <span title={alert.status}>{codeLabel(alert.status, locale)}</span>
                   </span>
                 </div>
 

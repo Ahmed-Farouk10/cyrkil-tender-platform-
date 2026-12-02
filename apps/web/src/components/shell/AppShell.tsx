@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Bell,
@@ -8,8 +8,10 @@ import {
   Cpu,
   FileSearch,
   HelpCircle,
+  List,
   LogOut,
   Scale,
+  Search,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -18,15 +20,11 @@ import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
 import { setActiveActor } from "@/lib/bffClient";
 import { DEMO_ACTORS } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
+import type { WorkspaceTab } from "@/lib/navigation";
 import { useTheme } from "@/lib/theme";
 import type { DemoActor, DemoActorKey, TenderSummaryItem } from "@/lib/types";
 
-export type WorkspaceTab =
-  | "workspace"
-  | "sourcing"
-  | "governance"
-  | "market"
-  | "ai-lab";
+const GUIDE_SEEN_KEY = "cyrkil_guide_seen";
 
 interface AppShellProps {
   activeTab: WorkspaceTab;
@@ -59,6 +57,17 @@ export function AppShell({
   const [guideOpen, setGuideOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  // Open the guide on the very first visit only.
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(GUIDE_SEEN_KEY)) return;
+      window.localStorage.setItem(GUIDE_SEEN_KEY, "1");
+      setGuideOpen(true);
+    } catch {
+      // Storage unavailable: the Guide button still works
+    }
+  }, []);
+
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
@@ -80,54 +89,36 @@ export function AppShell({
     }
   };
 
-  const workspaceNavItems: Array<{
-    id: WorkspaceTab;
-    testId: string;
-    label: string;
-    Icon: typeof FileSearch;
+  const fr = locale === "fr";
+  const navGroups: Array<{
+    heading: string;
+    items: Array<{ id: WorkspaceTab; label: string; Icon: typeof FileSearch }>;
   }> = [
     {
-      id: "workspace",
-      testId: "nav-workspace",
-      label: locale === "fr" ? "Espace Appel d'Offres" : "Tender Workspace",
-      Icon: FileSearch,
+      heading: fr ? "Opportunités" : "Opportunities",
+      items: [
+        { id: "tenders", label: fr ? "Appels d'offres" : "Tenders", Icon: List },
+        { id: "search", label: fr ? "Recherche" : "Search", Icon: Search },
+      ],
     },
     {
-      id: "sourcing",
-      testId: "nav-sourcing",
-      label: locale === "fr" ? "Sourcing & Coût Rendu" : "Sourcing & Landed Cost",
-      Icon: Scale,
+      heading: fr ? "Dossier actif" : "Current tender",
+      items: [
+        { id: "workspace", label: fr ? "Espace Appel d'Offres" : "Tender Workspace", Icon: FileSearch },
+        { id: "sourcing", label: fr ? "Sourcing & Coût Rendu" : "Sourcing & Landed Cost", Icon: Scale },
+        { id: "governance", label: fr ? "Gouvernance & Audit" : "Governance & Audit", Icon: ShieldCheck },
+      ],
     },
     {
-      id: "governance",
-      testId: "nav-governance",
-      label: locale === "fr" ? "Gouvernance & Audit" : "Governance & Audit",
-      Icon: ShieldCheck,
-    },
-  ];
-
-  const intelligenceNavItems: Array<{
-    id: WorkspaceTab;
-    testId: string;
-    label: string;
-    Icon: typeof FileSearch;
-  }> = [
-    {
-      id: "market",
-      testId: "nav-market",
-      label: locale === "fr" ? "Intelligence Marché" : "Market Intelligence",
-      Icon: BarChart3,
-    },
-    {
-      id: "ai-lab",
-      testId: "nav-ai-lab",
-      label: locale === "fr" ? "Labo IA Documentaire" : "AI Document Lab",
-      Icon: Cpu,
+      heading: fr ? "Intelligence & IA" : "Intelligence & AI",
+      items: [
+        { id: "market", label: fr ? "Intelligence Marché" : "Market Intelligence", Icon: BarChart3 },
+        { id: "ai-lab", label: fr ? "Labo IA Documentaire" : "AI Document Lab", Icon: Cpu },
+      ],
     },
   ];
 
   const activeTender = tenders.find((item) => item.id === tenderId);
-  const isLiveTender = activeTender ? !activeTender.is_simulated_seed : false;
   const actorInitials = actor.name
     .split(" ")
     .map((p) => p[0])
@@ -153,7 +144,7 @@ export function AppShell({
             <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
 
             {tenders.length > 0 && onSelectTender ? (
-              <div className="flex items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-2.5 py-1">
+              <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-2.5 py-1">
                 <label htmlFor="workspace-tender-select" className="sr-only">
                   Active Workspace Tender
                 </label>
@@ -162,7 +153,7 @@ export function AppShell({
                   data-testid="workspace-tender-select"
                   value={tenderId}
                   onChange={(e) => onSelectTender(e.target.value)}
-                  className="max-w-[180px] truncate bg-transparent font-mono text-xs font-medium text-foreground focus:outline-none sm:max-w-[240px]"
+                  className="w-full min-w-0 max-w-[180px] truncate bg-transparent text-xs font-medium text-foreground focus:outline-none lg:max-w-[240px] 2xl:max-w-[320px]"
                 >
                   {tenders.map((item) => (
                     <option
@@ -170,20 +161,22 @@ export function AppShell({
                       value={item.id}
                       className="bg-surface text-foreground"
                     >
-                      {item.is_simulated_seed ? "[SEED]" : "[LIVE]"} {item.external_ref} · {item.buyer_country}
+                      {item.is_simulated_seed ? "[SEED]" : "[LIVE]"}{" "}
+                      {item.title.length > 44 ? `${item.title.slice(0, 43)}…` : item.title} (
+                      {item.external_ref})
                     </option>
                   ))}
                 </select>
               </div>
             ) : null}
 
-            {isLiveTender ? (
-              <span className="hidden items-center gap-1.5 rounded-md border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-success uppercase md:inline-flex">
+            {!activeTender ? null : !activeTender.is_simulated_seed ? (
+              <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-success uppercase xl:inline-flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
                 LIVE OFFICIAL TENDER
               </span>
             ) : (
-              <span className="hidden items-center gap-1.5 rounded-md border border-premium/35 bg-premium/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-premium uppercase md:inline-flex">
+              <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-premium/35 bg-premium/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-premium uppercase xl:inline-flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-premium" aria-hidden="true" />
                 SIMULATED TRIAL SEED
               </span>
@@ -297,81 +290,44 @@ export function AppShell({
         {/* Linear-style Left Navigation */}
         <aside className="flex w-full shrink-0 flex-col gap-5 lg:w-60">
           <nav aria-label="Workspace navigation" className="space-y-5">
-            <div>
-              <div className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
-                {locale === "fr" ? "Dossier" : "Workspace"}
-              </div>
-              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
-                {workspaceNavItems.map(({ id, testId, label, Icon }) => {
-                  const active = activeTab === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      data-testid={testId}
-                      onClick={() => onTabChange(id)}
-                      className={`relative flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors lg:w-full ${
-                        active
-                          ? "bg-primary/12 font-semibold text-foreground"
-                          : "font-medium text-secondary hover:bg-surface-raised hover:text-foreground"
-                      }`}
-                    >
-                      {active ? (
-                        <span
-                          className="absolute top-1.5 bottom-1.5 left-0 hidden w-0.5 rounded-full bg-primary lg:block"
+            {navGroups.map((group) => (
+              <div key={group.heading}>
+                <div className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
+                  {group.heading}
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+                  {group.items.map(({ id, label, Icon }) => {
+                    const active = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        data-testid={`nav-${id}`}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => onTabChange(id)}
+                        className={`relative flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors lg:w-full ${
+                          active
+                            ? "bg-primary/12 font-semibold text-foreground"
+                            : "font-medium text-secondary hover:bg-surface-raised hover:text-foreground"
+                        }`}
+                      >
+                        {active ? (
+                          <span
+                            className="absolute top-1.5 bottom-1.5 left-0 hidden w-0.5 rounded-full bg-primary lg:block"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${active ? "text-primary" : "text-muted"}`}
                           aria-hidden="true"
                         />
-                      ) : null}
-                      <Icon
-                        className={`h-4 w-4 shrink-0 ${
-                          active ? "text-primary" : "text-muted"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate">{label}</span>
-                    </button>
-                  );
-                })}
+                        <span className="truncate">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-
-            <div>
-              <div className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
-                {locale === "fr" ? "Intelligence & IA" : "Intelligence & AI"}
-              </div>
-              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
-                {intelligenceNavItems.map(({ id, testId, label, Icon }) => {
-                  const active = activeTab === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      data-testid={testId}
-                      onClick={() => onTabChange(id)}
-                      className={`relative flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors lg:w-full ${
-                        active
-                          ? "bg-primary/12 font-semibold text-foreground"
-                          : "font-medium text-secondary hover:bg-surface-raised hover:text-foreground"
-                      }`}
-                    >
-                      {active ? (
-                        <span
-                          className="absolute top-1.5 bottom-1.5 left-0 hidden w-0.5 rounded-full bg-primary lg:block"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                      <Icon
-                        className={`h-4 w-4 shrink-0 ${
-                          active ? "text-primary" : "text-muted"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate">{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            ))}
           </nav>
 
           {/* Governance & Compliance Note */}
@@ -393,14 +349,14 @@ export function AppShell({
                   <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
                   <span className="font-display text-sm font-semibold text-foreground">
                     {locale === "fr"
-                      ? "Parcours Bid-to-Audit en 4 étapes"
-                      : "4-Step Bid-to-Audit Workflow"}
+                      ? "De la recherche à l'export en 4 étapes"
+                      : "From search to export in 4 steps"}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setGuideOpen(false)}
-                  aria-label="Close guide"
+                  aria-label={fr ? "Fermer le guide" : "Close guide"}
                   className="btn-secondary inline-flex h-7 w-7 items-center justify-center"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -410,40 +366,36 @@ export function AppShell({
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 {[
                   {
-                    tab: "workspace" as const,
+                    tab: "search" as const,
                     step: "01",
-                    title: locale === "fr" ? "Rechercher & Analyser" : "Research & Readiness",
-                    desc:
-                      locale === "fr"
-                        ? "Recherchez clauses et historiques, vérifiez les délais et testez COR1 v2."
-                        : "Search tenders, clauses & awards; inspect deadlines and test COR1 v2.",
+                    title: fr ? "Trouver" : "Find a tender",
+                    desc: fr
+                      ? "Cherchez sur les portails officiels et importez un avis."
+                      : "Search the official portals and import a notice.",
+                  },
+                  {
+                    tab: "workspace" as const,
+                    step: "02",
+                    title: fr ? "Décider" : "Decide to bid",
+                    desc: fr
+                      ? "Vérifiez la date limite, les documents manquants et la recommandation."
+                      : "Check the deadline, missing documents and the recommendation.",
                   },
                   {
                     tab: "sourcing" as const,
-                    step: "02",
-                    title: locale === "fr" ? "Sourcer & Chiffrer" : "Source & Price",
-                    desc:
-                      locale === "fr"
-                        ? "Comparez la conformité usine, scorez les partenaires et calculez le coût rendu."
-                        : "Compare factory compliance, score local partners & calculate landed cost.",
+                    step: "03",
+                    title: fr ? "Sourcer & Chiffrer" : "Source & price",
+                    desc: fr
+                      ? "Comparez la conformité des fournisseurs et calculez le coût rendu."
+                      : "Compare supplier compliance and calculate landed cost.",
                   },
                   {
                     tab: "governance" as const,
-                    step: "03",
-                    title: locale === "fr" ? "Valider & Exporter" : "Approve & Export",
-                    desc:
-                      locale === "fr"
-                        ? "Approuvez les 4 sections, testez le blocage 409 et vérifiez la chaîne SHA-256."
-                        : "Sign off all 4 sections, test the 409 lock & verify the SHA-256 Vault.",
-                  },
-                  {
-                    tab: "market" as const,
                     step: "04",
-                    title: locale === "fr" ? "Intelligence Marché" : "Market Intelligence",
-                    desc:
-                      locale === "fr"
-                        ? "Analysez la demande par acheteur/pays et filtrez les attributions passées."
-                        : "Analyze demand by buyer/country & filter competitor award history.",
+                    title: fr ? "Valider & Exporter" : "Approve & export",
+                    desc: fr
+                      ? "Approuvez les 4 sections, exportez le dossier et vérifiez le journal."
+                      : "Sign off all 4 sections, export the bid and verify the audit trail.",
                   },
                 ].map((item) => {
                   const isCurrent = activeTab === item.tab;

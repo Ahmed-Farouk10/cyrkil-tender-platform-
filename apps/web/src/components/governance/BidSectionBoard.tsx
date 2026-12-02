@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { BffHttpError, listBidSections, transitionBidSection } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type { BidSectionItem, DemoActor } from "@/lib/types";
 
 interface BidSectionBoardProps {
@@ -47,7 +48,7 @@ export function BidSectionBoard({
   refreshKey,
   onDataChanged,
 }: BidSectionBoardProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [sections, setSections] = useState<BidSectionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -96,8 +97,8 @@ export function BidSectionBoard({
       });
       setActionToast(
         targetStatus === "APPROVED"
-          ? `Signed off ${sec.section_key} as ${actor?.name ?? "Reviewer"}`
-          : `Submitted ${sec.section_key} for review as ${actor?.name ?? "Reviewer"}`
+          ? `${locale === "fr" ? "Approuvé" : "Signed off"}: ${codeLabel(sec.section_key, locale)} · ${actor?.name ?? "Reviewer"}`
+          : `${locale === "fr" ? "Soumis en revue" : "Submitted for review"}: ${codeLabel(sec.section_key, locale)} · ${actor?.name ?? "Reviewer"}`
       );
       await loadSections();
       onDataChanged();
@@ -108,7 +109,7 @@ export function BidSectionBoard({
             ? err.detail
             : JSON.stringify(err.detail);
         setErrorBanner(
-          `Optimistic lock conflict (HTTP 409) on ${sec.section_key}: ${detailText}`
+          `${locale === "fr" ? "Conflit de version (HTTP 409)" : "Optimistic lock conflict (HTTP 409)"} · ${codeLabel(sec.section_key, locale)}: ${detailText}`
         );
         await loadSections();
       } else {
@@ -160,7 +161,8 @@ export function BidSectionBoard({
           </div>
           {actorQueue.length > 0 ? (
             <span className="font-mono text-[11px] text-primary">
-              Queue: {actorQueue.join(" · ")}
+              {locale === "fr" ? "File : " : "Queue: "}
+            {actorQueue.map((key) => codeLabel(key, locale)).join(" · ")}
             </span>
           ) : null}
         </div>
@@ -224,8 +226,8 @@ export function BidSectionBoard({
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-mono text-sm font-semibold text-foreground">
-                        {sec.section_key}
+                      <h3 className="text-sm font-semibold text-foreground" title={sec.section_key}>
+                        {codeLabel(sec.section_key, locale)}
                       </h3>
                       {isInQueue ? (
                         <span className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
@@ -237,8 +239,11 @@ export function BidSectionBoard({
                       <span className="rounded bg-surface px-2 py-0.5 font-mono text-[11px] tabular-nums text-muted">
                         v{sec.version}
                       </span>
+                      <span className="text-xs text-secondary">
+                        {codeLabel(sec.status, locale)}
+                      </span>
                       <span
-                        className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${sectionStatusStyle(sec.status)}`}
+                        className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold ${sectionStatusStyle(sec.status)}`}
                       >
                         {sec.status}
                       </span>

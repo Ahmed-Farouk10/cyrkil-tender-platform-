@@ -68,8 +68,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   const loginUrl = new URL("/login", request.url);
-  if (pathname !== "/" && pathname.startsWith("/") && !pathname.startsWith("//")) {
-    loginUrl.searchParams.set("next", pathname);
+  const target = pathname + request.nextUrl.search;
+  if (target !== "/" && !target.startsWith("//")) {
+    loginUrl.searchParams.set("next", target);
   }
   return NextResponse.redirect(loginUrl);
 }

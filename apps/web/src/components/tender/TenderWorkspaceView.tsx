@@ -8,14 +8,14 @@ import {
   FileWarning,
   ShieldCheck,
 } from "lucide-react";
-import type { WorkspaceTab } from "@/components/shell/AppShell";
 import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
 import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
-import { ClauseSearchPanel } from "@/components/tender/ClauseSearchPanel";
-import { ConnectorRegistryPanel } from "@/components/tender/ConnectorRegistryPanel";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
 import { getBidReadiness } from "@/lib/bffClient";
+import { formatBuyerDeadline, formatUserDeadline } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
+import type { WorkspaceTab } from "@/lib/navigation";
 import type { BidReadinessResponse } from "@/lib/types";
 
 interface TenderWorkspaceViewProps {
@@ -23,41 +23,6 @@ interface TenderWorkspaceViewProps {
   refreshKey: number;
   onDataChanged: () => void;
   onNavigateTab?: (tab: WorkspaceTab) => void;
-  onTenderImported?: (
-    tenderId: string,
-    meta?: { externalRef: string; title: string }
-  ) => void;
-}
-
-function formatReadableDate(
-  iso: string | null | undefined,
-  timeZone?: string,
-  dateOnly = false
-): string {
-  if (!iso) return "—";
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit" }),
-      ...(timeZone ? { timeZone } : {}),
-    }).format(parsed);
-  } catch {
-    try {
-      return new Intl.DateTimeFormat("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(parsed);
-    } catch {
-      return iso;
-    }
-  }
 }
 
 export function TenderWorkspaceView({
@@ -65,11 +30,9 @@ export function TenderWorkspaceView({
   refreshKey,
   onDataChanged,
   onNavigateTab,
-  onTenderImported,
 }: TenderWorkspaceViewProps) {
   const { locale, t } = useI18n();
   const [readiness, setReadiness] = useState<BidReadinessResponse | null>(null);
-  const [selectedCountry, setSelectedCountry] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -166,9 +129,10 @@ export function TenderWorkspaceView({
             </span>
             <span
               data-testid="readiness-recommendation"
-              className={`rounded-md border px-3 py-1 font-mono text-xs font-bold tracking-wider uppercase ${recBadgeClass}`}
+              title={readiness.recommendation}
+              className={`rounded-md border px-3 py-1 text-sm font-bold ${recBadgeClass}`}
             >
-              {readiness.recommendation}
+              {codeLabel(readiness.recommendation, locale)}
             </span>
           </div>
         </div>
@@ -183,12 +147,7 @@ export function TenderWorkspaceView({
                 {dl.buyer_timezone ?? (locale === "fr" ? "NON PUBLIÉ" : "UNPUBLISHED")})
               </div>
               <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {/* No published zone: UTC rendering keeps the notice's own digits. */}
-                {formatReadableDate(
-                  dl.closing_at_buyer_tz ?? dl.closing_at_utc,
-                  dl.buyer_timezone ?? "UTC",
-                  !dl.closing_time_published
-                )}
+                {formatBuyerDeadline(dl, locale)}
               </div>
             </div>
           </div>
@@ -200,13 +159,7 @@ export function TenderWorkspaceView({
                 {t("readiness.userTz")} ({dl.user_timezone})
               </div>
               <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {/* Converting needs both a published time and a published zone. */}
-                {dl.closing_time_published && dl.timezone_published
-                  ? formatReadableDate(
-                      dl.closing_at_user_tz ?? dl.closing_at_utc,
-                      dl.user_timezone
-                    )
-                  : "—"}
+                {formatUserDeadline(dl, locale)}
               </div>
             </div>
           </div>
@@ -299,17 +252,17 @@ export function TenderWorkspaceView({
               </span>
               <ArrowRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             </button>
+            <button
+              type="button"
+              data-testid="find-more-tenders"
+              onClick={() => onNavigateTab("search")}
+              className="text-xs font-medium text-primary hover:underline sm:ml-auto"
+            >
+              {locale === "fr" ? "Trouver d'autres appels d'offres →" : "Find more tenders →"}
+            </button>
           </div>
         ) : null}
       </section>
-
-      {/* Unified Opportunity & Clause Research Hub */}
-      <ClauseSearchPanel
-        refreshKey={refreshKey}
-        externalCountry={selectedCountry}
-        onOpenMarket={onNavigateTab ? () => onNavigateTab("market") : undefined}
-        onTenderImported={onTenderImported}
-      />
 
       {/* Pipeline Stepper */}
       <PipelineStepper
@@ -340,16 +293,6 @@ export function TenderWorkspaceView({
           </p>
         </section>
       )}
-
-      {/* Procurement Portal Connector Registry */}
-      <ConnectorRegistryPanel
-        onSelectCountry={(code) => {
-          setSelectedCountry(code);
-          document
-            .getElementById("unified-research-hub")
-            ?.scrollIntoView({ behavior: "smooth" });
-        }}
-      />
     </div>
   );
 }

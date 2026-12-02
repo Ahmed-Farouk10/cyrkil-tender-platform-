@@ -5,6 +5,7 @@ import { Bot, CheckCircle2, MessageSquarePlus, X } from "lucide-react";
 import { BffHttpError, createEnquiry, searchTenders } from "@/lib/bffClient";
 import { DEFAULT_CLAUSE_ID } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type { CreateEnquiryResponse, TenderSummaryItem } from "@/lib/types";
 
 interface EnquiryDrafterModalProps {
@@ -18,7 +19,7 @@ export function EnquiryDrafterModal({
   activeTender,
   onDataChanged,
 }: EnquiryDrafterModalProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [clauseId, setClauseId] = useState(DEFAULT_CLAUSE_ID);
   const [draftQuestion, setDraftQuestion] = useState(
@@ -111,7 +112,7 @@ export function EnquiryDrafterModal({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-success">
               <CheckCircle2 className="h-4 w-4" />
-              Draft Saved ({saved.status})
+              Draft Saved ({codeLabel(saved.status, locale)})
             </span>
             <div className="flex flex-wrap gap-2 font-mono text-[11px]">
               <span className="rounded border border-border bg-surface px-2 py-0.5 text-secondary">
