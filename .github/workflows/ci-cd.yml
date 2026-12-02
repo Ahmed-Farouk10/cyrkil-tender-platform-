@@ -92,7 +92,7 @@ jobs:
       - run: npm run build
 
   e2e:
-    needs: [python-tests, web-build]
+    needs: python-lint  # e2e builds its own stack; only gate on the 8 s lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
