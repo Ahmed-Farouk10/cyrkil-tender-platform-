@@ -584,3 +584,28 @@ export interface MarketAwardsResponse {
   awards: MarketAwardRecord[];
   competitors: MarketCompetitor[];
 }
+
+export interface LivePortalNotice {
+  id: string;
+  portal: "TED_EU" | "BOAMP_FR";
+  external_ref: string;
+  title: string;
+  buyer_name: string;
+  country: string;
+  cpv_codes: string[];
+  published_on: string | null;
+  deadline: string | null;
+  official_url: string;
+}
+
+export interface LivePortalSearchResponse {
+  query: string;
+  country: string;
+  total_ted: number;
+  total_boamp: number;
+  items: LivePortalNotice[];
+  sources: {
+    ted: "ok" | "error";
+    boamp: "ok" | "error" | "skipped";
+  };
+}

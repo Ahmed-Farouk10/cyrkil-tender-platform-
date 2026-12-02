@@ -14,6 +14,7 @@ import type {
   DemoActorKey,
   LandedCostCalculateRequest,
   LandedCostCalculateResponse,
+  LivePortalSearchResponse,
   PartnerScoreRequest,
   PartnerScoreResponse,
   SupplierComparisonResponse,
@@ -268,4 +269,19 @@ export async function getMarketDemand(): Promise<MarketDemandResponse> {
 
 export async function getMarketAwards(): Promise<MarketAwardsResponse> {
   return requestBff<MarketAwardsResponse>("/api/bff/analytics/awards");
+}
+
+export async function searchLivePortals(
+  q: string,
+  country = "ALL",
+  limit = 8
+): Promise<LivePortalSearchResponse> {
+  const params = new URLSearchParams({
+    q,
+    country,
+    limit: String(limit),
+  });
+  return requestBff<LivePortalSearchResponse>(
+    `/api/bff/tenders/live-search?${params.toString()}`
+  );
 }

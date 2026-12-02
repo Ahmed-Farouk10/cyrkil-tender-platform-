@@ -1,11 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowRight, Database, FileText, Globe2, Search, Trophy } from "lucide-react";
+import {
+  ArrowRight,
+  Database,
+  ExternalLink,
+  FileText,
+  Globe2,
+  Radio,
+  Search,
+  Trophy,
+} from "lucide-react";
 import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
-import { getMarketAwards, searchTenders } from "@/lib/bffClient";
+import {
+  getMarketAwards,
+  searchLivePortals,
+  searchTenders,
+} from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
-import type { MarketAwardRecord, TenderSearchItem } from "@/lib/types";
+import type {
+  LivePortalNotice,
+  LivePortalSearchResponse,
+  MarketAwardRecord,
+  TenderSearchItem,
+} from "@/lib/types";
 
 interface ClauseSearchPanelProps {
   refreshKey: number;
@@ -14,13 +32,27 @@ interface ClauseSearchPanelProps {
 
 const QUICK_CHIPS = [
   "all",
+  "electronics",
+  "solar",
+  "medical",
   "pump",
   "IE4",
-  "ISO 9001",
   "8413.70",
-  "42122220-8",
   "Lyon",
-  "Grundfos",
+];
+
+const COUNTRY_PILLS = [
+  "ALL",
+  "FR",
+  "DE",
+  "ES",
+  "IT",
+  "BE",
+  "NL",
+  "PL",
+  "FI",
+  "SE",
+  "NO",
 ];
 
 function highlightMatch(text: string, query: string) {
@@ -63,21 +95,43 @@ export function ClauseSearchPanel({
   const [query, setQuery] = useState("pump");
   const [countryFilter, setCountryFilter] = useState<string>("ALL");
   const [results, setResults] = useState<TenderSearchItem[]>([]);
+  const [liveData, setLiveData] = useState<LivePortalSearchResponse | null>(
+    null
+  );
   const [awards, setAwards] = useState<MarketAwardRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const runSearch = useCallback(async (q: string) => {
+  const runSearch = useCallback(async (q: string, country: string) => {
     const trimmed = q.trim();
     if (!trimmed) {
       setResults([]);
+      setLiveData(null);
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const res = await searchTenders(trimmed, 15);
-      setResults(res.items);
+      const [localRes, liveRes] = await Promise.allSettled([
+        searchTenders(trimmed, 15),
+        searchLivePortals(trimmed, country, 8),
+      ]);
+
+      if (localRes.status === "fulfilled") {
+        setResults(localRes.value.items);
+      } else {
+        setResults([]);
+      }
+
+      if (liveRes.status === "fulfilled") {
+        setLiveData(liveRes.value);
+      } else {
+        setLiveData(null);
+      }
+
+      if (localRes.status === "rejected" && liveRes.status === "rejected") {
+        setError("Search failed. Please try again.");
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Search failed");
     } finally {
@@ -86,11 +140,11 @@ export function ClauseSearchPanel({
   }, []);
 
   useEffect(() => {
-    void runSearch(query);
+    void runSearch(query, countryFilter);
     void getMarketAwards()
       .then((res) => setAwards(res.awards))
       .catch(() => {
-        // Non-fatal: active tender search still works even if analytics is unavailable
+        // Non-fatal: live portal & active tender search still work
       });
     // Re-run current search when tender data refreshes (e.g. after v2 ingest)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,15 +152,13 @@ export function ClauseSearchPanel({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void runSearch(query);
+    void runSearch(query, countryFilter);
   };
 
-  const countries = useMemo(() => {
-    const set = new Set<string>();
-    for (const item of results) set.add(item.buyer_country);
-    for (const aw of awards) set.add(aw.buyer_country);
-    return ["ALL", ...Array.from(set).sort()];
-  }, [results, awards]);
+  const handleCountryClick = (code: string) => {
+    setCountryFilter(code);
+    void runSearch(query, code);
+  };
 
   const filteredTenders = useMemo(() => {
     if (countryFilter === "ALL") return results;
@@ -140,6 +192,10 @@ export function ClauseSearchPanel({
     });
   }, [awards, query, countryFilter]);
 
+  const liveItems: LivePortalNotice[] = liveData?.items ?? [];
+  const totalLiveCount =
+    (liveData?.total_ted ?? 0) + (liveData?.total_boamp ?? 0);
+
   return (
     <section
       className="glass-panel rounded-2xl p-5 sm:p-6"
@@ -151,14 +207,14 @@ export function ClauseSearchPanel({
             <Search className="h-5 w-5 text-highlight" aria-hidden="true" />
             <h2 className="font-display text-lg font-bold text-foreground sm:text-xl">
               {locale === "fr"
-                ? "Centre de Recherche Unifié — Appels d'Offres, Clauses & Historique"
+                ? "Centre de Recherche Unifié — Portails Officiels en Direct, Clauses & Historique"
                 : "Unified Opportunity & Clause Research Hub"}
             </h2>
           </div>
           <p className="mt-1 text-xs text-muted">
             {locale === "fr"
-              ? "Interrogez simultanément les appels d'offres actifs (PostgreSQL + RLS), les clauses sourcées et les 14 attributions historiques (DuckDB)."
-              : "Search across active monitored tenders, cited clauses (PostgreSQL + RLS), and 14 historical procurement awards (DuckDB) in one query."}
+              ? "Recherchez en direct dans TED (UE) & BOAMP (France), dans vos appels d'offres suivis (PostgreSQL + RLS) et dans les 14 attributions historiques (DuckDB)."
+              : "Search live open tenders from EU TED & BOAMP France, active monitored workspace clauses (PostgreSQL + RLS), and 14 historical awards (DuckDB)."}
           </p>
         </div>
         <AiDisclosureBadge compact />
@@ -177,8 +233,8 @@ export function ClauseSearchPanel({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               locale === "fr"
-                ? "Rechercher par produit, pays, acheteur, norme, code SH/CPV (ex: pump, France, 8413.70, IE4, all)…"
-                : "Search by product, country, buyer, standard, HS/CPV code (e.g. pump, France, 8413.70, IE4, all)…"
+                ? "Rechercher tout sujet : electronics, solar, medical, pump, IE4, 8413.70, all…"
+                : "Search any topic: electronics, solar, medical, pump, IE4, 8413.70, all…"
             }
             data-testid="clause-search-input"
             className="w-full rounded-xl border border-border bg-surface-raised py-2.5 pr-3 pl-10 text-sm text-foreground placeholder:text-muted focus:border-highlight/60 focus:outline-none"
@@ -210,7 +266,7 @@ export function ClauseSearchPanel({
               type="button"
               onClick={() => {
                 setQuery(term);
-                void runSearch(term);
+                void runSearch(term, countryFilter);
               }}
               className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition ${
                 query.trim().toLowerCase() === term.toLowerCase()
@@ -227,14 +283,14 @@ export function ClauseSearchPanel({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Globe2 className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
-          {countries.map((code) => (
+        <div className="flex flex-wrap items-center gap-1">
+          <Globe2 className="mr-1 h-3.5 w-3.5 text-muted" aria-hidden="true" />
+          {COUNTRY_PILLS.map((code) => (
             <button
               key={code}
               type="button"
-              onClick={() => setCountryFilter(code)}
-              className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold transition ${
+              onClick={() => handleCountryClick(code)}
+              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold transition ${
                 countryFilter === code
                   ? "border-primary/60 bg-primary/20 text-foreground"
                   : "border-border bg-surface-raised text-muted hover:text-foreground"
@@ -246,15 +302,29 @@ export function ClauseSearchPanel({
         </div>
       </div>
 
-      {/* Result Summary Strip */}
-      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {/* 3-Column Result Summary Strip */}
+      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="flex items-center justify-between rounded-xl border border-success/30 bg-success/5 px-3.5 py-2.5">
+          <div className="flex items-center gap-2 text-xs text-secondary">
+            <Radio className="h-4 w-4 text-success" aria-hidden="true" />
+            <span>
+              {locale === "fr"
+                ? "Portails Officiels (TED + BOAMP)"
+                : "Live Portals (TED + BOAMP)"}
+            </span>
+          </div>
+          <span className="font-mono text-sm font-bold text-success">
+            {totalLiveCount.toLocaleString()}
+          </span>
+        </div>
+
         <div className="flex items-center justify-between rounded-xl border border-border bg-surface-raised/60 px-3.5 py-2.5">
           <div className="flex items-center gap-2 text-xs text-secondary">
             <Database className="h-4 w-4 text-highlight" aria-hidden="true" />
             <span>
               {locale === "fr"
-                ? "Appels d'offres actifs trouvés"
-                : "Active Monitored Tenders"}
+                ? "Dossier Suivi (Workspace)"
+                : "Active Workspace"}
             </span>
           </div>
           <span className="font-mono text-sm font-bold text-foreground">
@@ -267,8 +337,8 @@ export function ClauseSearchPanel({
             <Trophy className="h-4 w-4 text-premium" aria-hidden="true" />
             <span>
               {locale === "fr"
-                ? "Attributions historiques correspondantes"
-                : "Historical Market Awards"}
+                ? "Attributions Historiques"
+                : "Historical Awards"}
             </span>
           </div>
           <span className="font-mono text-sm font-bold text-foreground">
@@ -283,19 +353,98 @@ export function ClauseSearchPanel({
         </div>
       ) : null}
 
-      {/* Active Tender & Clause Results */}
-      <div className="mt-4 space-y-3">
-        {filteredTenders.length === 0 &&
+      <div className="mt-4 space-y-4">
+        {/* Live Public Tenders from EU TED & BOAMP France */}
+        {liveItems.length > 0 ? (
+          <div
+            className="rounded-xl border border-success/25 bg-surface/70 p-4"
+            data-testid="live-portal-results"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+              <div className="flex items-center gap-2">
+                <Radio className="h-4 w-4 text-success" aria-hidden="true" />
+                <h3 className="font-display text-sm font-semibold text-foreground">
+                  {locale === "fr"
+                    ? "Appels d'Offres Publics en Direct (EU TED & BOAMP France)"
+                    : "Live Public Tenders (EU TED & BOAMP France)"}
+                </h3>
+                <span className="rounded-full border border-success/40 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
+                  LIVE OFFICIAL
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-muted">
+                TED: {liveData?.total_ted.toLocaleString() ?? 0} · BOAMP:{" "}
+                {liveData?.total_boamp.toLocaleString() ?? 0}
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {liveItems.map((notice) => (
+                <div
+                  key={notice.id}
+                  className="flex flex-col justify-between rounded-xl border border-border bg-surface-raised/70 p-3.5 text-xs transition hover:border-highlight/40"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-mono text-[11px] font-semibold text-highlight">
+                        {notice.external_ref}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-secondary">
+                          {notice.portal === "TED_EU" ? "TED EU" : "BOAMP FR"} ·{" "}
+                          {notice.country}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-1.5 font-medium leading-snug text-foreground">
+                      {highlightMatch(notice.title, query)}
+                    </div>
+
+                    <div className="mt-1 text-[11px] text-muted">
+                      {notice.buyer_name}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 text-[11px]">
+                    <div className="font-mono text-muted">
+                      {notice.published_on ? `Pub: ${notice.published_on}` : ""}
+                      {notice.deadline
+                        ? ` · Due: ${notice.deadline.slice(0, 10)}`
+                        : " · Deadline in notice"}
+                    </div>
+                    <a
+                      href={notice.official_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-highlight hover:underline"
+                    >
+                      <span>
+                        {locale === "fr" ? "Avis officiel" : "Official Notice"}
+                      </span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Empty State */}
+        {liveItems.length === 0 &&
+        filteredTenders.length === 0 &&
         filteredAwards.length === 0 &&
         !loading &&
         !error ? (
           <p className="rounded-xl border border-border bg-surface-raised/50 p-4 text-center text-xs text-muted">
             {locale === "fr"
-              ? "Aucun résultat trouvé. Essayez « all », « pump », « IE4 » ou réinitialisez le filtre pays."
-              : "No matching opportunities or awards. Try “all”, “pump”, “IE4”, or reset the country filter."}
+              ? "Aucun résultat trouvé. Essayez « all », « electronics », « pump » ou réinitialisez le filtre pays."
+              : "No matching opportunities or awards. Try “all”, “electronics”, “pump”, or reset the country filter."}
           </p>
         ) : null}
 
+        {/* Active Workspace Tenders & Clauses */}
         {filteredTenders.map((tender) => (
           <div
             key={tender.id}
