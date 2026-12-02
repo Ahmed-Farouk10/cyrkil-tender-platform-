@@ -399,7 +399,10 @@ export function SupplierComparisonMatrix({
                     ) : (
                       <XCircle className="h-3.5 w-3.5" />
                     )}
-                    {codeLabel(item.compliance_status, locale)}
+                    <span>{item.compliance_status}</span>
+                    <span className="font-sans font-normal opacity-80">
+                      {codeLabel(item.compliance_status, locale)}
+                    </span>
                   </span>
                 </div>
 
