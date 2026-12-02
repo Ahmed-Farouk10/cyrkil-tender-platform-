@@ -7,6 +7,39 @@ import { useI18n } from "@/lib/i18n";
 import { safeNextPath } from "@/lib/safeNext";
 import { useTheme } from "@/lib/theme";
 
+const SERVER_ERROR_FR: Record<string, string> = {
+  "Invalid username or password.":
+    "Nom d'utilisateur ou mot de passe invalide.",
+  "Invalid request body.":
+    "Requête de connexion invalide.",
+  "Authentication is not configured on this deployment.":
+    "L'authentification n'est pas configurée sur ce déploiement.",
+};
+
+function localizeAuthError(
+  rawError: string | null,
+  locale: "en" | "fr"
+): string | null {
+  if (!rawError) return null;
+  if (rawError === "__NETWORK_ERROR__") {
+    return locale === "fr"
+      ? "Impossible de contacter le serveur d'authentification."
+      : "Unable to reach the authentication service.";
+  }
+  if (rawError === "__GENERIC_ERROR__") {
+    return locale === "fr"
+      ? "Identifiants invalides. Vérifiez votre nom d'utilisateur et mot de passe."
+      : "Invalid credentials. Check your username and password.";
+  }
+  if (locale === "fr") {
+    return (
+      SERVER_ERROR_FR[rawError] ??
+      "Échec de l'authentification. Vérifiez vos identifiants ou réessayez."
+    );
+  }
+  return rawError;
+}
+
 export default function LoginPage() {
   const { locale, toggleLocale } = useI18n();
   const { theme, toggleTheme } = useTheme();
@@ -14,12 +47,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [rawError, setRawError] = useState<string | null>(null);
+  const error = localizeAuthError(rawError, locale);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError(null);
+    setRawError(null);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -28,23 +62,14 @@ export default function LoginPage() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(
-          data.error ??
-            (locale === "fr"
-              ? "Identifiants invalides. Vérifiez votre nom d'utilisateur et mot de passe."
-              : "Invalid credentials. Check your username and password.")
-        );
+        setRawError(data.error?.trim() || "__GENERIC_ERROR__");
         return;
       }
 
       const params = new URLSearchParams(window.location.search);
       window.location.assign(safeNextPath(params.get("next")));
     } catch {
-      setError(
-        locale === "fr"
-          ? "Impossible de contacter le serveur d'authentification."
-          : "Unable to reach the authentication service."
-      );
+      setRawError("__NETWORK_ERROR__");
     } finally {
       setLoading(false);
     }
@@ -53,18 +78,18 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-canvas text-foreground">
       {/* Top Bar */}
-      <header className="border-b border-border bg-surface/80 backdrop-blur-md">
+      <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-[1240px] items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <CyrkilLogo size="md" />
             <div>
               <div className="font-display text-sm font-bold tracking-tight text-foreground sm:text-base">
-                CYRKIL Intelligence
+                CYRKIL Tenders
               </div>
-              <div className="text-[11px] text-muted">
+              <div className="text-xs text-secondary">
                 {locale === "fr"
-                  ? "Portail Industriel des Appels d'Offres"
-                  : "Global Industrial Tender Platform"}
+                  ? "Espace Marchés Publics"
+                  : "Public-Sector Procurement Workspace"}
               </div>
             </div>
           </div>
@@ -73,17 +98,26 @@ export default function LoginPage() {
             <button
               type="button"
               data-testid="lang-toggle"
+              aria-label={
+                locale === "fr"
+                  ? "Basculer la langue en anglais"
+                  : "Switch language to French"
+              }
               onClick={toggleLocale}
-              className="btn-secondary inline-flex h-8 items-center px-2.5 font-mono text-xs font-semibold"
+              className="btn-secondary inline-flex h-8 items-center px-2.5 font-mono text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               {locale === "en" ? "EN / FR" : "FR / EN"}
             </button>
             <button
               type="button"
               data-testid="theme-toggle"
-              aria-label="Toggle light/dark theme"
+              aria-label={
+                locale === "fr"
+                  ? "Basculer le thème clair/sombre"
+                  : "Toggle light/dark theme"
+              }
               onClick={toggleTheme}
-              className="btn-secondary inline-flex h-8 w-8 items-center justify-center text-sm"
+              className="btn-secondary inline-flex h-8 w-8 items-center justify-center text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               {theme === "dark" ? "◐" : "◑"}
             </button>
@@ -95,74 +129,71 @@ export default function LoginPage() {
       <main className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-20">
         {/* Left Narrative */}
         <section className="space-y-6 lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md border border-border bg-surface-raised px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-secondary uppercase">
-              EU-HOSTED · GDPR · EU AI ACT
-            </span>
-            <span className="rounded-md border border-premium/35 bg-premium/10 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-premium uppercase">
-              SIMULATED TRIAL SEED
-            </span>
-          </div>
+          <p className="font-mono text-xs font-semibold tracking-wider text-secondary uppercase">
+            {locale === "fr"
+              ? "CONNECTER → RAISONNER → AUDITER"
+              : "CONNECT → REASON → AUDIT"}
+          </p>
 
           <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-5xl">
             {locale === "fr" ? (
               <>
-                Intelligence des Appels d&apos;Offres,{" "}
-                <span className="text-primary">Gouvernée de Bout en Bout.</span>
+                Gestion des Appels d&apos;Offres Publics,{" "}
+                <span className="text-primary">Sous Contrôle Déterministe.</span>
               </>
             ) : (
               <>
-                Global Tender Intelligence,{" "}
-                <span className="text-primary">Governed End-to-End.</span>
+                Public-Sector Tender Management,{" "}
+                <span className="text-primary">With Deterministic Export Controls.</span>
               </>
             )}
           </h1>
 
           <p className="max-w-xl text-sm leading-relaxed text-secondary sm:text-base">
             {locale === "fr"
-              ? "Identifiez les opportunités, recherchez dans les clauses et historiques d'attribution, évaluez vos fournisseurs et validez chaque soumission sous contrôle humain et audit cryptographique."
-              : "Discover public procurement opportunities, search extracted clauses and historical awards, evaluate factory compliance and landed cost, and export bids only after human sign-off."}
+              ? "Importez les avis officiels, ancrez chaque exigence dans le document source, évaluez la conformité fournisseur et le coût rendu, et bloquez l'export lorsqu'un additif annule une version approuvée."
+              : "Ingest official tender notices, ground extracted requirements in source documents, evaluate supplier compliance and landed cost, and block exports when an addendum supersedes an approved version."}
           </p>
 
           <div className="divide-y divide-border rounded-xl border border-border bg-surface">
             <div className="flex items-start gap-4 p-4">
-              <span className="font-mono text-xs font-semibold text-primary pt-0.5">01</span>
+              <span className="pt-0.5 font-mono text-xs font-semibold text-primary">01</span>
               <div>
                 <div className="font-display text-sm font-semibold text-foreground">
-                  {locale === "fr" ? "Portails Unifiés" : "Unified Portals"}
+                  {locale === "fr" ? "Import des Avis Officiels" : "Official Notice Ingestion"}
                 </div>
-                <p className="mt-0.5 text-xs text-muted">
+                <p className="mt-0.5 text-xs leading-relaxed text-secondary">
                   {locale === "fr"
-                    ? "EU TED, BOAMP, Banque Mondiale & SAM.gov normalisés dans un dossier unique."
-                    : "EU TED, BOAMP, World Bank & SAM.gov normalized in one workspace."}
+                    ? "EU TED v3, BOAMP France, Banque Mondiale, SAM.gov et documents importés par l'utilisateur."
+                    : "EU TED v3, BOAMP France, World Bank, SAM.gov, and user-uploaded tender documents."}
                 </p>
               </div>
             </div>
 
             <div className="flex items-start gap-4 p-4">
-              <span className="font-mono text-xs font-semibold text-primary pt-0.5">02</span>
+              <span className="pt-0.5 font-mono text-xs font-semibold text-primary">02</span>
               <div>
                 <div className="font-display text-sm font-semibold text-foreground">
-                  {locale === "fr" ? "Preuves & Coûts" : "Grounded Research"}
+                  {locale === "fr" ? "Clauses Sourcées & Coûts Déterministes" : "Cited Clauses & Deterministic Costing"}
                 </div>
-                <p className="mt-0.5 text-xs text-muted">
+                <p className="mt-0.5 text-xs leading-relaxed text-secondary">
                   {locale === "fr"
-                    ? "Clauses sourcées, conformité usine et calcul Incoterms 2020 exact."
-                    : "Cited clauses, supplier readiness & deterministic Incoterms 2020 math."}
+                    ? "Exigences citées au document source, conformité fournisseur et calcul exact en Decimal."
+                    : "Document-cited requirements, supplier readiness checks, and exact Decimal Incoterms math."}
                 </p>
               </div>
             </div>
 
             <div className="flex items-start gap-4 p-4">
-              <span className="font-mono text-xs font-semibold text-primary pt-0.5">03</span>
+              <span className="pt-0.5 font-mono text-xs font-semibold text-primary">03</span>
               <div>
                 <div className="font-display text-sm font-semibold text-foreground">
-                  {locale === "fr" ? "Chaîne SHA-256" : "Immutable Vault"}
+                  {locale === "fr" ? "Blocage Additif & Coffre de Preuves" : "Addendum Lock & Evidence Vault"}
                 </div>
-                <p className="mt-0.5 text-xs text-muted">
+                <p className="mt-0.5 text-xs leading-relaxed text-secondary">
                   {locale === "fr"
-                    ? "Blocage 409 si additif non ré-approuvé et piste d'audit SHA-256."
-                    : "409 export lock on stale approvals & verifiable SHA-256 audit log."}
+                    ? "Blocage 409 sur approbation obsolète et piste d'audit chaînée en SHA-256."
+                    : "409 export block on stale approvals and SHA-256 hash-chained audit trail."}
                 </p>
               </div>
             </div>
@@ -178,11 +209,11 @@ export default function LoginPage() {
               </div>
               <div>
                 <h2 className="font-display text-lg font-bold text-foreground">
-                  {locale === "fr" ? "Accès Plateforme" : "Workspace Sign In"}
+                  {locale === "fr" ? "Connexion à l'Espace" : "Workspace Sign In"}
                 </h2>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-secondary">
                   {locale === "fr"
-                    ? "Environnement de démonstration protégé"
+                    ? "Environnement d'évaluation protégé"
                     : "Protected evaluation environment"}
                 </p>
               </div>
@@ -204,7 +235,7 @@ export default function LoginPage() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-border bg-surface-raised px-3.5 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-border bg-surface-raised px-3.5 text-sm text-foreground placeholder:text-secondary focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 />
               </div>
 
@@ -225,13 +256,21 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="h-10 w-full rounded-lg border border-border bg-surface-raised pr-10 pl-3.5 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-border bg-surface-raised pr-10 pl-3.5 text-sm text-foreground placeholder:text-secondary focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 text-muted transition-colors hover:text-foreground"
+                    aria-label={
+                      locale === "fr"
+                        ? showPassword
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
+                        : showPassword
+                          ? "Hide password"
+                          : "Show password"
+                    }
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-secondary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -245,7 +284,8 @@ export default function LoginPage() {
               {error ? (
                 <div
                   role="alert"
-                  className="rounded-lg border border-critical/35 bg-critical/10 px-3.5 py-2.5 text-xs text-critical"
+                  aria-live="polite"
+                  className="rounded-lg border border-critical/40 bg-critical/10 px-3.5 py-2.5 text-xs font-medium text-critical"
                 >
                   {error}
                 </div>
@@ -255,7 +295,7 @@ export default function LoginPage() {
                 type="submit"
                 data-testid="login-submit"
                 disabled={loading}
-                className="btn-cta flex h-10 w-full items-center justify-center gap-2 px-5 text-sm font-semibold"
+                className="btn-cta flex h-10 w-full items-center justify-center gap-2 px-5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               >
                 <span>
                   {loading
@@ -270,13 +310,13 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <p className="mt-3 text-center text-[11px] text-muted">
+            <p className="mt-4 text-center text-xs text-secondary">
               {locale === "fr"
                 ? "Accès sur invitation — contactez l'équipe CYRKIL pour obtenir des identifiants de démonstration."
                 : "Access is by invitation — contact the CYRKIL team for demo credentials."}
             </p>
 
-            <div className="mt-6 flex items-center gap-2 border-t border-border pt-4 text-[11px] text-muted">
+            <div className="mt-6 flex items-center gap-2 border-t border-border pt-4 text-xs text-secondary">
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               <span>
                 {locale === "fr"

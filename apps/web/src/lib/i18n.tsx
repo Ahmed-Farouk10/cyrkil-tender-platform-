@@ -166,6 +166,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Screen readers pick pronunciation from <html lang>, so keep it in step with the toggle.
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
     try {
