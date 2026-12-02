@@ -23,6 +23,7 @@ interface TenderWorkspaceViewProps {
   refreshKey: number;
   onDataChanged: () => void;
   onNavigateTab?: (tab: WorkspaceTab) => void;
+  onTenderImported?: (tenderId: string) => void;
 }
 
 export function TenderWorkspaceView({
@@ -30,6 +31,7 @@ export function TenderWorkspaceView({
   refreshKey,
   onDataChanged,
   onNavigateTab,
+  onTenderImported,
 }: TenderWorkspaceViewProps) {
   const { locale, t } = useI18n();
   const [readiness, setReadiness] = useState<BidReadinessResponse | null>(null);
@@ -105,7 +107,11 @@ export function TenderWorkspaceView({
                 <span className="rounded-full border border-premium/40 bg-premium/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-premium uppercase">
                   {readiness.seed_badge ?? t("banner.simulatedSeed")}
                 </span>
-              ) : null}
+              ) : (
+                <span className="rounded-full border border-success/40 bg-success/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
+                  LIVE OFFICIAL TENDER
+                </span>
+              )}
               <AiDisclosureBadge compact />
             </div>
             <h1 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -237,6 +243,7 @@ export function TenderWorkspaceView({
       <ClauseSearchPanel
         refreshKey={refreshKey}
         onOpenMarket={onNavigateTab ? () => onNavigateTab("market") : undefined}
+        onTenderImported={onTenderImported}
       />
 
       {/* Pipeline Stepper */}
@@ -246,14 +253,27 @@ export function TenderWorkspaceView({
         recommendation={readiness.recommendation}
       />
 
-      {/* Addendum Diff & One-Click COR1 v2 Ingest */}
-      <AddendumDiffPanel
-        tenderId={tenderId}
-        currentVersionNumber={readiness.current_version_number}
-        refreshKey={refreshKey}
-        userTimezone={userTimezone}
-        onIngestSuccess={onDataChanged}
-      />
+      {/* Addendum Diff & One-Click COR1 v2 Ingest (Trial Seed) or Live Monitoring Notice */}
+      {readiness.is_simulated_seed ? (
+        <AddendumDiffPanel
+          tenderId={tenderId}
+          currentVersionNumber={readiness.current_version_number}
+          refreshKey={refreshKey}
+          userTimezone={userTimezone}
+          onIngestSuccess={onDataChanged}
+        />
+      ) : (
+        <section className="glass-panel rounded-2xl p-5">
+          <div className="font-mono text-xs font-semibold text-success uppercase">
+            Live Portal Monitoring Active · v{readiness.current_version_number}
+          </div>
+          <p className="mt-1 text-xs text-secondary">
+            {locale === "fr"
+              ? "Cet appel d'offres réel a été importé depuis le portail officiel avec extraction Cloudflare Workers AI et journal SHA-256 actif."
+              : "This live official tender was imported directly from the public procurement portal with Cloudflare Workers AI extraction and an active SHA-256 Evidence Vault."}
+          </p>
+        </section>
+      )}
 
       {/* Procurement Portal Connector Registry */}
       <ConnectorRegistryPanel />

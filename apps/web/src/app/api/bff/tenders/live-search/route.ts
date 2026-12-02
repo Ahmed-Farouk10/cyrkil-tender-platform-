@@ -32,6 +32,7 @@ export interface LivePortalNotice {
   portal: "TED_EU" | "BOAMP_FR";
   external_ref: string;
   title: string;
+  description: string;
   buyer_name: string;
   country: string;
   cpv_codes: string[];
@@ -93,6 +94,7 @@ async function fetchTedNotices(
         fields: [
           "publication-number",
           "notice-title",
+          "description-proc",
           "buyer-name",
           "buyer-country",
           "publication-date",
@@ -150,6 +152,9 @@ async function fetchTedNotices(
     const title =
       pickLocalizedText(n["notice-title"] as Record<string, unknown>) ??
       `EU TED Notice ${pubNum}`;
+    const description =
+      pickLocalizedText(n["description-proc"] as Record<string, unknown>) ??
+      title;
     const buyerName =
       pickLocalizedText(n["buyer-name"] as Record<string, unknown>) ??
       "EU Public Contracting Authority";
@@ -178,6 +183,7 @@ async function fetchTedNotices(
       portal: "TED_EU",
       external_ref: pubNum,
       title,
+      description,
       buyer_name: buyerName,
       country,
       cpv_codes: cpvs,
@@ -236,16 +242,19 @@ async function fetchBoampNotices(
 
   const items: LivePortalNotice[] = (data.results ?? []).map((rec) => {
     const idweb = String(rec.idweb ?? "notice");
+    const title = rec.objet?.trim() || `BOAMP Notice ${idweb}`;
+    const cpvs = Array.isArray(rec.descripteur_libelle)
+      ? rec.descripteur_libelle.slice(0, 3)
+      : [];
     return {
       id: `boamp-${idweb}`,
       portal: "BOAMP_FR",
       external_ref: `BOAMP-${idweb}`,
-      title: rec.objet?.trim() || `BOAMP Notice ${idweb}`,
+      title,
+      description: cpvs.length > 0 ? `${title} — ${cpvs.join(", ")}` : title,
       buyer_name: rec.nomacheteur?.trim() || "Acheteur Public (France)",
       country: "FR",
-      cpv_codes: Array.isArray(rec.descripteur_libelle)
-        ? rec.descripteur_libelle.slice(0, 3)
-        : [],
+      cpv_codes: cpvs,
       published_on: rec.dateparution?.slice(0, 10) ?? null,
       deadline: rec.datelimitereponse ?? null,
       official_url:

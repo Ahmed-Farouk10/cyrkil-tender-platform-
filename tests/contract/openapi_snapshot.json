@@ -11,6 +11,18 @@
         "200"
       ]
     },
+    "/api/v1/tenders": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/import": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/search": {
       "get": [
         "200",
@@ -360,6 +372,62 @@
       "required": [],
       "properties": [
         "detail"
+      ]
+    },
+    "ImportClauseInput": {
+      "required": [
+        "clause_ref",
+        "requirement_text",
+        "verbatim_quote"
+      ],
+      "properties": [
+        "category",
+        "clause_ref",
+        "page_number",
+        "requirement_text",
+        "verbatim_quote",
+        "verification_status"
+      ]
+    },
+    "ImportLiveTenderRequest": {
+      "required": [
+        "buyer_country",
+        "buyer_name",
+        "external_ref",
+        "official_source_url",
+        "source_portal",
+        "title"
+      ],
+      "properties": [
+        "buyer_country",
+        "buyer_name",
+        "buyer_timezone",
+        "clauses",
+        "closing_at_utc",
+        "closing_time_published",
+        "description",
+        "external_ref",
+        "hs_code",
+        "official_source_url",
+        "sector_code",
+        "source_portal",
+        "timezone_published",
+        "title"
+      ]
+    },
+    "ImportLiveTenderResponse": {
+      "required": [
+        "clauses_imported",
+        "created",
+        "external_ref",
+        "tender_id"
+      ],
+      "properties": [
+        "clauses_imported",
+        "created",
+        "external_ref",
+        "is_simulated_seed",
+        "tender_id"
       ]
     },
     "LandedCostBreakdown": {
@@ -778,6 +846,16 @@
         "to_version"
       ]
     },
+    "TenderListResponse": {
+      "required": [
+        "items",
+        "total"
+      ],
+      "properties": [
+        "items",
+        "total"
+      ]
+    },
     "TenderSearchItem": {
       "required": [
         "buyer_country",
@@ -814,6 +892,31 @@
         "items",
         "query",
         "total"
+      ]
+    },
+    "TenderSummaryItem": {
+      "required": [
+        "buyer_country",
+        "buyer_name",
+        "external_ref",
+        "id",
+        "is_simulated_seed",
+        "sector_code",
+        "source_portal",
+        "status",
+        "title"
+      ],
+      "properties": [
+        "buyer_country",
+        "buyer_name",
+        "external_ref",
+        "id",
+        "is_simulated_seed",
+        "sector_code",
+        "seed_badge",
+        "source_portal",
+        "status",
+        "title"
       ]
     },
     "TransitionSectionRequest": {

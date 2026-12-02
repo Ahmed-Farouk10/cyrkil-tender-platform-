@@ -1,5 +1,7 @@
-"""Business logic and DTOs for tender search."""
+"""Business logic and DTOs for tender search, listing, and live portal import."""
 
+from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -44,6 +46,68 @@ class TenderSearchResponse(BaseModel):
     items: list[TenderSearchItem]
 
 
+class TenderSummaryItem(BaseModel):
+    """Compact summary item for listing workspace tenders."""
+
+    id: UUID
+    external_ref: str
+    source_portal: str
+    title: str
+    buyer_name: str
+    buyer_country: str
+    sector_code: str
+    status: str
+    is_simulated_seed: bool
+    seed_badge: str | None = None
+
+
+class TenderListResponse(BaseModel):
+    """Response envelope for listing all workspace tenders."""
+
+    total: int
+    items: list[TenderSummaryItem]
+
+
+class ImportClauseInput(BaseModel):
+    """Clause extracted from a live portal notice."""
+
+    clause_ref: str = Field(..., min_length=1)
+    page_number: int = Field(default=1, ge=1)
+    category: str = Field(default="TECHNICAL", min_length=1)
+    requirement_text: str = Field(..., min_length=1)
+    verbatim_quote: str = Field(..., min_length=1)
+    verification_status: Literal["VERIFIED", "NEEDS_REVIEW"] = "NEEDS_REVIEW"
+
+
+class ImportLiveTenderRequest(BaseModel):
+    """Payload to import a live EU TED or BOAMP notice into Neon."""
+
+    external_ref: str = Field(..., min_length=1, max_length=120)
+    source_portal: str = Field(..., min_length=1, max_length=64)
+    title: str = Field(..., min_length=1)
+    description: str = ""
+    buyer_name: str = Field(..., min_length=1)
+    buyer_country: str = Field(..., min_length=2, max_length=8)
+    sector_code: str = "UNCLASSIFIED"
+    hs_code: str | None = None
+    closing_at_utc: datetime | None = None
+    buyer_timezone: str | None = None
+    closing_time_published: bool = False
+    timezone_published: bool = False
+    official_source_url: str = Field(..., min_length=1)
+    clauses: list[ImportClauseInput] = Field(default_factory=list)
+
+
+class ImportLiveTenderResponse(BaseModel):
+    """Result of importing a live portal notice."""
+
+    tender_id: UUID
+    external_ref: str
+    created: bool
+    clauses_imported: int
+    is_simulated_seed: bool = False
+
+
 class TenderService:
     """Service layer validating inputs and delegating to TenderRepository."""
 
@@ -74,3 +138,67 @@ class TenderService:
         )
         items = [TenderSearchItem.model_validate(row) for row in rows]
         return TenderSearchResponse(query=clean_query, total=len(items), items=items)
+
+    async def list_tenders(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        limit: int = 50,
+    ) -> TenderListResponse:
+        """List all tenders for the tenant."""
+        rows = await self._repository.list_tenders(
+            session=session,
+            tenant_id=tenant_id,
+            limit=max(1, min(limit, 100)),
+        )
+        items = [
+            TenderSummaryItem(
+                id=t.id,
+                external_ref=t.external_ref,
+                source_portal=t.source_portal,
+                title=t.title,
+                buyer_name=t.buyer_name,
+                buyer_country=t.buyer_country,
+                sector_code=t.sector_code,
+                status=t.status,
+                is_simulated_seed=t.is_simulated_seed,
+                seed_badge=t.seed_badge,
+            )
+            for t in rows
+        ]
+        return TenderListResponse(total=len(items), items=items)
+
+    async def import_live_tender(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        payload: ImportLiveTenderRequest,
+    ) -> ImportLiveTenderResponse:
+        """Import a live EU TED or BOAMP notice idempotently."""
+        tender, created, clauses_imported = await self._repository.import_live_tender(
+            session=session,
+            tenant_id=tenant_id,
+            actor_id=actor_id,
+            external_ref=payload.external_ref.strip(),
+            source_portal=payload.source_portal.strip(),
+            title=payload.title.strip(),
+            description=payload.description.strip(),
+            buyer_name=payload.buyer_name.strip(),
+            buyer_country=payload.buyer_country.strip(),
+            sector_code=payload.sector_code.strip() or "UNCLASSIFIED",
+            hs_code=payload.hs_code.strip() if payload.hs_code else None,
+            closing_at_utc=payload.closing_at_utc,
+            buyer_timezone=payload.buyer_timezone,
+            closing_time_published=payload.closing_time_published,
+            timezone_published=payload.timezone_published,
+            official_source_url=payload.official_source_url.strip(),
+            clauses=[c.model_dump() for c in payload.clauses],
+        )
+        return ImportLiveTenderResponse(
+            tender_id=tender.id,
+            external_ref=tender.external_ref,
+            created=created,
+            clauses_imported=clauses_imported,
+            is_simulated_seed=tender.is_simulated_seed,
+        )

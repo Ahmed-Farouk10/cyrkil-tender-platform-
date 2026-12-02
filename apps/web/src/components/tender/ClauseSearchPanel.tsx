@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import {
   ArrowRight,
   Database,
+  Download,
   ExternalLink,
   FileText,
   Globe2,
@@ -14,6 +15,7 @@ import {
 import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
 import {
   getMarketAwards,
+  importLiveTender,
   searchLivePortals,
   searchTenders,
 } from "@/lib/bffClient";
@@ -28,6 +30,7 @@ import type {
 interface ClauseSearchPanelProps {
   refreshKey: number;
   onOpenMarket?: () => void;
+  onTenderImported?: (tenderId: string) => void;
 }
 
 const QUICK_CHIPS = [
@@ -90,6 +93,7 @@ function highlightMatch(text: string, query: string) {
 export function ClauseSearchPanel({
   refreshKey,
   onOpenMarket,
+  onTenderImported,
 }: ClauseSearchPanelProps) {
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("pump");
@@ -100,7 +104,21 @@ export function ClauseSearchPanel({
   );
   const [awards, setAwards] = useState<MarketAwardRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [importingId, setImportingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const handleImportLive = async (notice: LivePortalNotice) => {
+    setImportingId(notice.id);
+    setError(null);
+    try {
+      const res = await importLiveTender(notice);
+      onTenderImported?.(res.tender_id);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to import live tender");
+    } finally {
+      setImportingId(null);
+    }
+  };
 
   const runSearch = useCallback(async (q: string, country: string) => {
     const trimmed = q.trim();
@@ -413,17 +431,37 @@ export function ClauseSearchPanel({
                         ? ` · Due: ${notice.deadline.slice(0, 10)}`
                         : " · Deadline in notice"}
                     </div>
-                    <a
-                      href={notice.official_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-highlight hover:underline"
-                    >
-                      <span>
-                        {locale === "fr" ? "Avis officiel" : "Official Notice"}
-                      </span>
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        data-testid={`import-live-btn-${notice.external_ref}`}
+                        disabled={importingId !== null}
+                        onClick={() => void handleImportLive(notice)}
+                        className="inline-flex items-center gap-1 rounded-full border border-highlight/45 bg-highlight/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-highlight transition hover:bg-highlight/20 disabled:opacity-50"
+                      >
+                        <Download className="h-3 w-3" aria-hidden="true" />
+                        <span>
+                          {importingId === notice.id
+                            ? locale === "fr"
+                              ? "Import IA…"
+                              : "Importing AI…"
+                            : locale === "fr"
+                              ? "Importer & Analyser"
+                              : "Import & Analyze Live"}
+                        </span>
+                      </button>
+                      <a
+                        href={notice.official_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-highlight hover:underline"
+                      >
+                        <span>
+                          {locale === "fr" ? "Avis officiel" : "Official Notice"}
+                        </span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    </div>
                   </div>
                 </div>
               ))}

@@ -1,4 +1,4 @@
-"""FastAPI router for tender search endpoints."""
+"""FastAPI router for tender listing, search, and live portal import endpoints."""
 
 from uuid import UUID
 
@@ -6,10 +6,46 @@ from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
-from app.modules.tenders.service import TenderSearchResponse, TenderService
+from app.modules.tenders.service import (
+    ImportLiveTenderRequest,
+    ImportLiveTenderResponse,
+    TenderListResponse,
+    TenderSearchResponse,
+    TenderService,
+)
 
 router = APIRouter(prefix="/api/v1/tenders", tags=["tenders"])
 _service = TenderService()
+
+
+@router.get("", response_model=TenderListResponse)
+async def list_tenders(
+    limit: int = Query(50, ge=1, le=100),
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> TenderListResponse:
+    """List all tenders in the workspace for the authenticated tenant."""
+    return await _service.list_tenders(
+        session=session,
+        tenant_id=x_tenant_id,
+        limit=limit,
+    )
+
+
+@router.post("/import", response_model=ImportLiveTenderResponse)
+async def import_live_tender(
+    payload: ImportLiveTenderRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> ImportLiveTenderResponse:
+    """Import a live official portal notice into the tenant workspace."""
+    return await _service.import_live_tender(
+        session=session,
+        tenant_id=x_tenant_id,
+        actor_id=x_actor_id,
+        payload=payload,
+    )
 
 
 @router.get("/search", response_model=TenderSearchResponse)

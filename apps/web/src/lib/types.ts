@@ -590,6 +590,7 @@ export interface LivePortalNotice {
   portal: "TED_EU" | "BOAMP_FR";
   external_ref: string;
   title: string;
+  description?: string;
   buyer_name: string;
   country: string;
   cpv_codes: string[];
@@ -677,4 +678,31 @@ export interface AiTranslateResponse {
   translated_text: string;
   preserved_clause_refs: string[];
   ai_disclosure: string;
+}
+
+export interface TenderSummaryItem {
+  id: string;
+  external_ref: string;
+  source_portal: string;
+  title: string;
+  buyer_name: string;
+  buyer_country: string;
+  sector_code: string;
+  status: string;
+  is_simulated_seed: boolean;
+  seed_badge: string | null;
+}
+
+export interface TenderListResponse {
+  total: number;
+  items: TenderSummaryItem[];
+}
+
+export interface ImportLiveTenderResponse {
+  tender_id: string;
+  external_ref: string;
+  created: boolean;
+  clauses_imported: number;
+  is_simulated_seed: boolean;
+  ai_provider?: string;
 }

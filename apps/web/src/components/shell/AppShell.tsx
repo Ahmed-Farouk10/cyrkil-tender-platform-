@@ -21,7 +21,7 @@ import { setActiveActor } from "@/lib/bffClient";
 import { DEMO_ACTORS } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
-import type { DemoActor, DemoActorKey } from "@/lib/types";
+import type { DemoActor, DemoActorKey, TenderSummaryItem } from "@/lib/types";
 
 export type WorkspaceTab =
   | "workspace"
@@ -34,6 +34,8 @@ interface AppShellProps {
   activeTab: WorkspaceTab;
   onTabChange: (tab: WorkspaceTab) => void;
   tenderId: string;
+  tenders?: TenderSummaryItem[];
+  onSelectTender?: (tenderId: string) => void;
   refreshKey: number;
   actor: DemoActor;
   onActorChange: (actor: DemoActor) => void;
@@ -44,6 +46,8 @@ export function AppShell({
   activeTab,
   onTabChange,
   tenderId,
+  tenders = [],
+  onSelectTender,
   refreshKey,
   actor,
   onActorChange,
@@ -159,13 +163,48 @@ export function AppShell({
               <span>Connect → Reason → Audit</span>
             </span>
 
-            <span className="inline-flex items-center rounded-full border border-premium/45 bg-premium/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-premium uppercase">
-              SIMULATED TRIAL SEED
-            </span>
+            {(() => {
+              const activeTender = tenders.find((item) => item.id === tenderId);
+              const isLive = activeTender ? !activeTender.is_simulated_seed : false;
+              return isLive ? (
+                <span className="inline-flex items-center rounded-full border border-success/45 bg-success/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-success uppercase">
+                  LIVE OFFICIAL TENDER
+                </span>
+              ) : (
+                <span className="inline-flex items-center rounded-full border border-premium/45 bg-premium/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-premium uppercase">
+                  SIMULATED TRIAL SEED
+                </span>
+              );
+            })()}
           </div>
 
           {/* Right Controls */}
           <div className="flex flex-wrap items-center gap-2">
+            {tenders.length > 0 && onSelectTender ? (
+              <div className="flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-2.5 py-1">
+                <FileSearch className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />
+                <label htmlFor="workspace-tender-select" className="sr-only">
+                  Active Workspace Tender
+                </label>
+                <select
+                  id="workspace-tender-select"
+                  data-testid="workspace-tender-select"
+                  value={tenderId}
+                  onChange={(e) => onSelectTender(e.target.value)}
+                  className="max-w-[220px] truncate bg-transparent font-mono text-xs font-medium text-foreground focus:outline-none"
+                >
+                  {tenders.map((item) => (
+                    <option
+                      key={item.id}
+                      value={item.id}
+                      className="bg-surface text-foreground"
+                    >
+                      {item.is_simulated_seed ? "[SEED]" : "[LIVE]"} {item.external_ref} · {item.buyer_country}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             {/* Demo Role Switcher */}
             <div className="flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-2.5 py-1">
               <UserCheck className="h-3.5 w-3.5 text-highlight" aria-hidden="true" />

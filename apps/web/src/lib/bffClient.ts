@@ -22,7 +22,9 @@ import type {
   AiTranslateRequest,
   AiTranslateResponse,
   AiWorkerHealthResponse,
+  ImportLiveTenderResponse,
   PartnerScoreRequest,
+  TenderListResponse,
   PartnerScoreResponse,
   SupplierComparisonResponse,
   TenderAlertsResponse,
@@ -321,5 +323,18 @@ export async function aiTranslateText(
   return requestBff<AiTranslateResponse>("/api/bff/ai/translate", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export async function listWorkspaceTenders(): Promise<TenderListResponse> {
+  return requestBff<TenderListResponse>("/api/bff/tenders");
+}
+
+export async function importLiveTender(
+  notice: import("@/lib/types").LivePortalNotice
+): Promise<ImportLiveTenderResponse> {
+  return requestBff<ImportLiveTenderResponse>("/api/bff/tenders/import-live", {
+    method: "POST",
+    body: JSON.stringify(notice),
   });
 }

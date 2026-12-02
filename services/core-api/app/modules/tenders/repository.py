@@ -1,16 +1,35 @@
 """Data access repository for tender full-text and multi-field search under tenant RLS."""
 
+from datetime import datetime
+from decimal import Decimal
+import hashlib
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import BoqItem, Tender, TenderClause, TenderVersion
+from app.db.models import (
+    BidSection,
+    BoqItem,
+    Buyer,
+    OutboxEvent,
+    Tender,
+    TenderClause,
+    TenderDocument,
+    TenderVersion,
+)
 from app.db.rls import set_tenant_context
+from app.modules.audit.service import AuditService
 
 _ALL_TENDERS_SENTINELS = {"all", "**", "tenders"}
+_DEFAULT_BID_SECTIONS = (
+    "TECHNICAL_OFFER",
+    "SUPPLIER_SELECTION",
+    "FINANCIAL_OFFER",
+    "ADMINISTRATIVE_FILE",
+)
 
 
 class TenderRepository:
@@ -134,3 +153,209 @@ class TenderRepository:
                 }
             )
         return results
+
+    async def list_tenders(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        limit: int = 50,
+    ) -> list[Tender]:
+        """List all tenders for the tenant (live imported first, then seed)."""
+        await set_tenant_context(session, tenant_id)
+        stmt = (
+            select(Tender)
+            .where(Tender.tenant_id == tenant_id)
+            .order_by(Tender.is_simulated_seed.asc(), Tender.updated_at.desc())
+            .limit(limit)
+        )
+        return list((await session.execute(stmt)).scalars().all())
+
+    async def import_live_tender(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        *,
+        external_ref: str,
+        source_portal: str,
+        title: str,
+        description: str,
+        buyer_name: str,
+        buyer_country: str,
+        sector_code: str,
+        hs_code: str | None,
+        closing_at_utc: datetime | None,
+        buyer_timezone: str | None,
+        closing_time_published: bool,
+        timezone_published: bool,
+        official_source_url: str,
+        clauses: list[dict[str, Any]],
+    ) -> tuple[Tender, bool, int]:
+        """Persist a live portal tender idempotently under tenant RLS."""
+        await set_tenant_context(session, tenant_id)
+
+        existing_stmt = select(Tender).where(
+            Tender.tenant_id == tenant_id,
+            Tender.external_ref == external_ref,
+        )
+        existing = (await session.execute(existing_stmt)).scalar_one_or_none()
+        if existing is not None:
+            return existing, False, 0
+
+        canonical_buyer_id = f"{buyer_country[:2].upper()}-{external_ref[:24]}"
+        buyer_stmt = select(Buyer).where(
+            Buyer.tenant_id == tenant_id,
+            Buyer.canonical_buyer_id == canonical_buyer_id,
+        )
+        buyer = (await session.execute(buyer_stmt)).scalar_one_or_none()
+        if buyer is None:
+            buyer = Buyer(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                canonical_buyer_id=canonical_buyer_id,
+                legal_name=buyer_name,
+                vat_or_siret=None,
+                country_code=buyer_country[:2].upper(),
+            )
+            session.add(buyer)
+            await session.flush()
+
+        tender_id = uuid4()
+        version_id = uuid4()
+        tender = Tender(
+            id=tender_id,
+            tenant_id=tenant_id,
+            buyer_id=buyer.id,
+            external_ref=external_ref,
+            source_portal=source_portal,
+            title=title,
+            buyer_name=buyer_name,
+            buyer_country=buyer_country[:2].upper(),
+            sector_code=sector_code or "UNCLASSIFIED",
+            current_version_id=version_id,
+            status="IN_REVIEW",
+            is_simulated_seed=False,
+            seed_badge=None,
+            version=1,
+        )
+        session.add(tender)
+        await session.flush()
+
+        version = TenderVersion(
+            id=version_id,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            version_number=1,
+            change_type="INITIAL_NOTICE",
+            closing_at_utc=closing_at_utc,
+            buyer_timezone=buyer_timezone,
+            closing_time_published=closing_time_published,
+            timezone_published=timezone_published,
+            enquiry_deadline_utc=None,
+            bid_validity_days=120,
+            deadline_status="ACTIVE",
+            official_source_url=official_source_url,
+        )
+        session.add(version)
+        await session.flush()
+
+        doc = TenderDocument(
+            id=uuid4(),
+            tenant_id=tenant_id,
+            tender_version_id=version_id,
+            filename=f"{external_ref}_official_notice.html",
+            doc_kind="OFFICIAL_NOTICE",
+            sha256_hash=hashlib.sha256(external_ref.encode("utf-8")).hexdigest(),
+            is_restricted=False,
+            storage_uri=official_source_url,
+        )
+        session.add(doc)
+
+        clause_rows = clauses or [
+            {
+                "clause_ref": "Clause 1.1",
+                "page_number": 1,
+                "category": "TECHNICAL",
+                "requirement_text": (description or title)[:500],
+                "verbatim_quote": (description or title)[:300],
+                "verification_status": "VERIFIED",
+            }
+        ]
+        for cl in clause_rows:
+            session.add(
+                TenderClause(
+                    id=uuid4(),
+                    tenant_id=tenant_id,
+                    tender_version_id=version_id,
+                    clause_ref=str(cl.get("clause_ref") or "Clause 1.1")[:64],
+                    page_number=max(1, int(cl.get("page_number") or 1)),
+                    category=str(cl.get("category") or "COMPLIANCE")[:32],
+                    requirement_text=str(cl.get("requirement_text") or title),
+                    verbatim_quote=str(cl.get("verbatim_quote") or title),
+                    verification_status=str(cl.get("verification_status") or "NEEDS_REVIEW"),
+                    ai_disclosure="AI SYSTEM — NOT A HUMAN",
+                )
+            )
+
+        session.add(
+            BoqItem(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                tender_version_id=version_id,
+                item_code="LOT-1",
+                description=title[:300],
+                quantity=Decimal("1.0000"),
+                unit_of_measure="LOT",
+                hs_code=hs_code,
+                cpv_code=sector_code or None,
+                required_certs_json=[],
+                match_status="VERIFIED" if hs_code else "NEEDS_REVIEW",
+            )
+        )
+
+        for section_key in _DEFAULT_BID_SECTIONS:
+            session.add(
+                BidSection(
+                    id=uuid4(),
+                    tenant_id=tenant_id,
+                    tender_id=tender_id,
+                    section_key=section_key,
+                    status="DRAFT",
+                    approved_tender_version_id=None,
+                    assigned_reviewer_id=None,
+                    missing_items_json=["Review imported official notice requirements"],
+                )
+            )
+
+        session.add(
+            OutboxEvent(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                tender_id=tender_id,
+                event_type="TENDER_IMPORTED_LIVE",
+                status="PENDING",
+                payload_json={
+                    "external_ref": external_ref,
+                    "source_portal": source_portal,
+                    "official_source_url": official_source_url,
+                },
+            )
+        )
+
+        await AuditService().append_audit_event(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            actor_id=actor_id,
+            action="TENDER_IMPORTED_LIVE",
+            entity_type="tender",
+            entity_id=tender_id,
+            payload={
+                "external_ref": external_ref,
+                "source_portal": source_portal,
+                "clauses_imported": len(clause_rows),
+            },
+        )
+
+        await session.commit()
+        return tender, True, len(clause_rows)

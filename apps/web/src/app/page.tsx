@@ -7,14 +7,17 @@ import { MarketIntelligenceView } from "@/components/market/MarketIntelligenceVi
 import { AppShell, type WorkspaceTab } from "@/components/shell/AppShell";
 import { SourcingView } from "@/components/sourcing/SourcingView";
 import { TenderWorkspaceView } from "@/components/tender/TenderWorkspaceView";
-import { getActiveActor } from "@/lib/bffClient";
+import { getActiveActor, listWorkspaceTenders } from "@/lib/bffClient";
 import { DEFAULT_DEMO_ACTOR, DEFAULT_TENDER_ID } from "@/lib/demoConfig";
-import type { DemoActor } from "@/lib/types";
+import type { DemoActor, TenderSummaryItem } from "@/lib/types";
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("workspace");
   const [refreshKey, setRefreshKey] = useState(0);
   const [actor, setActor] = useState<DemoActor>(DEFAULT_DEMO_ACTOR);
+  const [selectedTenderId, setSelectedTenderId] =
+    useState<string>(DEFAULT_TENDER_ID);
+  const [tenders, setTenders] = useState<TenderSummaryItem[]>([]);
 
   useEffect(() => {
     let mounted = true;
@@ -30,39 +33,63 @@ export default function HomePage() {
     };
   }, []);
 
+  useEffect(() => {
+    let mounted = true;
+    void listWorkspaceTenders()
+      .then((res) => {
+        if (mounted) setTenders(res.items);
+      })
+      .catch(() => {
+        // Non-fatal: keep existing list
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [refreshKey]);
+
   const handleDataChanged = useCallback(() => {
     setRefreshKey((prev) => prev + 1);
   }, []);
+
+  const handleTenderImported = useCallback((newTenderId: string) => {
+    setSelectedTenderId(newTenderId);
+    setRefreshKey((prev) => prev + 1);
+  }, []);
+
+  const activeTender = tenders.find((t) => t.id === selectedTenderId);
 
   return (
     <AppShell
       activeTab={activeTab}
       onTabChange={setActiveTab}
-      tenderId={DEFAULT_TENDER_ID}
+      tenderId={selectedTenderId}
+      tenders={tenders}
+      onSelectTender={setSelectedTenderId}
       refreshKey={refreshKey}
       actor={actor}
       onActorChange={setActor}
     >
       {activeTab === "workspace" ? (
         <TenderWorkspaceView
-          tenderId={DEFAULT_TENDER_ID}
+          tenderId={selectedTenderId}
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
           onNavigateTab={setActiveTab}
+          onTenderImported={handleTenderImported}
         />
       ) : activeTab === "sourcing" ? (
         <SourcingView
-          tenderId={DEFAULT_TENDER_ID}
+          tenderId={selectedTenderId}
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
         />
       ) : activeTab === "market" ? (
         <MarketIntelligenceView refreshKey={refreshKey} />
       ) : activeTab === "ai-lab" ? (
-        <AiDocumentLabView />
+        <AiDocumentLabView activeTenderTitle={activeTender?.title} />
       ) : (
         <GovernanceView
-          tenderId={DEFAULT_TENDER_ID}
+          tenderId={selectedTenderId}
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
         />

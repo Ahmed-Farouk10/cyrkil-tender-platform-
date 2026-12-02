@@ -47,7 +47,11 @@ const PRESETS = [
   },
 ];
 
-export function AiDocumentLabView() {
+export function AiDocumentLabView({
+  activeTenderTitle,
+}: {
+  activeTenderTitle?: string;
+}) {
   const { locale } = useI18n();
   const [health, setHealth] = useState<AiWorkerHealthResponse | null>(null);
 
@@ -185,6 +189,15 @@ export function AiDocumentLabView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {activeTenderTitle ? (
+              <button
+                type="button"
+                onClick={() => setSourceText(activeTenderTitle)}
+                className="rounded-full border border-success/45 bg-success/10 px-3 py-1 font-mono text-[11px] font-semibold text-success transition hover:bg-success/20"
+              >
+                Load Active Tender
+              </button>
+            ) : null}
             {PRESETS.map((p) => (
               <button
                 key={p.id}
