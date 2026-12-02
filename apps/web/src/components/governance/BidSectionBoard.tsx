@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { BffHttpError, listBidSections, transitionBidSection } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
-import { codeLabel } from "@/lib/labels";
+import { codeLabel, roleDeniedMessage } from "@/lib/labels";
 import type { BidSectionItem, DemoActor } from "@/lib/types";
 
 interface BidSectionBoardProps {
@@ -55,6 +55,8 @@ export function BidSectionBoard({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [actionToast, setActionToast] = useState<string | null>(null);
   const [rationales, setRationales] = useState<Record<string, string>>({});
+  const [confirmKey, setConfirmKey] = useState<string | null>(null);
+  const [sectionError, setSectionError] = useState<{ id: string; text: string } | null>(null);
 
   const loadSections = useCallback(async () => {
     setLoading(true);
@@ -79,6 +81,8 @@ export function BidSectionBoard({
   ) {
     setBusyId(sec.id);
     setErrorBanner(null);
+    setSectionError(null);
+    setConfirmKey(null);
     setActionToast(null);
     const customRationale = rationales[sec.id]?.trim();
     const actorLabel = actor ? `${actor.name} (${actor.title})` : "Human reviewer";
@@ -103,14 +107,18 @@ export function BidSectionBoard({
       await loadSections();
       onDataChanged();
     } catch (err) {
-      if (err instanceof BffHttpError && err.status === 409) {
-        const detailText =
-          typeof err.detail === "string"
-            ? err.detail
-            : JSON.stringify(err.detail);
-        setErrorBanner(
-          `${locale === "fr" ? "Conflit de version (HTTP 409)" : "Optimistic lock conflict (HTTP 409)"} · ${codeLabel(sec.section_key, locale)}: ${detailText}`
-        );
+      const detail = err instanceof BffHttpError ? err.detail : null;
+      const denied = roleDeniedMessage(detail, locale);
+      if (denied) {
+        setSectionError({ id: sec.id, text: denied });
+      } else if ((detail as { code?: string } | null)?.code === "OPTIMISTIC_LOCK_CONFLICT") {
+        setSectionError({
+          id: sec.id,
+          text:
+            locale === "fr"
+              ? "Quelqu'un d'autre a modifié cette section — rechargez."
+              : "Someone else changed this section — reload.",
+        });
         await loadSections();
       } else {
         setErrorBanner(err instanceof BffHttpError ? err.message : String(err));
@@ -187,7 +195,7 @@ export function BidSectionBoard({
       {errorBanner && (
         <div
           role="alert"
-          data-testid="section-transition-error"
+          data-testid="section-board-error"
           className="mt-4 flex items-start justify-between gap-3 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical"
         >
           <div className="flex items-start gap-2">
@@ -216,6 +224,9 @@ export function BidSectionBoard({
             const canApprove =
               sec.status === "IN_REVIEW" || sec.status === "NEEDS_REAPPROVAL";
             const isInQueue = actorQueue.includes(sec.section_key);
+            // Keyed by version so a reloaded (changed) checklist has to be confirmed again.
+            const versionKey = `${sec.id}:${sec.version}`;
+            const isConfirming = canApprove && confirmKey === versionKey;
 
             return (
               <article
@@ -318,9 +329,10 @@ export function BidSectionBoard({
                           type="button"
                           disabled={isBusy}
                           data-testid={`approve-section-${sec.section_key}`}
-                          onClick={() =>
-                            void handleTransition(sec, "APPROVED", true)
-                          }
+                          onClick={() => {
+                            if (sec.missing_items_json.length > 0) setConfirmKey(versionKey);
+                            else void handleTransition(sec, "APPROVED", false);
+                          }}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/10 px-3.5 py-1.5 text-xs font-medium text-success transition-colors hover:bg-success/20 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
@@ -328,7 +340,54 @@ export function BidSectionBoard({
                         </button>
                       )}
                     </div>
+                    {isConfirming && (
+                      <div
+                        role="group"
+                        data-testid={`confirm-panel-${sec.section_key}`}
+                        className="rounded-lg border border-caution/35 bg-caution/10 p-3 text-xs text-caution"
+                      >
+                        <p className="font-semibold">
+                          {locale === "fr"
+                            ? "Points en suspens, consignés au journal d'audit à l'approbation :"
+                            : "Outstanding items, recorded in the audit log on approval:"}
+                        </p>
+                        <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+                          {sec.missing_items_json.map((item, idx) => (
+                            <li key={`${item}-${idx}`}>{item}</li>
+                          ))}
+                        </ul>
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            data-testid={`confirm-approve-${sec.section_key}`}
+                            onClick={() => void handleTransition(sec, "APPROVED", true)}
+                            className="rounded-lg border border-success/35 bg-success/10 px-3 py-1.5 font-medium text-success hover:bg-success/20 disabled:opacity-50"
+                          >
+                            {locale === "fr"
+                              ? "Je confirme que ces points sont résolus"
+                              : "I confirm these are resolved"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmKey(null)}
+                            className="btn-secondary px-3 py-1.5"
+                          >
+                            {locale === "fr" ? "Annuler" : "Cancel"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
+                )}
+                {sectionError?.id === sec.id && (
+                  <p
+                    role="alert"
+                    data-testid="section-transition-error"
+                    className="mt-3 rounded-lg border border-critical/35 bg-critical/10 p-2.5 text-xs text-critical"
+                  >
+                    {sectionError.text}
+                  </p>
                 )}
               </article>
             );

@@ -15,6 +15,10 @@ OPTIMISTIC_LOCK_CONFLICTS = Counter(
     "cyrkil_optimistic_lock_conflicts_total",
     "Bid section transitions rejected with 409 OPTIMISTIC_LOCK_CONFLICT.",
 )
+ROLE_DENIALS = Counter(
+    "cyrkil_role_denials_total",
+    "Section approvals and official exports rejected with 403 ROLE_NOT_PERMITTED.",
+)
 ADDENDUM_DIFF_DURATION = Histogram(
     "cyrkil_addendum_diff_duration_seconds",
     "Time to compute a tender version (addendum) diff.",

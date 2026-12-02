@@ -251,11 +251,17 @@ def test_session3_full_s1_to_s6_and_lane2_endpoints() -> None:
             headers=_headers(),
         )
         assert sections_resp.status_code == 200
+        approvers = {
+            "TECHNICAL_OFFER": USER_CLAIRE_ID,
+            "SUPPLIER_SELECTION": USER_CLAIRE_ID,
+            "FINANCIAL_OFFER": USER_KARIM_ID,
+            "ADMINISTRATIVE_FILE": USER_JEANLUC_ID,
+        }
         for sec in sections_resp.json()["sections"]:
             if sec["status"] != "APPROVED" or sec["approved_tender_version_id"] is None:
                 reapp = client.post(
                     f"/api/v1/tenders/{TENDER_SEED_ID}/bid-sections/{sec['id']}/transition",
-                    headers=_headers(USER_CLAIRE_ID, f"reapp-{sec['section_key']}-{uuid4()}"),
+                    headers=_headers(approvers[sec["section_key"]], f"reapp-{sec['section_key']}-{uuid4()}"),
                     json={
                         "target_status": "APPROVED",
                         "expected_version": sec["version"],

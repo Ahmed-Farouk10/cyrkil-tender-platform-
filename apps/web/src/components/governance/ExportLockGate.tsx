@@ -21,7 +21,7 @@ import {
   listBidSections,
 } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
-import { codeLabel } from "@/lib/labels";
+import { codeLabel, roleDeniedMessage } from "@/lib/labels";
 import type {
   DemoActor,
   DraftPreviewResponse,
@@ -82,8 +82,10 @@ export function ExportLockGate({
         } else {
           setError(err.message);
         }
+      } else if (err instanceof BffHttpError) {
+        setError(roleDeniedMessage(err.detail, locale) ?? err.message);
       } else {
-        setError(err instanceof BffHttpError ? err.message : String(err));
+        setError(String(err));
       }
     } finally {
       setLoadingOfficial(false);
@@ -274,8 +276,19 @@ export function ExportLockGate({
         </div>
       </div>
 
+      {actor && actor.role !== "AUTHORIZED_SIGNATORY" ? (
+        <p
+          data-testid="export-role-note"
+          className="mt-3 rounded-lg border border-caution/30 bg-caution/10 px-3.5 py-2 text-xs text-caution"
+        >
+          {locale === "fr"
+            ? `Seul le signataire habilité peut exporter. En tant que ${codeLabel(actor.role, locale)}, l'export officiel est refusé (HTTP 403) ; l'aperçu brouillon reste disponible.`
+            : `Only the authorized signatory can export. As ${codeLabel(actor.role, locale)}, an official export is refused (HTTP 403); the draft preview stays available.`}
+        </p>
+      ) : null}
+
       {error && (
-        <div className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
+        <div role="alert" data-testid="export-error" className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
           {t("common.error")}: {error}
         </div>
       )}
