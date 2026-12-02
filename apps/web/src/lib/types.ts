@@ -609,3 +609,72 @@ export interface LivePortalSearchResponse {
     boamp: "ok" | "error" | "skipped";
   };
 }
+
+export interface AiWorkerHealthResponse {
+  ai_worker: {
+    status: string;
+    provider?: string;
+  };
+}
+
+export interface AiExtractClausesRequest {
+  document_version_id: string;
+  source_pages: Record<number, string>;
+}
+
+export interface AiExtractedClauseItem {
+  document_version_id: string;
+  page_number: number;
+  clause_ref: string;
+  category: string;
+  requirement_text: string;
+  verbatim_quote: string;
+  confidence: number;
+  verification_status: "VERIFIED" | "NEEDS_REVIEW";
+  guardrail_reason: string | null;
+  ai_disclosure: string;
+}
+
+export interface AiExtractClausesResponse {
+  document_version_id: string;
+  clauses: AiExtractedClauseItem[];
+  provider: string;
+  ai_disclosure: string;
+}
+
+export interface AiHsMatchRequest {
+  document_version_id: string;
+  page_number: number;
+  clause_ref: string;
+  verbatim_quote: string;
+  source_text?: string;
+}
+
+export interface AiHsMatchResponse {
+  document_version_id: string;
+  page_number: number;
+  clause_ref: string;
+  verbatim_quote: string;
+  proposed_hs_code: string;
+  proposed_cpv_code: string;
+  rationale: string;
+  confidence: number;
+  verification_status: "VERIFIED" | "NEEDS_REVIEW";
+  guardrail_reason: string | null;
+  ai_disclosure: string;
+}
+
+export interface AiTranslateRequest {
+  text: string;
+  source_lang: "EN" | "FR" | "AR";
+  target_lang: "EN" | "FR" | "AR";
+  clause_refs?: string[];
+}
+
+export interface AiTranslateResponse {
+  source_lang: "EN" | "FR" | "AR";
+  target_lang: "EN" | "FR" | "AR";
+  translated_text: string;
+  preserved_clause_refs: string[];
+  ai_disclosure: string;
+}

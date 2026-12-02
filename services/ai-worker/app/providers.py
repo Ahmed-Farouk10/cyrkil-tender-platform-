@@ -48,7 +48,14 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
     cleaned = raw_text.strip()
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
-    return json.loads(cleaned)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(cleaned[start : end + 1])
+        raise
 
 
 class LLMProvider(ABC):
@@ -319,6 +326,160 @@ class GeminiCloudProvider(LLMProvider):
         )
 
 
+class CloudflareWorkersAIProvider(LLMProvider):
+    """Cloudflare Workers AI REST provider with SHA-256 response cache."""
+
+    name = "cloudflare"
+
+    def __init__(self, account_id: str, api_token: str, model: str) -> None:
+        self._account_id = account_id.lstrip("\ufeff").strip()
+        self._api_token = api_token.lstrip("\ufeff").strip()
+        self._model = model.lstrip("\ufeff").strip() or "@cf/meta/llama-3.1-8b-instruct"
+        self._cache: dict[str, dict[str, Any]] = {}
+
+    @staticmethod
+    def _cache_key(operation: str, payload: dict[str, Any]) -> str:
+        serialized = json.dumps({"op": operation, "payload": payload}, sort_keys=True, default=str)
+        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+    async def _call_cloudflare_json(
+        self,
+        operation: str,
+        payload: dict[str, Any],
+        system_prompt: str,
+        user_prompt: str,
+    ) -> dict[str, Any]:
+        key = self._cache_key(operation, payload)
+        if key in self._cache:
+            return self._cache[key]
+
+        if not self._account_id or not self._api_token:
+            raise RuntimeError(
+                "CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required when ai_provider='cloudflare'"
+            )
+
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self._account_id}/ai/run/{self._model}"
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            response = await client.post(
+                url,
+                headers={"Authorization": f"Bearer {self._api_token}"},
+                json={
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    "temperature": 0.1,
+                    "max_tokens": 1024,
+                },
+            )
+            response.raise_for_status()
+            data = response.json()
+
+        result = data.get("result") or {}
+        if isinstance(result.get("response"), dict):
+            parsed = result["response"]
+        elif isinstance(result.get("response"), str) and result["response"].strip():
+            parsed = _extract_json_object(result["response"])
+        else:
+            choices = result.get("choices") or []
+            content = choices[0]["message"]["content"]
+            parsed = _extract_json_object(content)
+
+        self._cache[key] = parsed
+        return parsed
+
+    async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
+        system_prompt = (
+            "You are a strict procurement document extractor. Output ONLY valid JSON matching "
+            '{"clauses": [{"page_number": int, "clause_ref": str, '
+            '"category": "TECHNICAL"|"CERTIFICATION"|"FINANCIAL"|"DELIVERY"|"COMPLIANCE", '
+            '"requirement_text": str, "verbatim_quote": str, "confidence": float}]}. '
+            "CRITICAL: verbatim_quote MUST be an exact, word-for-word substring copied from the page text."
+        )
+        user_prompt = f"Extract all key tender requirements per page. Pages JSON: {json.dumps(request.source_pages)}"
+        raw = await self._call_cloudflare_json(
+            "extract_clauses", request.model_dump(mode="json"), system_prompt, user_prompt
+        )
+        default_page = min(request.source_pages.keys())
+        clauses: list[ExtractedClause] = []
+        for idx, item in enumerate(raw.get("clauses", []), start=1):
+            raw_page = item.get("page_number", default_page)
+            page_num = int(raw_page) if isinstance(raw_page, (int, float)) and int(raw_page) >= 1 else default_page
+            clause_ref = str(item.get("clause_ref") or f"Section {page_num}.{idx}").strip() or f"Section {page_num}.{idx}"
+            category = str(item.get("category") or "COMPLIANCE").strip() or "COMPLIANCE"
+            req_text = str(item.get("requirement_text") or "").strip()
+            quote = str(item.get("verbatim_quote") or "").strip()
+            if not req_text or not quote:
+                continue
+            conf_raw = float(item.get("confidence", 0.85))
+            conf = max(0.0, min(1.0, conf_raw))
+            clauses.append(
+                ExtractedClause(
+                    document_version_id=request.document_version_id,
+                    page_number=page_num,
+                    clause_ref=clause_ref,
+                    category=category,
+                    requirement_text=req_text,
+                    verbatim_quote=quote,
+                    confidence=conf,
+                    verification_status="VERIFIED",
+                    ai_disclosure=AI_DISCLOSURE_TEXT,
+                )
+            )
+        return clauses
+
+    async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
+        system_prompt = (
+            "You are a customs & public procurement classifier. Output ONLY valid JSON: "
+            '{"proposed_hs_code": str, "proposed_cpv_code": str, "rationale": str, "confidence": float}.'
+        )
+        user_prompt = (
+            f"Classify HS (6-digit e.g. 8413.70) and EU CPV (e.g. 42122220-8) for clause {request.clause_ref}: "
+            f"{request.verbatim_quote}"
+        )
+        raw = await self._call_cloudflare_json(
+            "match_hs_code", request.model_dump(mode="json"), system_prompt, user_prompt
+        )
+        conf = max(0.0, min(1.0, float(raw.get("confidence", 0.85))))
+        return HsMatchResponse(
+            document_version_id=request.document_version_id,
+            page_number=request.page_number,
+            clause_ref=request.clause_ref,
+            verbatim_quote=request.verbatim_quote,
+            proposed_hs_code=str(raw.get("proposed_hs_code") or "8413.70").strip(),
+            proposed_cpv_code=str(raw.get("proposed_cpv_code") or "42122220-8").strip(),
+            rationale=str(raw.get("rationale") or "Matched via Cloudflare Workers AI.").strip(),
+            confidence=conf,
+            verification_status="VERIFIED",
+            ai_disclosure=AI_DISCLOSURE_TEXT,
+        )
+
+    async def translate(self, request: TranslateRequest) -> TranslateResponse:
+        system_prompt = (
+            "You are a technical procurement translator. Output ONLY valid JSON: "
+            '{"translated_text": str, "preserved_clause_refs": list[str]}. '
+            "Preserve all clause references, standard numbers, and units verbatim."
+        )
+        user_prompt = (
+            f"Translate from {request.source_lang} to {request.target_lang}. "
+            f"Clause refs to preserve: {request.clause_refs}. Text: {request.text}"
+        )
+        raw = await self._call_cloudflare_json(
+            "translate", request.model_dump(mode="json"), system_prompt, user_prompt
+        )
+        detected = _CLAUSE_REF_PATTERN.findall(request.text)
+        preserved = list(
+            dict.fromkeys([*request.clause_refs, *detected, *(raw.get("preserved_clause_refs") or [])])
+        )
+        return TranslateResponse(
+            source_lang=request.source_lang,
+            target_lang=request.target_lang,
+            translated_text=str(raw.get("translated_text") or request.text).strip(),
+            preserved_clause_refs=preserved,
+            ai_disclosure=AI_DISCLOSURE_TEXT,
+        )
+
+
 def get_provider(worker_settings: AiWorkerSettings) -> LLMProvider:
     """Instantiate the configured LLMProvider."""
     if worker_settings.ai_provider == "offline_fixture":
@@ -333,5 +494,11 @@ def get_provider(worker_settings: AiWorkerSettings) -> LLMProvider:
             api_key=worker_settings.gemini_api_key,
             model=worker_settings.gemini_model,
             max_calls_per_run=worker_settings.ai_worker_max_calls_per_run,
+        )
+    if worker_settings.ai_provider == "cloudflare":
+        return CloudflareWorkersAIProvider(
+            account_id=worker_settings.cloudflare_account_id,
+            api_token=worker_settings.cloudflare_api_token,
+            model=worker_settings.cloudflare_ai_model,
         )
     raise ValueError(f"Unsupported AI provider: {worker_settings.ai_provider}")

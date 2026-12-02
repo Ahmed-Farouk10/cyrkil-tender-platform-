@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AiDocumentLabView } from "@/components/ai/AiDocumentLabView";
 import { GovernanceView } from "@/components/governance/GovernanceView";
 import { MarketIntelligenceView } from "@/components/market/MarketIntelligenceView";
 import { AppShell, type WorkspaceTab } from "@/components/shell/AppShell";
@@ -57,6 +58,8 @@ export default function HomePage() {
         />
       ) : activeTab === "market" ? (
         <MarketIntelligenceView refreshKey={refreshKey} />
+      ) : activeTab === "ai-lab" ? (
+        <AiDocumentLabView />
       ) : (
         <GovernanceView
           tenderId={DEFAULT_TENDER_ID}

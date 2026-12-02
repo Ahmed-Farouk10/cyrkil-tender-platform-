@@ -15,6 +15,13 @@ import type {
   LandedCostCalculateRequest,
   LandedCostCalculateResponse,
   LivePortalSearchResponse,
+  AiExtractClausesRequest,
+  AiExtractClausesResponse,
+  AiHsMatchRequest,
+  AiHsMatchResponse,
+  AiTranslateRequest,
+  AiTranslateResponse,
+  AiWorkerHealthResponse,
   PartnerScoreRequest,
   PartnerScoreResponse,
   SupplierComparisonResponse,
@@ -284,4 +291,35 @@ export async function searchLivePortals(
   return requestBff<LivePortalSearchResponse>(
     `/api/bff/tenders/live-search?${params.toString()}`
   );
+}
+
+export async function getAiWorkerHealth(): Promise<AiWorkerHealthResponse> {
+  return requestBff<AiWorkerHealthResponse>("/api/bff/system/ai-worker");
+}
+
+export async function aiExtractClauses(
+  payload: AiExtractClausesRequest
+): Promise<AiExtractClausesResponse> {
+  return requestBff<AiExtractClausesResponse>("/api/bff/ai/extract-clauses", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function aiMatchHsCode(
+  payload: AiHsMatchRequest
+): Promise<AiHsMatchResponse> {
+  return requestBff<AiHsMatchResponse>("/api/bff/ai/hs-match", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function aiTranslateText(
+  payload: AiTranslateRequest
+): Promise<AiTranslateResponse> {
+  return requestBff<AiTranslateResponse>("/api/bff/ai/translate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

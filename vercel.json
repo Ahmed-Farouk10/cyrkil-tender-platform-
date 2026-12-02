@@ -9,7 +9,8 @@
       "framework": "nextjs",
       "bindings": [
         { "type": "service", "service": "core-api", "format": "url", "env": "CORE_API_URL" },
-        { "type": "service", "service": "analytics-duckdb", "format": "url", "env": "ANALYTICS_URL" }
+        { "type": "service", "service": "analytics-duckdb", "format": "url", "env": "ANALYTICS_URL" },
+        { "type": "service", "service": "ai-worker", "format": "url", "env": "AI_WORKER_URL" }
       ]
     },
     "core-api": {

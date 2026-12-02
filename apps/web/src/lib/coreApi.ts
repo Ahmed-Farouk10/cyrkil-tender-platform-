@@ -55,6 +55,10 @@ export async function getAnalyticsBaseUrl(): Promise<string> {
   return override ?? (process.env.ANALYTICS_URL || "http://127.0.0.1:8003").replace(/\/+$/, "");
 }
 
+export function getAiWorkerBaseUrl(): string {
+  return (process.env.AI_WORKER_URL || "http://127.0.0.1:8001").replace(/\/+$/, "");
+}
+
 export function resolveDemoActorFromKey(key: string | undefined | null): DemoActor {
   if (key && key in DEMO_ACTORS) {
     return DEMO_ACTORS[key as DemoActorKey];
@@ -106,6 +110,7 @@ export async function proxyCoreApiJson(
     body?: unknown;
     idempotencyKey?: string | null;
     baseUrl?: string;
+    timeoutMs?: number;
   }
 ): Promise<NextResponse> {
   const url = `${init.baseUrl ?? (await getCoreApiBaseUrl())}${path}`;
@@ -124,7 +129,7 @@ export async function proxyCoreApiJson(
       headers,
       body: hasBody ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
+      signal: AbortSignal.timeout(init.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     });
 
     const rawText = await upstream.text();
