@@ -9,52 +9,114 @@ import type {
   LandedCostCalculateResponse,
   PricingBasisType,
 } from "@/lib/types";
+import { isPercentageInRange, percentToDecimalFraction } from "@/lib/percent";
 
 interface LandedCostCalculatorProps {
   tenderId: string;
 }
 
 const INCOTERMS: IncotermType[] = ["EXW", "FOB", "CIF", "CIP", "DAP", "DDP"];
+const DECIMAL_RE = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+const INTEGER_RE = /^\d+$/;
+
+function isValidNonNegativeDecimal(raw: string): boolean {
+  return DECIMAL_RE.test(raw.trim());
+}
+
 
 export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const isFr = locale === "fr";
 
   const [incoterm, setIncoterm] = useState<IncotermType>("FOB");
   const [pricingBasis, setPricingBasis] =
     useState<PricingBasisType>("CONFIRMED_QUOTE");
   const [currency, setCurrency] = useState("EUR");
-  const [goodsValue, setGoodsValue] = useState("100000.0000");
-  const [exportFreight, setExportFreight] = useState("4500.0000");
-  const [marineInsurance, setMarineInsurance] = useState("750.0000");
-  const [customsDutyRate, setCustomsDutyRate] = useState("0.0500");
-  const [portHandling, setPortHandling] = useState("1200.0000");
-  const [inlandTransport, setInlandTransport] = useState("1800.0000");
-  const [bankGuaranteeFee, setBankGuaranteeFee] = useState("950.0000");
-  const [transitDays, setTransitDays] = useState("18");
+  const [goodsValue, setGoodsValue] = useState("");
+  const [exportFreight, setExportFreight] = useState("");
+  const [marineInsurance, setMarineInsurance] = useState("");
+  const [customsDutyPercent, setCustomsDutyPercent] = useState("");
+  const [portHandling, setPortHandling] = useState("");
+  const [inlandTransport, setInlandTransport] = useState("");
+  const [bankGuaranteeFee, setBankGuaranteeFee] = useState("");
+  const [transitDays, setTransitDays] = useState("");
   const [dutyExempt, setDutyExempt] = useState(false);
 
   const [result, setResult] = useState<LandedCostCalculateResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function validateInputs(): Record<string, string> {
+    const errs: Record<string, string> = {};
+
+    if (!goodsValue.trim()) {
+      errs.goodsValue = isFr
+        ? "La valeur des marchandises est requise."
+        : "Goods value is required.";
+    } else if (!isValidNonNegativeDecimal(goodsValue)) {
+      errs.goodsValue = isFr
+        ? "Saisissez un nombre décimal positif valide."
+        : "Enter a valid non-negative decimal.";
+    }
+
+    const optionalMoneyFields: Array<{ key: string; val: string; en: string; fr: string }> = [
+      { key: "exportFreight", val: exportFreight, en: "Export freight", fr: "Fret export" },
+      { key: "marineInsurance", val: marineInsurance, en: "Marine insurance", fr: "Assurance maritime" },
+      { key: "portHandling", val: portHandling, en: "Port handling", fr: "Manutention portuaire" },
+      { key: "inlandTransport", val: inlandTransport, en: "Inland transport", fr: "Transport intérieur" },
+      { key: "bankGuaranteeFee", val: bankGuaranteeFee, en: "Bank guarantee fee", fr: "Frais de garantie bancaire" },
+    ];
+
+    for (const f of optionalMoneyFields) {
+      if (f.val.trim() !== "" && !isValidNonNegativeDecimal(f.val)) {
+        errs[f.key] = isFr
+          ? `${f.fr} : saisissez un nombre décimal positif valide.`
+          : `${f.en}: enter a valid non-negative decimal.`;
+      }
+    }
+
+    if (customsDutyPercent.trim() !== "" && !isPercentageInRange(customsDutyPercent)) {
+      errs.customsDutyPercent = isFr
+        ? "Le taux de douane doit être compris entre 0 et 100 %."
+        : "Customs duty rate must be between 0 and 100%.";
+    }
+
+    if (transitDays.trim() !== "" && !INTEGER_RE.test(transitDays.trim())) {
+      errs.transitDays = isFr
+        ? "Le délai de transit doit être un entier positif ou nul."
+        : "Transit days must be a non-negative integer.";
+    }
+
+    return errs;
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+    const validationErrors = validateInputs();
+    setFieldErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await calculateLandedCost(tenderId, {
         incoterm,
         currency,
         pricing_basis: pricingBasis,
-        goods_value: goodsValue || "0",
-        export_freight: exportFreight || "0",
-        marine_insurance: marineInsurance || "0",
-        customs_duty_rate: customsDutyRate || "0",
-        port_handling: portHandling || "0",
-        inland_transport: inlandTransport || "0",
-        bank_guarantee_fee: bankGuaranteeFee || "0",
+        goods_value: goodsValue.trim(),
+        export_freight: exportFreight.trim() || "0",
+        marine_insurance: marineInsurance.trim() || "0",
+        customs_duty_rate: customsDutyPercent.trim()
+          ? percentToDecimalFraction(customsDutyPercent)
+          : "0",
+        port_handling: portHandling.trim() || "0",
+        inland_transport: inlandTransport.trim() || "0",
+        bank_guarantee_fee: bankGuaranteeFee.trim() || "0",
         duty_exempt: dutyExempt,
-        transit_days: Number.parseInt(transitDays, 10) || 0,
+        transit_days: transitDays.trim() ? Number.parseInt(transitDays.trim(), 10) : 0,
       });
       setResult(res);
     } catch (err) {
@@ -63,6 +125,65 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
       setLoading(false);
     }
   }
+
+  const pricingBasisLabel = (basis: PricingBasisType): string => {
+    if (basis === "CONFIRMED_QUOTE") {
+      return isFr ? "Devis confirmé" : "Confirmed Quote";
+    }
+    return isFr ? "Estimation initiale" : "Initial Estimate";
+  };
+
+  const moneyFields = [
+    {
+      key: "goodsValue",
+      label: isFr ? "Valeur des marchandises *" : "Goods Value *",
+      placeholder: isFr ? "ex. 100000.0000" : "e.g. 100000.0000",
+      val: goodsValue,
+      set: setGoodsValue,
+    },
+    {
+      key: "exportFreight",
+      label: isFr ? "Fret export" : "Export Freight",
+      placeholder: "0.0000",
+      val: exportFreight,
+      set: setExportFreight,
+    },
+    {
+      key: "marineInsurance",
+      label: isFr ? "Assurance maritime" : "Marine Insurance",
+      placeholder: "0.0000",
+      val: marineInsurance,
+      set: setMarineInsurance,
+    },
+    {
+      key: "customsDutyPercent",
+      label: isFr ? "Taux de droits de douane (%)" : "Customs Duty Rate (%)",
+      placeholder: isFr ? "ex. 5 (pour 5 %)" : "e.g. 5 (for 5%)",
+      val: customsDutyPercent,
+      set: setCustomsDutyPercent,
+    },
+    {
+      key: "portHandling",
+      label: isFr ? "Manutention portuaire" : "Port Handling",
+      placeholder: "0.0000",
+      val: portHandling,
+      set: setPortHandling,
+    },
+    {
+      key: "inlandTransport",
+      label: isFr ? "Transport intérieur" : "Inland Transport",
+      placeholder: "0.0000",
+      val: inlandTransport,
+      set: setInlandTransport,
+    },
+    {
+      key: "bankGuaranteeFee",
+      label: isFr ? "Frais de garantie bancaire" : "Bank Guarantee Fee",
+      placeholder: "0.0000",
+      val: bankGuaranteeFee,
+      set: setBankGuaranteeFee,
+    },
+  ];
 
   return (
     <section
@@ -77,7 +198,9 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
               {t("suppliers.landedCostTitle")}
             </h2>
             <p className="text-xs text-muted">
-              Incoterms 2020 · Exact 4-decimal arithmetic
+              {isFr
+                ? "Incoterms 2020 · Calcul exact à 4 décimales"
+                : "Incoterms 2020 · Exact 4-decimal arithmetic"}
             </p>
           </div>
         </div>
@@ -88,11 +211,11 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
               : "border-caution/30 bg-caution/10 text-caution"
           }`}
         >
-          {pricingBasis}
+          {pricingBasisLabel(pricingBasis)}
         </span>
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
+      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-5 space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1 text-xs">
             <span className="font-medium text-[var(--text-secondary)]">
@@ -113,54 +236,66 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
 
           <label className="space-y-1 text-xs">
             <span className="font-medium text-[var(--text-secondary)]">
-              Pricing Basis
+              {isFr ? "Base tarifaire" : "Pricing Basis"}
             </span>
             <select
               value={pricingBasis}
               onChange={(e) => setPricingBasis(e.target.value as PricingBasisType)}
               className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
             >
-              <option value="CONFIRMED_QUOTE">CONFIRMED_QUOTE</option>
-              <option value="INITIAL_ESTIMATE">INITIAL_ESTIMATE</option>
+              <option value="CONFIRMED_QUOTE">
+                {pricingBasisLabel("CONFIRMED_QUOTE")}
+              </option>
+              <option value="INITIAL_ESTIMATE">
+                {pricingBasisLabel("INITIAL_ESTIMATE")}
+              </option>
             </select>
           </label>
 
           <label className="space-y-1 text-xs">
-            <span className="font-medium text-[var(--text-secondary)]">Currency</span>
+            <span className="font-medium text-[var(--text-secondary)]">
+              {isFr ? "Devise" : "Currency"}
+            </span>
             <input
               type="text"
               value={currency}
               onChange={(e) => setCurrency(e.target.value.toUpperCase())}
               maxLength={10}
+              placeholder="EUR"
               className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
             />
           </label>
 
           <label className="space-y-1 text-xs">
             <span className="font-medium text-[var(--text-secondary)]">
-              Transit Days
+              {isFr ? "Délai de transit (jours)" : "Transit Days"}
             </span>
             <input
-              type="number"
-              min={0}
+              type="text"
+              inputMode="numeric"
               value={transitDays}
-              onChange={(e) => setTransitDays(e.target.value)}
+              onChange={(e) => {
+                setTransitDays(e.target.value);
+                if (fieldErrors.transitDays) {
+                  setFieldErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.transitDays;
+                    return next;
+                  });
+                }
+              }}
+              placeholder={isFr ? "ex. 18" : "e.g. 18"}
               className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
             />
+            {fieldErrors.transitDays && (
+              <p className="text-[11px] text-critical">{fieldErrors.transitDays}</p>
+            )}
           </label>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { label: "Goods Value", val: goodsValue, set: setGoodsValue },
-            { label: "Export Freight", val: exportFreight, set: setExportFreight },
-            { label: "Marine Insurance", val: marineInsurance, set: setMarineInsurance },
-            { label: "Customs Duty Rate", val: customsDutyRate, set: setCustomsDutyRate },
-            { label: "Port Handling", val: portHandling, set: setPortHandling },
-            { label: "Inland Transport", val: inlandTransport, set: setInlandTransport },
-            { label: "Bank Guarantee Fee", val: bankGuaranteeFee, set: setBankGuaranteeFee },
-          ].map((field) => (
-            <label key={field.label} className="space-y-1 text-xs">
+          {moneyFields.map((field) => (
+            <label key={field.key} className="space-y-1 text-xs">
               <span className="font-medium text-[var(--text-secondary)]">
                 {field.label}
               </span>
@@ -168,9 +303,22 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
                 type="text"
                 inputMode="decimal"
                 value={field.val}
-                onChange={(e) => field.set(e.target.value)}
+                placeholder={field.placeholder}
+                onChange={(e) => {
+                  field.set(e.target.value);
+                  if (fieldErrors[field.key]) {
+                    setFieldErrors((prev) => {
+                      const next = { ...prev };
+                      delete next[field.key];
+                      return next;
+                    });
+                  }
+                }}
                 className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
               />
+              {fieldErrors[field.key] && (
+                <p className="text-[11px] text-critical">{fieldErrors[field.key]}</p>
+              )}
             </label>
           ))}
 
@@ -181,7 +329,7 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
               onChange={(e) => setDutyExempt(e.target.checked)}
               className="h-4 w-4 accent-[var(--accent-primary)]"
             />
-            <span>Duty Exempt</span>
+            <span>{isFr ? "Exonéré de droits" : "Duty Exempt"}</span>
           </label>
         </div>
 
@@ -216,10 +364,12 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
                     : "border-caution/30 bg-caution/10 text-caution"
                 }`}
               >
-                {result.pricing_basis}
+                {pricingBasisLabel(result.pricing_basis)}
               </span>
               <span className="font-mono text-xs text-secondary">
-                {result.incoterm} · {result.transit_days}d · Rate {result.customs_duty_rate}
+                {result.incoterm} · {result.transit_days}
+                {isFr ? " j" : "d"} · {isFr ? "Taux" : "Rate"}{" "}
+                {result.customs_duty_rate}
               </span>
             </div>
             <div className="font-mono text-lg font-bold tabular-nums text-primary">
@@ -238,14 +388,32 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
 
           <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-xs sm:grid-cols-4">
             {[
-              ["Goods Value", result.breakdown.goods_value],
-              ["Export Freight", result.breakdown.export_freight],
-              ["Marine Insurance", result.breakdown.marine_insurance],
-              ["Customs Duty", result.breakdown.customs_duty],
-              ["Port Handling", result.breakdown.port_handling],
-              ["Inland Transport", result.breakdown.inland_transport],
-              ["Bank Guarantee Fee", result.breakdown.bank_guarantee_fee],
-              ["Total Landed Cost", result.breakdown.total_landed_cost],
+              [
+                isFr ? "Valeur marchandises" : "Goods Value",
+                result.breakdown.goods_value,
+              ],
+              [isFr ? "Fret export" : "Export Freight", result.breakdown.export_freight],
+              [
+                isFr ? "Assurance maritime" : "Marine Insurance",
+                result.breakdown.marine_insurance,
+              ],
+              [isFr ? "Droits de douane" : "Customs Duty", result.breakdown.customs_duty],
+              [
+                isFr ? "Manutention portuaire" : "Port Handling",
+                result.breakdown.port_handling,
+              ],
+              [
+                isFr ? "Transport intérieur" : "Inland Transport",
+                result.breakdown.inland_transport,
+              ],
+              [
+                isFr ? "Garantie bancaire" : "Bank Guarantee Fee",
+                result.breakdown.bank_guarantee_fee,
+              ],
+              [
+                isFr ? "Coût rendu total" : "Total Landed Cost",
+                result.breakdown.total_landed_cost,
+              ],
             ].map(([label, val]) => (
               <div
                 key={label}

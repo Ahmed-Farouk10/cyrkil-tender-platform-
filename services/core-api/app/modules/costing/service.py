@@ -27,7 +27,7 @@ class LandedCostCalculateRequest(BaseModel):
     goods_value: Decimal = Field(..., ge=Decimal("0"))
     export_freight: Decimal = Field(default=_ZERO, ge=Decimal("0"))
     marine_insurance: Decimal = Field(default=_ZERO, ge=Decimal("0"))
-    customs_duty_rate: Decimal = Field(default=_ZERO, ge=Decimal("0"))
+    customs_duty_rate: Decimal = Field(default=_ZERO, ge=Decimal("0"), le=Decimal("1"))
     port_handling: Decimal = Field(default=_ZERO, ge=Decimal("0"))
     inland_transport: Decimal = Field(default=_ZERO, ge=Decimal("0"))
     bank_guarantee_fee: Decimal = Field(default=_ZERO, ge=Decimal("0"))
