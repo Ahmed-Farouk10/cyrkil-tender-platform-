@@ -697,8 +697,8 @@ export interface AiHsMatchResponse {
   page_number: number;
   clause_ref: string;
   verbatim_quote: string;
-  proposed_hs_code: string;
-  proposed_cpv_code: string;
+  proposed_hs_code: string | null;
+  proposed_cpv_code: string | null;
   rationale: string;
   confidence: number;
   verification_status: "VERIFIED" | "NEEDS_REVIEW";

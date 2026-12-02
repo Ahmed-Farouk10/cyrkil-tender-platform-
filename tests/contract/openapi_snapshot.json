@@ -944,6 +944,9 @@
       "properties": [
         "buyer_country",
         "buyer_name",
+        "buyer_timezone",
+        "closing_at_utc",
+        "closing_time_published",
         "external_ref",
         "id",
         "is_simulated_seed",

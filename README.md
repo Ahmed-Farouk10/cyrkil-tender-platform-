@@ -124,7 +124,7 @@ Prometheus scrapes `core-api` and `ai-worker`. Grafana (`:3001`) provisions the 
 
 This is a POC, and these are the deliberate gaps:
 
-- **Data:** one simulated tender and two tenants. The MCP connector can search TED v3 live, but live notices are not ingested into the workflow yet, and BOAMP is listed as a planned source only.
+- **Data:** one simulated trial tender and two tenants, alongside live EU TED v3, BOAMP France, World Bank, and SAM.gov notices that are re-fetched server-side and imported into the workflow.
 - **Authentication:** demo actors plus Basic Auth for the hosted demo. There is no SSO or per-user accounts yet.
 - **Live alerts:** the quick tunnel does not carry server-sent events, so live alert streaming needs a named Cloudflare tunnel.
 - **Production deployment:** not yet built; see [`docs/ROADMAP.md`](docs/ROADMAP.md).

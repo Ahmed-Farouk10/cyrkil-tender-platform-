@@ -53,7 +53,7 @@ async def search_ted_live(query: str, limit: int = 5) -> dict:
 
 @mcp.tool()
 def screen_sanctions_entity(entity_name: str, country: str | None = None) -> dict:
-    """Screen an entity against EU/UN/OFAC/World Bank debarment lists (read-only)."""
+    """Screen an entity against a SIMULATED local trial list (read-only; never returns CLEAR)."""
     return tools.screen_sanctions_entity(entity_name=entity_name, country=country)
 
 

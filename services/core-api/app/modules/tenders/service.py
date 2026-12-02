@@ -61,6 +61,9 @@ class TenderSummaryItem(BaseModel):
     status: str
     is_simulated_seed: bool
     seed_badge: str | None = None
+    closing_at_utc: datetime | None = None
+    closing_time_published: bool = False
+    buyer_timezone: str | None = None
 
 
 class TenderListResponse(BaseModel):
@@ -171,8 +174,11 @@ class TenderService:
                 status=t.status,
                 is_simulated_seed=t.is_simulated_seed,
                 seed_badge=t.seed_badge,
+                closing_at_utc=closing_at_utc,
+                closing_time_published=closing_time_published,
+                buyer_timezone=buyer_timezone,
             )
-            for t in rows
+            for t, closing_at_utc, closing_time_published, buyer_timezone in rows
         ]
         return TenderListResponse(total=len(items), items=items)
 

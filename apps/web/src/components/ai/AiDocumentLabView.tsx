@@ -559,7 +559,7 @@ export function AiDocumentLabView({
                     HS Tariff Code
                   </div>
                   <div className="mt-1 font-mono text-lg font-bold tabular-nums text-primary">
-                    {hsResult.proposed_hs_code}
+                    {hsResult.proposed_hs_code ?? "—"}
                   </div>
                 </div>
                 <div className="rounded-lg border border-border bg-surface p-3">
@@ -567,7 +567,7 @@ export function AiDocumentLabView({
                     EU CPV Code
                   </div>
                   <div className="mt-1 font-mono text-lg font-bold tabular-nums text-foreground">
-                    {hsResult.proposed_cpv_code}
+                    {hsResult.proposed_cpv_code ?? "—"}
                   </div>
                 </div>
               </div>

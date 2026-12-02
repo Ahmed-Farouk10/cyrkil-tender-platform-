@@ -162,7 +162,33 @@ def test_hs_match_returns_pump_codes_and_disclosure() -> None:
     body = response.json()
     assert body["proposed_hs_code"] == "8413.70"
     assert body["proposed_cpv_code"] == "42122220-8"
-    assert body["verification_status"] == "VERIFIED"
+    assert body["confidence"] == 0.0
+    assert body["rationale"] == "Offline demo fixture, not a model inference."
+    assert body["verification_status"] == "NEEDS_REVIEW"
+    assert "offline_fixture: deterministic demo fixture, not a model inference" in body["guardrail_reason"]
+    assert body["ai_disclosure"] == AI_DISCLOSURE_TEXT
+
+
+def test_hs_match_returns_none_codes_for_non_pump_offline_fixture() -> None:
+    doc_id = str(uuid4())
+    response = client.post(
+        "/extract/hs-match",
+        json={
+            "document_version_id": doc_id,
+            "page_number": 1,
+            "clause_ref": "Section 4.2",
+            "verbatim_quote": "solar photovoltaic inverters 100 kW",
+            "source_text": "Section 4.2: Supply of solar photovoltaic inverters 100 kW.",
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["proposed_hs_code"] is None
+    assert body["proposed_cpv_code"] is None
+    assert body["confidence"] == 0.0
+    assert body["rationale"] == "Offline demo fixture, not a model inference."
+    assert body["verification_status"] == "NEEDS_REVIEW"
+    assert "offline_fixture: deterministic demo fixture, not a model inference" in body["guardrail_reason"]
     assert body["ai_disclosure"] == AI_DISCLOSURE_TEXT
 
 
@@ -185,11 +211,12 @@ def test_verify_hs_match_citation_coerces_ungrounded_and_low_conf() -> None:
 
 
 def test_translate_handles_en_fr_ar_and_preserves_refs() -> None:
+    source_text = "Pursuant to Clause 4.1, delivery must occur within 60 days."
     for target_lang in ("EN", "FR", "AR"):
         response = client.post(
             "/translate",
             json={
-                "text": "Pursuant to Clause 4.1, delivery must occur within 60 days.",
+                "text": source_text,
                 "source_lang": "EN",
                 "target_lang": target_lang,
                 "clause_refs": ["Clause 4.1"],
@@ -200,8 +227,9 @@ def test_translate_handles_en_fr_ar_and_preserves_refs() -> None:
         assert body["source_lang"] == "EN"
         assert body["target_lang"] == target_lang
         assert "Clause 4.1" in body["preserved_clause_refs"]
+        assert body["translation_status"] == "NOT_TRANSLATED_OFFLINE_FIXTURE"
+        assert body["translated_text"] == source_text
         assert body["ai_disclosure"] == AI_DISCLOSURE_TEXT
-        assert len(body["translated_text"]) > 0
 
     invalid = client.post(
         "/translate",

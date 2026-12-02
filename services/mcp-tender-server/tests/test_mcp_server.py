@@ -52,11 +52,22 @@ def test_tariff_and_sanctions_tools() -> None:
     assert tariff["status"] == "VERIFIED"
     assert tariff["customs_duty_rate"] == "0.0000"
 
-    clear = tools.screen_sanctions_entity("AquaCore Pumps S.p.A.", "IT")
-    assert clear["sanctions_screening_status"] == "CLEAR"
+    non_flagged = tools.screen_sanctions_entity("AquaCore Pumps S.p.A.", "IT")
+    assert non_flagged["sanctions_screening_status"] == "NEEDS_REVIEW"
+    assert non_flagged["match_status"] == "NO_MATCH_IN_SIMULATED_LIST"
+    assert non_flagged["simulated"] is True
+    assert non_flagged["sanctions_source"] == "SIMULATED_TRIAL_REGISTRY"
+
+    flagged = tools.screen_sanctions_entity("Delta Industrial Trading Ltd", "CY")
+    assert flagged["sanctions_screening_status"] == "NEEDS_REVIEW"
+    assert flagged["simulated"] is True
+    assert flagged["sanctions_source"] == "SIMULATED_TRIAL_REGISTRY"
 
     unknown = tools.screen_sanctions_entity("Unknown Supplier LLC")
     assert unknown["sanctions_screening_status"] == "NEEDS_REVIEW"
+    assert unknown["match_status"] == "NO_MATCH_IN_SIMULATED_LIST"
+    assert unknown["simulated"] is True
+    assert unknown["sanctions_source"] == "SIMULATED_TRIAL_REGISTRY"
 
 
 @pytest.mark.parametrize(

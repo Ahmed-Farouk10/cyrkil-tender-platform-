@@ -95,7 +95,7 @@ async def test_tender_import_and_supplier_idempotency() -> None:
 
             # 3. Missing Idempotency-Key on supplier creation -> 422
             supplier_payload = {
-                "legal_name": f"HydroTech France {str(uuid4())[:6]}",
+                "legal_name": f"TEST-HydroTech France {str(uuid4())[:6]}",
                 "supplier_role": "FACTORY",
                 "origin_country": "FR",
                 "sanctions_screening_status": "NEEDS_REVIEW",
