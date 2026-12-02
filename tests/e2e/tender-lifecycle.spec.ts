@@ -7,8 +7,9 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 
 const BACKEND_PORTS = new Set(["8000", "8001", "8002", "8003"]);
 const SECTION_KEYS = ["TECHNICAL_OFFER", "SUPPLIER_SELECTION", "FINANCIAL_OFFER", "ADMINISTRATIVE_FILE"];
-// The only console error the walkthrough is allowed: Chrome logging the deliberate 409 export block.
-const EXPECTED_409_CONSOLE = /status of 409 \(Conflict\)/;
+// The only console error the walkthrough is allowed: Chrome logging the deliberate 409 export block
+// (HTTP/1.1 prints "409 (Conflict)"; HTTP/2 on Vercel omits reason phrase and prints "409 ()").
+const EXPECTED_409_CONSOLE = /status of 409 \((Conflict)?\)/;
 
 type Monitor = { consoleErrors: string[]; serverErrors: string[]; notFound: string[]; backendCalls: string[] };
 
