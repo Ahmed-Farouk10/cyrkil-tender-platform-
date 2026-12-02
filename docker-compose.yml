@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: cyrkil-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cyrkil_tenders}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-cyrkil_tenders}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  core-api:
+    build:
+      context: ./services/core-api
+    container_name: cyrkil-core-api
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_APP_URL: postgresql+asyncpg://cyrkil_app:${CYRKIL_APP_PASSWORD:-cyrkil_app_dev_password}@postgres:5432/${POSTGRES_DB:-cyrkil_tenders}
+      DATABASE_ADMIN_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres_dev_password}@postgres:5432/${POSTGRES_DB:-cyrkil_tenders}
+      AI_WORKER_URL: http://ai-worker:8001
+    ports:
+      - "8000:8000"
+
+  ai-worker:
+    build:
+      context: ./services/ai-worker
+    container_name: cyrkil-ai-worker
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_APP_URL: postgresql+asyncpg://cyrkil_app:${CYRKIL_APP_PASSWORD:-cyrkil_app_dev_password}@postgres:5432/${POSTGRES_DB:-cyrkil_tenders}
+    ports:
+      - "8001:8001"
+
+  mcp-tender-server:
+    build:
+      context: ./services/mcp-tender-server
+    container_name: cyrkil-mcp-tender-server
+    profiles: ["app"]
+    ports:
+      - "8002:8002"
+
+  web:
+    build:
+      context: ./apps/web
+    container_name: cyrkil-web
+    profiles: ["app"]
+    depends_on:
+      - core-api
+    environment:
+      CORE_API_URL: http://core-api:8000
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

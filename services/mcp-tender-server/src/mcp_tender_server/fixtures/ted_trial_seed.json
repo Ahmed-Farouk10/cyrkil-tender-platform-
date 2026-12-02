@@ -1,0 +1,70 @@
+{
+  "tenders": [
+    {
+      "external_ref": "TED-2026-418920",
+      "source_portal": "TED_EU",
+      "is_simulated_seed": true,
+      "seed_badge": "SIMULATED TRIAL SEED",
+      "title": "Supply of 45 Municipal Submersible / Dry-Pit Sewage Pumping Units, 75 kW separately testable motor assemblies (Lot 1)",
+      "buyer_name": "Régie des Eaux Métropolitaine (Lyon, France)",
+      "buyer_country": "FR",
+      "sector_code": "42122220-8",
+      "hs_code": "8413.70",
+      "cpv_code": "42122220-8",
+      "versions": {
+        "1": {
+          "version_number": 1,
+          "change_type": "INITIAL_NOTICE",
+          "published_at": "2026-11-10T09:00:00Z",
+          "closing_at_utc": "2026-12-18T11:00:00Z",
+          "buyer_timezone": "Europe/Paris",
+          "closing_time_published": true,
+          "timezone_published": true,
+          "enquiry_deadline_utc": "2026-12-08T16:00:00Z",
+          "bid_validity_days": 120,
+          "official_source_url": "https://ted.europa.eu/en/notice/-/detail/418920-2026",
+          "required_certs": ["ISO 9001:2015", "CE Machinery Directive 2006/42/EC"],
+          "document": {
+            "document_ref": "TED-2026-418920-V1-SPEC",
+            "filename": "TED-2026-418920_v1_Tender_Specifications.pdf",
+            "doc_kind": "SPECIFICATION",
+            "pages": {
+              "1": "Section 1.1 Scope: Régie des Eaux Métropolitaine (Lyon, France) invites bids for 45 Municipal Submersible / Dry-Pit Sewage Pumping Units, 75 kW separately testable motor assemblies (Lot 1, CPV 42122220-8, HS 8413.70).",
+              "2": "Section 2.4 Eligibility & Quality: Bidders and supplying factories must hold valid ISO 9001:2015 and CE Machinery Directive 2006/42/EC certificates. Bid validity shall be 120 calendar days from closing."
+            }
+          }
+        },
+        "2": {
+          "version_number": 2,
+          "change_type": "OFFICIAL_CORRIGENDUM",
+          "addendum_ref": "TED-2026-418920-COR1",
+          "published_at": "2026-12-01T10:30:00Z",
+          "closing_at_utc": "2027-01-01T11:00:00Z",
+          "buyer_timezone": "Europe/Paris",
+          "closing_time_published": true,
+          "timezone_published": true,
+          "enquiry_deadline_utc": "2026-12-22T16:00:00Z",
+          "bid_validity_days": 120,
+          "official_source_url": "https://ted.europa.eu/en/notice/-/detail/418920-2026-COR1",
+          "required_certs": [
+            "ISO 9001:2015",
+            "CE Machinery Directive 2006/42/EC",
+            "IEC 60034-30-1 IE4"
+          ],
+          "changes_summary": [
+            "Clause 2.4 amended: All 75 kW separately testable motor assemblies MUST hold a valid IEC 60034-30-1 IE4 Super-Premium Efficiency Motor Certificate (EU Ecodesign Regulation 2019/1781) valid through the 120-day bid validity window.",
+            "Closing deadline extended by +14 days to 2027-01-01T11:00:00Z (12:00 Europe/Paris)."
+          ],
+          "document": {
+            "document_ref": "TED-2026-418920-V2-COR1",
+            "filename": "TED-2026-418920_v2_Corrigendum_COR1.pdf",
+            "doc_kind": "ADDENDUM",
+            "pages": {
+              "1": "Corrigendum TED-2026-418920-COR1: Clause 2.4 is amended to require IEC 60034-30-1 IE4 Super-Premium Efficiency Motor Certification (EU Ecodesign Regulation 2019/1781) for all 75 kW separately testable motor assemblies, valid through the 120-day bid validity period. Closing date extended by 14 days."
+            }
+          }
+        }
+      }
+    }
+  ]
+}

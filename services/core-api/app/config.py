@@ -1,0 +1,27 @@
+"""Application configuration loaded from environment variables."""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime settings for CYRKIL Core API."""
+
+    model_config = SettingsConfigDict(env_file="../../.env", extra="ignore")
+
+    database_app_url: str = (
+        "postgresql+asyncpg://cyrkil_app:cyrkil_app_dev_password@localhost:5432/cyrkil_tenders"
+    )
+    database_app_sync_url: str = (
+        "postgresql+psycopg://cyrkil_app:cyrkil_app_dev_password@localhost:5432/cyrkil_tenders"
+    )
+    database_admin_url: str = (
+        "postgresql+psycopg://postgres:postgres_dev_password@localhost:5432/cyrkil_tenders"
+    )
+    allowed_cors_origins: list[str] = ["http://localhost:3000"]
+    rate_limit_rpm: int = 120
+    http_timeout_seconds: float = 10.0
+    cb_failure_threshold: int = 3
+    cb_recovery_seconds: float = 30.0
+
+
+settings = Settings()
