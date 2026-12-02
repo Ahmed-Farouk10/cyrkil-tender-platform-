@@ -41,13 +41,15 @@ async def add_supplier(
     payload: AddSupplierRequest,
     x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
     x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
     session: AsyncSession = Depends(get_db_session),
 ) -> AddSupplierResponse:
     """Qualify and add a supplier evaluation to the tender's active version."""
-    return await _service.add_supplier_evaluation(
+    return await _service.add_supplier_evaluation_idempotent(
         session=session,
         tenant_id=x_tenant_id,
         actor_id=x_actor_id,
+        idempotency_key=idempotency_key,
         tender_id=tender_id,
         payload=payload,
     )
