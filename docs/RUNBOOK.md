@@ -173,6 +173,9 @@ After an intentional `core-api` API change, refresh the contract snapshot with `
    - `CORE_API_URL` = `https://<random>.trycloudflare.com`
    - `ANALYTICS_URL` = `https://<random>.trycloudflare.com`
    - `CYRKIL_BFF_SECRET` = same value as `.env`
+   - `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` = demo login for the public URL (`src/proxy.ts`; the app serves `503` on Vercel if unset)
+
+   Run the E2E against the deployment: `$env:WEB_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; cd tests; npx playwright test`.
 
    The BFF adds `X-CYRKIL-BFF-SECRET` to every upstream call (JSON and SSE) only when `CYRKIL_BFF_SECRET` is set, so local dev without the gateway is unchanged. All `/api/bff/**` handlers are `force-dynamic`, so Vercel never caches governance, diff or audit responses.
 5. **Stop the tunnel** (the backend keeps running locally):

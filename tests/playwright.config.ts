@@ -13,6 +13,10 @@ export default defineConfig({
   globalTeardown: "./e2e/reset-trial.ts",
   use: {
     baseURL: process.env.WEB_URL ?? "http://127.0.0.1:3000",
+    // Set for the Basic-Auth-protected Vercel deployment; unset for local runs.
+    httpCredentials: process.env.BASIC_AUTH_USER
+      ? { username: process.env.BASIC_AUTH_USER, password: process.env.BASIC_AUTH_PASSWORD ?? "" }
+      : undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
