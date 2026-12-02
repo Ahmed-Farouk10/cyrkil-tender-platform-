@@ -36,8 +36,35 @@ const STOP_WORDS = new Set([
   "systems",
 ]);
 
+const CPV_DIVISION_TOPICS: Record<string, string> = {
+  "09": "energy",
+  "30": "office",
+  "31": "electrical",
+  "32": "telecom",
+  "33": "medical",
+  "34": "transport",
+  "35": "security",
+  "38": "laboratory",
+  "39": "furniture",
+  "42": "machinery",
+  "44": "construction",
+  "45": "construction",
+  "48": "software",
+  "50": "maintenance",
+  "71": "engineering",
+  "72": "it",
+  "73": "research",
+  "79": "consulting",
+  "85": "health",
+  "90": "environment",
+};
+
 function deriveTopicQuery(tender?: TenderSummaryItem): string {
   if (!tender || tender.is_simulated_seed) return "all";
+  const cpvDivision = tender.sector_code?.replace(/\D/g, "").slice(0, 2);
+  if (cpvDivision && CPV_DIVISION_TOPICS[cpvDivision]) {
+    return CPV_DIVISION_TOPICS[cpvDivision];
+  }
   const words = tender.title
     .replace(/[^a-zA-Z0-9\s]/g, " ")
     .split(/\s+/)
@@ -178,6 +205,22 @@ export function MarketIntelligenceView({
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  const soWhatTakeaway = useMemo(() => {
+    if (!awards || awards.awards.length === 0) return null;
+    const totalAwards = awards.awards.length;
+    const publishedCount = awards.awards.filter((a) => a.official_reasons_published).length;
+    const unpublishedCount = totalAwards - publishedCount;
+    const publishedPct = Math.round((publishedCount / totalAwards) * 100);
+    const topCompetitor = awards.competitors.reduce<MarketAwardsResponse["competitors"][number] | null>(
+      (best, cur) => (!best || cur.wins > best.wins ? cur : best),
+      null,
+    );
+    if (locale === "fr") {
+      return `À retenir : ${publishedCount} attributions sur ${totalAwards} (${publishedPct} %) publient des motifs officiels contre ${unpublishedCount} sans motif officiel publié${topCompetitor ? `, et ${topCompetitor.winner_name} mène avec ${topCompetitor.wins} attributions` : ""}.`;
+    }
+    return `So what: ${publishedCount} of ${totalAwards} awards (${publishedPct}%) publish official reasons vs. ${unpublishedCount} without published reasons${topCompetitor ? `, and ${topCompetitor.winner_name} leads with ${topCompetitor.wins} wins` : ""}.`;
+  }, [awards, locale]);
 
   const liveAwardsSection = (
     <section className="glass-panel rounded-xl p-6" data-testid="live-market-awards-panel">
@@ -323,9 +366,25 @@ export function MarketIntelligenceView({
         </div>
       ) : null}
 
-      {isLiveTender ? liveAwardsSection : null}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+            {locale === "fr" ? "Jeu de données de référence (simulé)" : "Reference dataset (simulated)"}
+          </h2>
+          <p className="text-xs text-muted">
+            {locale === "fr"
+              ? "Analyse de la demande et registre des attributions simulés pour comparer quantités demandées, attributions prouvées et motifs."
+              : "Simulated demand analysis and award register used as a baseline for requested vs. proven awarded quantities and reasons."}
+          </p>
+        </div>
 
-      {/* Demand Analysis */}
+        {soWhatTakeaway ? (
+          <p className="rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs text-foreground">
+            {soWhatTakeaway}
+          </p>
+        ) : null}
+
+        {/* Demand Analysis */}
       <section className="glass-panel rounded-xl p-6" data-testid="market-demand-panel">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
           <div className="flex items-center gap-2.5">
@@ -621,9 +680,22 @@ export function MarketIntelligenceView({
           </div>
         </section>
       )}
+      </div>
 
       {/* Live Official Contract Awards (EU TED & World Bank) */}
-      {!isLiveTender ? liveAwardsSection : null}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+            {locale === "fr" ? "Attributions officielles en direct" : "Live official awards"}
+          </h2>
+          <p className="text-xs text-muted">
+            {locale === "fr"
+              ? "Avis d'attribution réels interrogés en direct depuis EU TED et la Banque mondiale selon le secteur CPV ou votre thème."
+              : "Real-time award notices queried directly from EU TED and the World Bank using the CPV sector topic or your custom query."}
+          </p>
+        </div>
+        {liveAwardsSection}
+      </div>
     </div>
   );
 }
