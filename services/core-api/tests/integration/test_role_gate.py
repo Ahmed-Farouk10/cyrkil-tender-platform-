@@ -76,7 +76,7 @@ def test_approval_requires_stored_role_and_ignores_role_header() -> None:
         replay = _transition(client, USER_CLAIRE_ID, SECTION_FIN_ID, "APPROVED", 1, key="role-fin-replay")
         assert replay.status_code == 403, replay.text
 
-        assert _transition(client, USER_KARIM_ID, SECTION_SUPPLIER_ID, "NEEDS_REAPPROVAL", 1).status_code == 200
+        assert _transition(client, USER_CLAIRE_ID, SECTION_SUPPLIER_ID, "NEEDS_REAPPROVAL", 1).status_code == 200
         by_signatory = _transition(client, USER_JEANLUC_ID, SECTION_SUPPLIER_ID, "APPROVED", 2)
         assert by_signatory.status_code == 200, by_signatory.text
 
@@ -122,3 +122,28 @@ def test_cleared_items_are_recorded_in_the_hash_chain() -> None:
 
         verify = client.get(f"{TENDER}/audit-log/verify", headers=_headers()).json()
         assert verify["valid"] is True
+
+
+def test_leaving_approved_or_blocked_requires_section_approver_or_signatory() -> None:
+    # SUPPLIER_SELECTION is seeded APPROVED; the commercial lead is not its approver.
+    with TestClient(app) as client:
+        for target in ("NEEDS_REAPPROVAL", "BLOCKED"):
+            denied = _transition(client, USER_KARIM_ID, SECTION_SUPPLIER_ID, target, 1)
+            assert denied.status_code == 403, denied.text
+            assert denied.json()["detail"]["required_roles"] == ["TECHNICAL_BID_LEAD", "AUTHORIZED_SIGNATORY"]
+
+        blocked = _transition(client, USER_CLAIRE_ID, SECTION_SUPPLIER_ID, "BLOCKED", 1, key="role-sup-block")
+        assert blocked.status_code == 200, blocked.text
+        assert _transition(client, USER_KARIM_ID, SECTION_SUPPLIER_ID, "BLOCKED", 1, key="role-sup-block").status_code == 403
+
+        for target in ("DRAFT", "IN_REVIEW"):
+            assert _transition(client, USER_KARIM_ID, SECTION_SUPPLIER_ID, target, 2).status_code == 403
+        unblocked = _transition(client, USER_JEANLUC_ID, SECTION_SUPPLIER_ID, "IN_REVIEW", 2)
+        assert unblocked.status_code == 200, unblocked.text
+
+        # Anyone may block a draft, and replay that request, but only an approver may unblock it.
+        for _ in range(2):
+            raised = _transition(client, USER_KARIM_ID, SECTION_ADMIN_ID, "BLOCKED", 1, key="role-adm-block")
+            assert raised.status_code == 200, raised.text
+        assert _transition(client, USER_CLAIRE_ID, SECTION_ADMIN_ID, "DRAFT", 2).status_code == 403
+        assert _transition(client, USER_JEANLUC_ID, SECTION_ADMIN_ID, "DRAFT", 2).status_code == 200
