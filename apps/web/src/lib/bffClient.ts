@@ -175,6 +175,28 @@ export async function scorePartners(
   );
 }
 
+export async function addTenderPartner(
+  tenderId: string,
+  payload: {
+    legal_name: string;
+    country: string;
+    covers: string[];
+    certifications: string[];
+    sanctions_screening_status: "NEEDS_REVIEW" | "FLAGGED" | "BLOCKED";
+    tax_clearance_expires_at: string;
+  },
+  idempotencyKey: string
+): Promise<{ partner_id: string }> {
+  return requestBff<{ partner_id: string }>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/partners`,
+    {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
 export async function calculateLandedCost(
   tenderId: string,
   payload: LandedCostCalculateRequest

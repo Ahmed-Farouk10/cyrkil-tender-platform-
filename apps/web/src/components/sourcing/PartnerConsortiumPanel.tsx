@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   Award,
   CheckCircle2,
+  Plus,
   RefreshCw,
   ShieldAlert,
   XCircle,
 } from "lucide-react";
-import { BffHttpError, scorePartners } from "@/lib/bffClient";
+import { addTenderPartner, BffHttpError, scorePartners } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import type { PartnerScoreItem, PartnerScoreResponse } from "@/lib/types";
 
@@ -23,6 +24,25 @@ const DEFAULT_GOVERNANCE_NOTICE_EN =
 const DEFAULT_GOVERNANCE_NOTICE_FR =
   "La proposition n'établit pas à elle seule l'éligibilité à l'appel d'offres — vérification humaine requise";
 
+const INPUT_CLASS =
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none";
+
+const EMPTY_FORM = {
+  legalName: "",
+  country: "",
+  covers: "",
+  certifications: "",
+  taxExpiry: "",
+  sanctions: "NEEDS_REVIEW" as "NEEDS_REVIEW" | "FLAGGED" | "BLOCKED",
+};
+
+function splitList(value: string): string[] {
+  return value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
 export function PartnerConsortiumPanel({
   tenderId,
   refreshKey,
@@ -32,6 +52,16 @@ export function PartnerConsortiumPanel({
   const [data, setData] = useState<PartnerScoreResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  // Kept across retries of the same input so a lost response cannot create a duplicate.
+  const idempotencyKey = useRef<string | null>(null);
+
+  function setField(field: keyof typeof EMPTY_FORM, value: string) {
+    idempotencyKey.current = null;
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
 
   const runScoring = useCallback(async () => {
     setLoading(true);
@@ -50,6 +80,39 @@ export function PartnerConsortiumPanel({
     void runScoring();
   }, [runScoring, refreshKey]);
 
+  const canSubmit =
+    form.legalName.trim().length >= 2 && /^[A-Z]{2}$/.test(form.country) && form.taxExpiry !== "";
+
+  async function handleAddPartner(e: FormEvent) {
+    e.preventDefault();
+    if (!canSubmit) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      idempotencyKey.current ??= crypto.randomUUID();
+      await addTenderPartner(
+        tenderId,
+        {
+          legal_name: form.legalName.trim(),
+          country: form.country,
+          covers: splitList(form.covers),
+          certifications: splitList(form.certifications),
+          sanctions_screening_status: form.sanctions,
+          tax_clearance_expires_at: form.taxExpiry,
+        },
+        idempotencyKey.current
+      );
+      idempotencyKey.current = null;
+      setForm(EMPTY_FORM);
+      setShowAddForm(false);
+      await runScoring();
+    } catch (err) {
+      setError(err instanceof BffHttpError ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <section
       className="glass-panel rounded-xl p-6"
@@ -58,7 +121,9 @@ export function PartnerConsortiumPanel({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
           <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-            {t("partners.title")}
+            {isFr
+              ? "Partenaires locaux : éligibilité et capacités"
+              : "Local Partners: Eligibility & Capability"}
           </h2>
           {data && (
             <p className="mt-0.5 font-mono text-xs tabular-nums text-muted">
@@ -68,16 +133,160 @@ export function PartnerConsortiumPanel({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => void runScoring()}
-          disabled={loading}
-          className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          {t("partners.recalculate")}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="toggle-add-partner-btn"
+            aria-expanded={showAddForm}
+            onClick={() => setShowAddForm((prev) => !prev)}
+            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+          >
+            <Plus className="h-3.5 w-3.5 text-primary" />
+            {showAddForm
+              ? isFr
+                ? "Fermer le formulaire"
+                : "Close Form"
+              : isFr
+                ? "Ajouter un partenaire"
+                : "Add partner"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void runScoring()}
+            disabled={loading}
+            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {t("partners.recalculate")}
+          </button>
+        </div>
       </div>
+
+      {showAddForm && (
+        <form
+          onSubmit={(e) => void handleAddPartner(e)}
+          data-testid="add-partner-form"
+          className="mt-4 space-y-3 rounded-lg border border-border bg-surface-raised/60 p-4 text-xs"
+        >
+          <div className="font-display text-sm font-semibold text-foreground">
+            {isFr
+              ? "Ajouter un partenaire local à l'appel d'offres"
+              : "Add a Local Partner to This Tender"}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="space-y-1">
+              <span className="font-medium text-secondary">
+                {isFr ? "Raison sociale" : "Legal Name"}
+              </span>
+              <input
+                type="text"
+                required
+                minLength={2}
+                maxLength={200}
+                value={form.legalName}
+                onChange={(e) => setField("legalName", e.target.value)}
+                data-testid="add-partner-name"
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-secondary">
+                {isFr ? "Pays (ISO-2)" : "Country (ISO-2)"}
+              </span>
+              <input
+                type="text"
+                required
+                maxLength={2}
+                pattern="[A-Z]{2}"
+                value={form.country}
+                onChange={(e) => setField("country", e.target.value.toUpperCase())}
+                placeholder="FR"
+                data-testid="add-partner-country"
+                className={`${INPUT_CLASS} font-mono`}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-secondary">
+                {isFr ? "Expiration attestation fiscale" : "Tax clearance expiry"}
+              </span>
+              <input
+                type="date"
+                required
+                value={form.taxExpiry}
+                onChange={(e) => setField("taxExpiry", e.target.value)}
+                data-testid="add-partner-tax-expiry"
+                className={`${INPUT_CLASS} font-mono`}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-secondary">{t("suppliers.sanctions")}</span>
+              <select
+                value={form.sanctions}
+                onChange={(e) => setField("sanctions", e.target.value)}
+                className={INPUT_CLASS}
+              >
+                <option value="NEEDS_REVIEW">{isFr ? "À vérifier" : "Needs review"}</option>
+                <option value="FLAGGED">{isFr ? "Signalé" : "Flagged"}</option>
+                <option value="BLOCKED">{isFr ? "Bloqué" : "Blocked"}</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="font-medium text-secondary">
+              {isFr ? "Capacités couvertes (séparées par des virgules)" : "Capabilities covered (comma-separated)"}
+            </span>
+            <input
+              type="text"
+              value={form.covers}
+              onChange={(e) => setField("covers", e.target.value)}
+              placeholder={isFr ? "Installation de pompes, maintenance" : "Pump installation, maintenance"}
+              className={INPUT_CLASS}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="font-medium text-secondary">
+              {isFr
+                ? "Certificats déclarés, non vérifiés (séparés par des virgules)"
+                : "Declared certificates, unverified (comma-separated)"}
+            </span>
+            <input
+              type="text"
+              value={form.certifications}
+              onChange={(e) => setField("certifications", e.target.value)}
+              placeholder="ISO 9001:2015, CE"
+              className={`${INPUT_CLASS} font-mono`}
+            />
+          </label>
+          <p className="text-muted">
+            {isFr
+              ? "Immatriculation, licence, certificats et sanctions restent non vérifiés : le partenaire n'est pas éligible avant vérification."
+              : "Registration, license, certificates and sanctions start unverified: the partner is not eligible until checked."}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="btn-secondary px-3 py-1.5 text-xs"
+            >
+              {t("common.cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !canSubmit}
+              data-testid="add-partner-submit"
+              className="btn-cta px-4 py-1.5 text-xs"
+            >
+              {submitting
+                ? isFr
+                  ? "Enregistrement…"
+                  : "Saving…"
+                : isFr
+                  ? "Ajouter et évaluer"
+                  : "Add & Score Partner"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Mandatory Human Verification Governance Notice */}
       <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-caution/30 bg-caution/10 px-4 py-2.5 text-xs text-caution">
@@ -101,8 +310,8 @@ export function PartnerConsortiumPanel({
       ) : data && data.items.length === 0 ? (
         <div className="mt-4 rounded-lg border border-dashed border-border bg-surface-raised/40 p-6 text-center text-xs text-muted">
           {isFr
-            ? "Aucun partenaire de consortium local enregistré pour le pays de cet appel d'offres."
-            : "No registered local consortium partners for this tender's country yet."}
+            ? "Aucun partenaire local pour cet appel d'offres pour le moment. Utilisez « Ajouter un partenaire »."
+            : "No local partners for this tender yet. Use “Add partner” to add one."}
         </div>
       ) : data ? (
         <div className="mt-5 space-y-3">
@@ -132,7 +341,7 @@ export function PartnerConsortiumPanel({
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full border border-critical/35 bg-critical/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-critical">
                         <XCircle className="h-3 w-3" />
-                        {isFr ? "INÉLIGIBLE (ÉTAPE 1)" : "INELIGIBLE (STAGE 1)"}
+                        {isFr ? "INÉLIGIBLE (CONTRÔLE D'ÉLIGIBILITÉ)" : "INELIGIBLE (ELIGIBILITY CHECK)"}
                       </span>
                     )}
                   </div>
@@ -174,7 +383,7 @@ export function PartnerConsortiumPanel({
                       <Award className="h-4 w-4 text-[var(--accent-highlight)]" />
                       <div>
                         <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                          {t("partners.stage2")}
+                          {isFr ? "Adéquation des capacités" : "Capability fit"}
                         </div>
                         <div className="font-mono text-base font-bold tabular-nums text-[var(--text-primary)]">
                           {partner.weighted_score}
