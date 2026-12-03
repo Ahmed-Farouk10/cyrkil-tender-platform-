@@ -127,7 +127,7 @@ This is a POC, and these are the deliberate gaps:
 
 - **Data:** one simulated trial tender and two tenants, alongside live TED EU, BOAMP France, World Bank, and SAM.gov notices re-fetched server-side by `{portal, external_ref}` (`SAM_GOV` requires `SAM_GOV_API_KEY`, otherwise it shows as unavailable).
 - **Authentication:** demo actors plus Basic Auth for the hosted demo; there is no SSO or per-user accounts yet.
-- **Outbox & MCP:** `outbox_events` rows are recorded transactionally, but no background outbox delivery worker runs yet. `mcp-tender-server` is standalone for external MCP clients and is not called by `core-api` or `apps/web`.
+- **Outbox & MCP:** `outbox_events` rows are recorded transactionally and delivered to a webhook by a Vercel Schedule when `OUTBOX_WEBHOOK_URL` is configured (see the runbook); local Docker runs no scheduler. `mcp-tender-server` is standalone for external MCP clients and is not called by `core-api` or `apps/web`.
 - **Sanctions & offline AI:** `screen_sanctions_entity` uses `SIMULATED_TRIAL_REGISTRY` (`NEEDS_REVIEW`, never `CLEAR`). With `AI_PROVIDER=offline_fixture`, HS matching returns `NEEDS_REVIEW` and translation returns `NOT_TRANSLATED_OFFLINE_FIXTURE`.
 - **Live alerts & deploy:** the quick tunnel does not carry SSE; `deploy-production` is Phase 2 work (see [`docs/ROADMAP.md`](docs/ROADMAP.md)).
 

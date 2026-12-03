@@ -5,6 +5,7 @@ import {
   verifyBasicAuthHeader,
   verifySessionToken,
 } from "@/lib/authSession";
+import { isScheduleRequest, OUTBOX_DISPATCH_PATH } from "@/lib/scheduleAuth";
 
 // Branded cookie auth for browsers + HTTP Basic Auth for API/Playwright clients.
 // Credentials come only from env vars (BASIC_AUTH_USER / BASIC_AUTH_PASSWORD).
@@ -24,6 +25,11 @@ function isPublicAsset(pathname: string): boolean {
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   if (isPublicAsset(pathname)) {
+    return NextResponse.next();
+  }
+
+  // Vercel Schedules sends CRON_SECRET instead of a user login; anything else needs normal auth.
+  if (pathname === OUTBOX_DISPATCH_PATH && isScheduleRequest(request.headers.get("authorization"))) {
     return NextResponse.next();
   }
 

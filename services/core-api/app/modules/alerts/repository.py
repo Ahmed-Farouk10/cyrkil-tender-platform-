@@ -3,10 +3,10 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, or_, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import OutboxEvent
+from app.db.models import OutboxEvent, Tender
 from app.db.rls import set_tenant_context
 
 
@@ -40,3 +40,32 @@ async def list_outbox_events_after(
         stmt = stmt.where(tuple_(OutboxEvent.created_at, OutboxEvent.id) > after)
     stmt = stmt.order_by(OutboxEvent.created_at.asc(), OutboxEvent.id.asc())
     return list((await session.execute(stmt)).scalars().all())
+
+
+async def list_due_event_refs(session: AsyncSession, limit: int) -> list[tuple[UUID, UUID]]:
+    """Return (event_id, tenant_id) of due events across tenants, oldest first (see migration 0008)."""
+    rows = await session.execute(
+        text("SELECT id, tenant_id FROM public.outbox_due_events(:limit)"), {"limit": limit}
+    )
+    return [(row.id, row.tenant_id) for row in rows]
+
+
+async def lock_due_event(session: AsyncSession, tenant_id: UUID, event_id: UUID) -> OutboxEvent | None:
+    """Lock one still-due event until commit; None if another run holds it or already handled it."""
+    await set_tenant_context(session, tenant_id)
+    stmt = (
+        select(OutboxEvent)
+        .where(
+            OutboxEvent.id == event_id,
+            OutboxEvent.status == "PENDING",
+            or_(OutboxEvent.scheduled_for_utc.is_(None), OutboxEvent.scheduled_for_utc <= func.now()),
+            or_(OutboxEvent.next_attempt_at.is_(None), OutboxEvent.next_attempt_at <= func.now()),
+        )
+        .with_for_update(skip_locked=True)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def get_tender(session: AsyncSession, tender_id: UUID) -> Tender | None:
+    """Return the tender under the session's current tenant context."""
+    return await session.get(Tender, tender_id)

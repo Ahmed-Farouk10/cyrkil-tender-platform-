@@ -25,6 +25,8 @@ _PURGE_TEST_ROWS = (
     f"DELETE FROM bid_sections WHERE tender_id IN ({_T})",
     f"DELETE FROM outbox_events WHERE tender_id IN ({_T})",
     f"DELETE FROM tender_versions WHERE tender_id IN ({_T})",
+    "DELETE FROM outbox_events WHERE tenant_id IN (SELECT id FROM tenants WHERE name LIKE 'TEST-Outbox %')",
+    "DELETE FROM tenants WHERE name LIKE 'TEST-Outbox %'",
     "DELETE FROM supplier_certificates WHERE supplier_id IN (SELECT id FROM suppliers WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t)",
     "DELETE FROM suppliers WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t AND id NOT IN (SELECT supplier_id FROM supplier_evaluations)",
     "DELETE FROM partner_evaluations WHERE partner_id IN (SELECT id FROM local_partners WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t)",

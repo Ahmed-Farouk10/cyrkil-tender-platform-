@@ -34,6 +34,8 @@ services:
       # Every browser request reaches core-api through the one web container, so the dev/CI stack gets headroom.
       RATE_LIMIT_RPM: ${RATE_LIMIT_RPM:-1200}
       AI_WORKER_URL: http://ai-worker:8001
+      OUTBOX_WEBHOOK_URL: ${OUTBOX_WEBHOOK_URL:-}
+      OUTBOX_DISPATCH_TOKEN: ${OUTBOX_DISPATCH_TOKEN:-}
     ports:
       - "8000:8000"
 

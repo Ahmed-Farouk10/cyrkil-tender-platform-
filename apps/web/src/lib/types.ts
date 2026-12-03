@@ -436,6 +436,7 @@ export interface TenderAlertsResponse {
   tender_id: string;
   total: number;
   alerts: OutboxAlertItem[];
+  delivery?: "enabled" | "disabled";
 }
 
 export interface CreateEnquiryRequest {

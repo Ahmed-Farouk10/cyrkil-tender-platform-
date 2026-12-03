@@ -253,6 +253,9 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 | `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | demo login (the app returns `503` on Vercel if unset) |
 | `AI_PROVIDER` | `offline_fixture` (HS matching returns `NEEDS_REVIEW`; translation returns `NOT_TRANSLATED_OFFLINE_FIXTURE`) |
 | `SAM_GOV_API_KEY` | Optional; required for `SAM_GOV` live portal search/import (otherwise `SAM_GOV` shows as unavailable; `TED_EU`, `BOAMP_FR`, `WORLD_BANK` need no key) |
+| `OUTBOX_WEBHOOK_URL` | Slack incoming webhook (or compatible); unset = delivery disabled |
+| `OUTBOX_DISPATCH_TOKEN` | random string, 32+ chars (web -> core-api dispatch) |
+| `CRON_SECRET` | a different random string; Vercel sends it on scheduled requests |
 
    Do **not** set `CORE_API_URL`, `ANALYTICS_URL`, `AI_WORKER_URL` (bindings), `CYRKIL_BFF_SECRET` or `GLOBAL_CONFIG` (tunnel mode only), or any owner credentials.
 4. Deploy: `npx vercel@latest deploy --prod`
@@ -266,6 +269,8 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
   $env:DATABASE_ADMIN_URL = $OWNER_DIRECT; $env:DATABASE_APP_SYNC_URL = "<direct cyrkil_app string>"
   cd tests; $env:BASE_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; npx playwright test
   ```
+
+**Outbox delivery:** the `outbox-dispatch` schedule (root `vercel.json`) calls `/api/internal/outbox-dispatch` every 5 minutes (needs Pro: Hobby only allows 15 minutes or slower). Run `uv run alembic upgrade head` (migration `0008`) before deploying. The first runs deliver the existing due `PENDING` backlog, up to 50 events per run. Failed events retry with backoff and become `FAILED` after 5 attempts; delivery is at-least-once. Test with `npx vercel@latest schedules invoke outbox-dispatch`.
 
 **Serverless notes:** the alerts SSE stream is recycled by the BFF every 50 s (`maxDuration` 60) and the browser reconnects silently. The rate limiter and circuit breaker in `core-api` are per function instance. Vercel Services are in Beta.
 
