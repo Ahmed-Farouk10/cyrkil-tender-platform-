@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  Bot,
-  Check,
-  CheckCircle2,
-  Copy,
-  Cpu,
-  FileText,
-  Languages,
-  ShieldAlert,
-  Sparkles,
-  Tag,
-} from "lucide-react";
+import { AlertTriangle, Check, Copy } from "lucide-react";
 import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
+import {
+  Button,
+  EmptyState,
+  Field,
+  PageHeader,
+  Panel,
+  Select,
+  Skeleton,
+  StatusBadge,
+  Tabs,
+  Textarea,
+} from "@/components/ui";
 import {
   aiExtractClauses,
   aiMatchHsCode,
@@ -52,17 +52,20 @@ interface TenderClausesResponse {
 const PRESETS = [
   {
     id: "pumps",
-    label: "Sewage Pumps (IE4)",
+    en: "Sewage pumps (IE4)",
+    fr: "Pompes eaux usées (IE4)",
     text: "Clause 1.1: Supply 45 Municipal Submersible Sewage Pumping Units, 75 kW separately testable motor assemblies. Clause 2.4: All 75 kW motors shall conform to IEC 60034-30-1 IE4 efficiency and carry valid ISO 9001:2015 and CE Machinery Directive 2006/42/EC certificates.",
   },
   {
     id: "electronics",
-    label: "Grid Electronics",
+    en: "Grid electronics",
+    fr: "Électronique réseau",
     text: "Section 3.2: Supply 120 smart grid SCADA telemetry RTU controllers with IEC 61850 compliance and IP66 enclosures. Delivery within 60 calendar days of PO to Lyon substation.",
   },
   {
     id: "medical",
-    label: "Hospital Imaging",
+    en: "Hospital imaging",
+    fr: "Imagerie hospitalière",
     text: "Article 4.1: Supply 2 1.5T MRI superconducting diagnostic imaging systems including RF shielding cage and 5-year full-risk preventive maintenance.",
   },
 ];
@@ -77,13 +80,11 @@ export function AiDocumentLabView({
   activeTender?: TenderSummaryItem;
   activeTenderTitle?: string;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
+  const isFr = locale === "fr";
   const [health, setHealth] = useState<AiWorkerHealthResponse | null>(null);
-  const [activeTool, setActiveTool] = useState<"extract" | "hs" | "translate">(
-    "extract"
-  );
+  const [activeTool, setActiveTool] = useState<"extract" | "hs" | "translate">("extract");
 
-  // Active tender clauses & source mode
   const [sourceMode, setSourceMode] = useState<"tender" | "paste">(
     activeTender ? "tender" : "paste"
   );
@@ -95,22 +96,21 @@ export function AiDocumentLabView({
 
   const selectedClause =
     clauses.find((c) => c.id === selectedClauseId) ?? clauses[0] ?? null;
-  const tenderDocUuid =
-    selectedClause?.document_version_id ?? clausesDocId ?? null;
-  const usingTenderClause = sourceMode === "tender" && Boolean(activeTender) && Boolean(selectedClause);
+  const tenderDocUuid = selectedClause?.document_version_id ?? clausesDocId ?? null;
+  const usingTenderClause =
+    sourceMode === "tender" && Boolean(activeTender) && Boolean(selectedClause);
   const isUnlinkedSource = !usingTenderClause || !tenderDocUuid;
   const effectiveDocId =
     usingTenderClause && tenderDocUuid ? tenderDocUuid : UNLINKED_PASTE_DOC_ID;
 
   // Tool 1: Clause Extractor
   const [sourceText, setSourceText] = useState(PRESETS[0].text);
-  const [extractResult, setExtractResult] =
-    useState<AiExtractClausesResponse | null>(null);
+  const [extractResult, setExtractResult] = useState<AiExtractClausesResponse | null>(null);
   const [extractUnlinked, setExtractUnlinked] = useState(true);
   const [extractLoading, setExtractLoading] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
 
-  // Tool 2: HS/CPV Matcher + Guardrail Demo
+  // Tool 2: HS/CPV Matcher + Guardrail Test
   const [hsSourceText, setHsSourceText] = useState(
     "Supply 45 Municipal Submersible Sewage Pumping Units, 75 kW separately testable motor assemblies conforming to IEC 60034-30-1 IE4."
   );
@@ -237,7 +237,7 @@ export function AiDocumentLabView({
         setClausesError(
           err instanceof Error
             ? err.message
-            : locale === "fr"
+            : isFr
               ? "Impossible de charger les clauses de l'appel d'offres"
               : "Failed to load tender clauses"
         );
@@ -249,7 +249,7 @@ export function AiDocumentLabView({
     return () => {
       cancelled = true;
     };
-  }, [activeTender?.id, locale]);
+  }, [activeTender?.id, isFr]);
 
   async function handleExtract() {
     setExtractLoading(true);
@@ -267,7 +267,7 @@ export function AiDocumentLabView({
       setExtractError(
         err instanceof Error
           ? err.message
-          : locale === "fr"
+          : isFr
             ? "Échec de l'extraction"
             : "Extraction failed"
       );
@@ -302,7 +302,7 @@ export function AiDocumentLabView({
       setHsError(
         err instanceof Error
           ? err.message
-          : locale === "fr"
+          : isFr
             ? "Échec de la classification SH"
             : "HS matching failed"
       );
@@ -343,7 +343,7 @@ export function AiDocumentLabView({
       setTrError(
         err instanceof Error
           ? err.message
-          : locale === "fr"
+          : isFr
             ? "Échec de la traduction"
             : "Translation failed"
       );
@@ -352,812 +352,633 @@ export function AiDocumentLabView({
     }
   }
 
-  const activeProvider = health?.ai_worker?.provider ?? "checking…";
+  const activeProvider = health?.ai_worker?.provider ?? (isFr ? "vérification…" : "checking…");
   const isOfflineFixture =
     activeProvider.toLowerCase() === "offline_fixture" ||
     extractResult?.provider?.toLowerCase() === "offline_fixture";
 
   return (
-    <div className="space-y-5" data-testid="ai-document-lab-view">
+    <div className="space-y-6" data-testid="ai-document-lab-view">
+      <PageHeader
+        title={isFr ? "Labo IA Documentaire" : "AI Document Lab"}
+        description={
+          isFr
+            ? "Extrayez des clauses, proposez des codes SH/CPV et traduisez les textes d'appel d'offres pour vérification humaine."
+            : "Extract clauses, suggest HS and CPV codes, and translate tender text for human review."
+        }
+        meta={
+          <>
+            {activeTender ? (
+              <span data-testid="ai-lab-active-tender" className="font-mono font-semibold text-accent-text">
+                {activeTender.external_ref}
+              </span>
+            ) : null}
+            <span>
+              {isFr ? "Fournisseur :" : "Provider:"} {activeProvider}
+            </span>
+          </>
+        }
+      />
+
       {isOfflineFixture ? (
         <div
           role="status"
           data-testid="ai-offline-fixture-banner"
-          className="flex items-start gap-2.5 rounded-lg border border-caution/35 bg-caution/10 px-4 py-3 text-xs text-caution"
+          className="flex items-start gap-3 rounded-lg border border-caution/30 bg-caution/10 px-4 py-3 text-sm text-caution"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <strong className="font-semibold">
-              {locale === "fr"
+              {isFr
                 ? "Sortie de démonstration : réponses prédéfinies, pas une vraie IA."
                 : "Demo output: canned, not real AI."}
             </strong>{" "}
             <span>
-              {locale === "fr"
-                ? "ai-worker fonctionne avec offline_fixture ; les résultats sont des exemples statiques et non une inférence en direct."
-                : "ai-worker is running with offline_fixture; responses are static demo fixtures rather than live model inference."}
+              {isFr
+                ? "Le service utilise des exemples statiques hors ligne plutôt qu'un modèle en direct."
+                : "The worker is running with offline fixtures rather than live model inference."}
             </span>
           </div>
         </div>
       ) : null}
 
-      {/* Executive Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-raised px-2 py-0.5 font-mono text-[10px] font-semibold text-secondary uppercase">
-              <Cpu className="h-3 w-3 text-primary" aria-hidden="true" />
-              PROVIDER: {activeProvider.toUpperCase()}
-            </span>
-            {activeTender ? (
-              <span
-                data-testid="ai-lab-active-tender"
-                className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase"
-              >
-                Active Tender: {activeTender.external_ref}
-              </span>
-            ) : null}
-            <AiDisclosureBadge compact />
-          </div>
-          <h1 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            {locale === "fr"
-              ? "Labo IA Documentaire"
-              : "AI Document Lab"}
-          </h1>
-          <p className="max-w-3xl text-xs leading-relaxed text-muted">
-            {locale === "fr"
-              ? "L'IA s'exécute dans un worker isolé avec garde-fous déterministes (citations mot pour mot + seuil 0,80). Aucune décision de prix, conformité ou export n'est confiée au LLM."
-              : "Runs inside an isolated sidecar with deterministic citation & confidence guardrails (exact verbatim verification + 0.80 threshold). Zero LLM decisions touch compliance, pricing, or export gates."}
-          </p>
-        </div>
-      </div>
-
-      {/* Source Mode & Active Tender Clause Selector */}
-      <section
+      <Panel
         data-testid="ai-source-selector"
-        className="glass-panel rounded-xl p-4 sm:p-5 space-y-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-secondary">
-              {locale === "fr"
-                ? "Source documentaire pour l'analyse"
-                : "Source Input for Analysis"}
-            </div>
-            <p className="text-xs text-muted">
-              {activeTender
-                ? locale === "fr"
-                  ? `Sélectionnez une clause réelle de ${activeTender.external_ref} ou passez en mode texte collé.`
-                  : `Select a real clause from ${activeTender.external_ref} or switch to paste-text mode.`
-                : locale === "fr"
-                  ? "Aucun appel d'offres actif — mode texte collé."
-                  : "No active tender selected — paste-text mode."}
-            </p>
-          </div>
-
-          <div className="inline-flex rounded-lg border border-border bg-surface-raised p-1 text-xs font-medium">
+        title={isFr ? "Source documentaire" : "Source input"}
+        description={
+          activeTender
+            ? isFr
+              ? `Sélectionnez une clause de ${activeTender.external_ref} ou passez au texte collé.`
+              : `Select a clause from ${activeTender.external_ref} or switch to pasted text.`
+            : isFr
+              ? "Aucun appel d'offres actif — mode texte collé."
+              : "No active tender selected — paste-text mode."
+        }
+        actions={
+          <>
             {activeTender ? (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant={sourceMode === "tender" ? "primary" : "secondary"}
                 data-testid="ai-source-mode-tender"
                 onClick={() => handleSwitchMode("tender")}
-                className={`rounded-md px-3 py-1 transition-colors ${
-                  sourceMode === "tender"
-                    ? "bg-surface text-foreground shadow-sm"
-                    : "text-secondary hover:text-foreground"
-                }`}
               >
-                {locale === "fr"
-                  ? `Clauses de l'appel d'offres (${clauses.length})`
-                  : `Tender Clauses (${clauses.length})`}
-              </button>
+                {isFr
+                  ? `Clauses (${clauses.length})`
+                  : `Tender clauses (${clauses.length})`}
+              </Button>
             ) : null}
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant={sourceMode === "paste" || !activeTender ? "primary" : "secondary"}
               data-testid="ai-source-mode-paste"
               onClick={() => handleSwitchMode("paste")}
-              className={`rounded-md px-3 py-1 transition-colors ${
-                sourceMode === "paste" || !activeTender
-                  ? "bg-surface text-foreground shadow-sm"
-                  : "text-secondary hover:text-foreground"
-              }`}
             >
-              {locale === "fr" ? "Coller un texte" : "Paste text"}
-            </button>
-          </div>
-        </div>
-
+              {isFr ? "Coller un texte" : "Paste text"}
+            </Button>
+          </>
+        }
+      >
         {activeTender && sourceMode === "tender" ? (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {clausesLoading ? (
-              <div className="rounded-lg border border-border bg-surface-raised px-3 py-2 text-xs text-muted">
-                {locale === "fr"
-                  ? "Chargement des clauses de l'appel d'offres…"
-                  : "Loading tender clauses…"}
-              </div>
+              <Skeleton lines={2} />
             ) : clausesError ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-critical/35 bg-critical/10 px-3 py-2 text-xs text-critical">
-                <span>
-                  {locale === "fr"
-                    ? `Erreur de chargement des clauses : ${clausesError}`
-                    : `Failed to load clauses: ${clausesError}`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchMode("paste")}
-                  className="btn-secondary px-2.5 py-1 text-[11px]"
-                >
-                  {locale === "fr" ? "Passer au texte collé" : "Switch to Paste text"}
-                </button>
-              </div>
+              <EmptyState
+                tone="error"
+                title={isFr ? "Impossible de charger les clauses" : "Could not load clauses"}
+                description={clausesError}
+                action={
+                  <Button onClick={() => handleSwitchMode("paste")}>
+                    {isFr ? "Passer au texte collé" : "Switch to paste text"}
+                  </Button>
+                }
+              />
             ) : clauses.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-caution/35 bg-caution/10 px-3 py-2 text-xs text-caution">
-                <span>
-                  {locale === "fr"
-                    ? "Aucune clause disponible pour cet appel d'offres."
-                    : "No clauses available for this tender yet."}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchMode("paste")}
-                  className="btn-secondary px-2.5 py-1 text-[11px]"
-                >
-                  {locale === "fr" ? "Coller un texte" : "Paste text"}
-                </button>
-              </div>
+              <EmptyState
+                title={
+                  isFr
+                    ? "Aucune clause disponible pour cet appel d'offres"
+                    : "No clauses available for this tender yet"
+                }
+                action={
+                  <Button onClick={() => handleSwitchMode("paste")}>
+                    {isFr ? "Coller un texte" : "Paste text"}
+                  </Button>
+                }
+              />
             ) : (
               <>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <label htmlFor="ai-clause-select" className="sr-only">
-                    {locale === "fr" ? "Clause active" : "Active clause"}
-                  </label>
-                  <select
-                    id="ai-clause-select"
+                <Field label={isFr ? "Clause active" : "Active clause"} id="ai-clause-select">
+                  <Select
                     data-testid="ai-clause-select"
                     value={selectedClause?.id ?? ""}
                     onChange={(e) => handleSelectClause(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-surface-raised px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
                   >
                     {clauses.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {`${c.clause_ref} · p. ${c.page} · ${c.verification_status} — ${
+                        {`${c.clause_ref} · p. ${c.page} — ${
                           c.requirement_text.length > 90
                             ? `${c.requirement_text.slice(0, 87)}…`
                             : c.requirement_text
                         }`}
                       </option>
                     ))}
-                  </select>
-                </div>
+                  </Select>
+                </Field>
 
                 {selectedClause ? (
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                    <span className="rounded border border-primary/30 bg-primary/10 px-2 py-0.5 font-semibold text-primary">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-mono font-semibold text-accent-text">
                       {selectedClause.clause_ref}
                     </span>
-                    <span className="rounded bg-surface-raised px-2 py-0.5 text-secondary">
-                      p. {selectedClause.page}
-                    </span>
-                    <span
+                    <span className="tabular-nums text-muted">p. {selectedClause.page}</span>
+                    <StatusBadge
+                      code={normalizeVerificationStatus(selectedClause.verification_status)}
                       data-testid="ai-selected-clause-status"
-                      className={`rounded border px-2 py-0.5 font-semibold ${
-                        normalizeVerificationStatus(selectedClause.verification_status) ===
-                        "VERIFIED"
-                          ? "border-success/30 bg-success/10 text-success"
-                          : "border-caution/30 bg-caution/10 text-caution"
-                      }`}
-                    >
-                      {normalizeVerificationStatus(selectedClause.verification_status)}
-                    </span>
+                    />
                   </div>
                 ) : null}
 
                 {!tenderDocUuid ? (
-                  <div
-                    data-testid="ai-missing-doc-uuid-note"
-                    className="rounded-lg border border-border bg-surface-raised/70 px-3 py-2 text-[11px] text-muted"
-                  >
-                    {locale === "fr"
-                      ? "Remarque : le point d'accès des clauses de l'appel d'offres n'expose pas d'UUID de document (document_version_id). Les requêtes utilisent un UUID non lié et aucun ID de document n'est simulé."
-                      : "Note: The tender clauses endpoint does not expose a document UUID (document_version_id). Requests use an unlinked placeholder UUID and no tender document ID is faked."}
-                  </div>
+                  <p data-testid="ai-missing-doc-uuid-note" className="text-xs text-muted">
+                    {isFr
+                      ? "Aucun identifiant de document lié n'est exposé pour cette clause ; la requête reste non liée."
+                      : "No linked document ID is exposed for this clause; requests run as unlinked text."}
+                  </p>
                 ) : null}
               </>
             )}
           </div>
         ) : (
-          <div
-            data-testid="ai-unlinked-paste-badge"
-            className="inline-flex items-center gap-2 rounded-md border border-caution/35 bg-caution/10 px-2.5 py-1 font-mono text-[11px] font-medium text-caution"
-          >
-            <span>
-              {locale === "fr"
-                ? "Texte collé — non lié à un document d'appel d'offres"
-                : "Pasted text — not linked to a tender document"}
-            </span>
+          <div data-testid="ai-unlinked-paste-badge">
+            <StatusBadge
+              code="NEEDS_REVIEW"
+              label={
+                isFr
+                  ? "Texte collé — non lié à un document d'appel d'offres"
+                  : "Pasted text — not linked to a tender document"
+              }
+            />
           </div>
         )}
-      </section>
+      </Panel>
 
-      {/* Segmented 3-Tab Workbench */}
-      <div
-        role="tablist"
-        aria-label="AI Document Workbench"
-        className="inline-flex flex-wrap rounded-lg border border-border bg-surface-raised p-1 text-xs font-medium"
+      <Tabs
+        label={isFr ? "Outils documentaires" : "AI document tools"}
+        value={activeTool}
+        onChange={setActiveTool}
+        items={[
+          { id: "extract", label: isFr ? "Extraction de clauses" : "Clause extraction" },
+          { id: "hs", label: isFr ? "SH / CPV & garde-fou" : "HS / CPV & guardrail" },
+          { id: "translate", label: isFr ? "Traduction EN / FR / AR" : "EN / FR / AR translation" },
+        ]}
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTool === "extract"}
-          onClick={() => setActiveTool("extract")}
-          className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 transition-colors ${
-            activeTool === "extract"
-              ? "bg-surface text-foreground shadow-sm"
-              : "text-secondary hover:text-foreground"
-          }`}
-        >
-          <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span>{locale === "fr" ? "Extraction de Clauses" : "Clause Extraction"}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTool === "hs"}
-          onClick={() => setActiveTool("hs")}
-          className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 transition-colors ${
-            activeTool === "hs"
-              ? "bg-surface text-foreground shadow-sm"
-              : "text-secondary hover:text-foreground"
-          }`}
-        >
-          <Tag className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span>{locale === "fr" ? "SH / CPV & Garde-Fou" : "HS/CPV & Guardrail"}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTool === "translate"}
-          onClick={() => setActiveTool("translate")}
-          className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 transition-colors ${
-            activeTool === "translate"
-              ? "bg-surface text-foreground shadow-sm"
-              : "text-secondary hover:text-foreground"
-          }`}
-        >
-          <Languages className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span>{locale === "fr" ? "Traduction EN / FR / AR" : "EN / FR / AR Translation"}</span>
-        </button>
-      </div>
-
-      {/* Tool 1: Cited Clause Extractor */}
-      {activeTool === "extract" ? (
-        <section className="glass-panel rounded-xl p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-            <div className="flex items-center gap-2.5">
-              <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
-              <div>
-                <h2 className="font-display text-base font-semibold text-foreground">
-                  {locale === "fr" ? "Extracteur de Clauses Sourcées" : "Cited Clause Extractor"}
-                </h2>
-                <p className="text-xs text-muted">
-                  {locale === "fr"
-                    ? "Extraction structurée avec vérification mot pour mot contre la source officielle."
-                    : "Structured extraction with deterministic verbatim quote verification against source text."}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setSourceMode("paste");
-                    setSourceText(p.text);
-                  }}
-                  className="btn-secondary px-2.5 py-1 font-mono text-[11px]"
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-4 space-y-3">
-            <textarea
-              rows={4}
-              value={sourceText}
-              onChange={(e) => setSourceText(e.target.value)}
-              data-testid="ai-extract-input"
-              className="w-full rounded-lg border border-border bg-surface-raised p-3 text-sm text-foreground focus:border-primary focus:outline-none"
-            />
-            <div className="flex items-center justify-end">
-              <button
-                type="button"
-                data-testid="ai-extract-btn"
-                disabled={extractLoading || !sourceText.trim()}
-                onClick={() => void handleExtract()}
-                className="btn-cta inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold"
-              >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  {extractLoading ? "Extracting…" : "Extract Cited Clauses"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {extractError ? (
-            <div className="mt-3 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
-              {extractError}
-            </div>
-          ) : null}
-
-          {extractResult ? (
-            <div className="mt-5 space-y-3" data-testid="ai-extract-results">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised/60 px-3.5 py-2.5 text-xs">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-secondary">
-                  <span className="font-semibold text-foreground">
-                    {locale === "fr"
-                      ? `${extractResult.clauses.length} clauses extraites`
-                      : `Extracted ${extractResult.clauses.length} Clauses`}
-                  </span>
-                  <span>·</span>
-                  <span>Engine: {extractResult.provider.toUpperCase()}</span>
-                  <span>·</span>
-                  <span className="text-success">
-                    {locale === "fr"
-                      ? "Garde-fou mot pour mot actif"
-                      : "Verbatim Guardrail Active"}
-                  </span>
-                  {extractUnlinked ? (
-                    <>
-                      <span>·</span>
-                      <span
-                        data-testid="ai-extract-unlinked-label"
-                        className="rounded border border-caution/35 bg-caution/10 px-2 py-0.5 text-caution"
-                      >
-                        {locale === "fr"
-                          ? "Texte collé — non lié à un document d'appel d'offres"
-                          : "Pasted text — not linked to a tender document"}
-                      </span>
-                    </>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    copyWithFeedback(
-                      "extract",
-                      extractResult.clauses
-                        .map(
-                          (c) =>
-                            `[${c.clause_ref} | p.${c.page_number} | ${c.category} | ${c.verification_status}]\n${c.requirement_text}\nQuote: "${c.verbatim_quote}"`
-                        )
-                        .join("\n\n")
-                    )
-                  }
-                  className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
-                >
-                  {copiedKey === "extract" ? (
-                    <Check className="h-3 w-3 text-success" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  {copiedKey === "extract" ? "Copied Brief" : "Copy Structured Brief"}
-                </button>
-              </div>
-
-              {extractResult.clauses.map((cl, idx) => {
-                const pct = Math.round(cl.confidence * 100);
-                return (
-                  <div
-                    key={`${cl.clause_ref}-${idx}`}
-                    className="rounded-lg border border-border bg-surface-raised/50 p-4 text-xs"
+        {activeTool === "extract" ? (
+          <Panel
+            title={isFr ? "Extracteur de clauses sourcées" : "Cited clause extractor"}
+            description={
+              isFr
+                ? "Extraction structurée avec vérification mot pour mot contre la source officielle."
+                : "Structured extraction with verbatim quote verification against source text."
+            }
+            actions={
+              <div className="flex flex-wrap gap-2">
+                {PRESETS.map((p) => (
+                  <Button
+                    key={p.id}
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setSourceMode("paste");
+                      setSourceText(p.text);
+                    }}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 font-mono">
-                        <span className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary uppercase">
-                          {cl.category}
-                        </span>
-                        <span className="font-semibold text-foreground">
-                          {cl.clause_ref}
-                        </span>
-                        <span className="rounded bg-surface px-1.5 py-0.5 text-[10px] text-secondary">
-                          p. {cl.page_number}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted">
-                          <span>{pct}%</span>
-                          <span className="h-1.5 w-14 overflow-hidden rounded-full bg-surface">
-                            <span
-                              className="block h-full rounded-full bg-primary"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </span>
-                        </div>
-                        <AiDisclosureBadge
-                          verificationStatus={cl.verification_status}
-                          compact
-                        />
-                        <span
-                          data-testid="ai-extract-status"
-                          className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                            cl.verification_status === "VERIFIED"
-                              ? "border-success/30 bg-success/10 text-success"
-                              : "border-caution/30 bg-caution/10 text-caution"
-                          }`}
-                        >
-                          {cl.verification_status}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="mt-2.5 text-sm font-medium leading-snug text-foreground">
-                      {cl.requirement_text}
-                    </p>
-                    <blockquote className="mt-2 border-l-2 border-primary bg-surface py-2 pr-3 pl-3 font-mono text-[11px] leading-relaxed text-secondary">
-                      “{cl.verbatim_quote}”
-                    </blockquote>
-                    {cl.guardrail_reason ? (
-                      <p className="mt-2 font-mono text-[11px] text-caution">
-                        Guardrail: {cl.guardrail_reason}
-                      </p>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      {/* Tool 2: HS / CPV Matcher + Guardrail Demo */}
-      {activeTool === "hs" ? (
-        <section className="glass-panel rounded-xl p-5 sm:p-6">
-          <div className="flex items-center gap-2.5 border-b border-border pb-4">
-            <Tag className="h-4 w-4 text-primary" aria-hidden="true" />
-            <div>
-              <h2 className="font-display text-base font-semibold text-foreground">
-                {locale === "fr" ? "Classificateur SH / CPV & Test Garde-Fou" : "HS / CPV Customs Matcher & Guardrail Test"}
-              </h2>
-              <p className="text-xs text-muted">
-                {locale === "fr"
-                  ? "Démontre comment CYRKIL intercepte les citations hallucinées et impose NEEDS_REVIEW."
-                  : "Demonstrates how CYRKIL catches hallucinated quotes and forces them to NEEDS_REVIEW."}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <label className="space-y-1 text-xs">
-              <span className="font-medium text-secondary">Official Tender Text</span>
-              <textarea
-                rows={3}
-                value={hsSourceText}
-                onChange={(e) => setHsSourceText(e.target.value)}
-                className="w-full rounded-lg border border-border bg-surface-raised p-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
-              />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-medium text-secondary">Verbatim Quote to Classify</span>
-              <textarea
-                rows={3}
-                value={hsQuote}
-                onChange={(e) => setHsQuote(e.target.value)}
-                className="w-full rounded-lg border border-border bg-surface-raised p-2.5 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
-              />
-            </label>
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
-              disabled={hsLoading}
-              onClick={() => void handleHsMatch("titanium nuclear-grade impellers")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-caution/35 bg-caution/10 px-4 py-2 text-xs font-semibold text-caution transition-colors hover:bg-caution/20"
-            >
-              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-              Test Hallucination Guardrail
-            </button>
-            <button
-              type="button"
-              disabled={hsLoading}
-              onClick={() => void handleHsMatch()}
-              className="btn-cta inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold"
-            >
-              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-              {hsLoading ? "Classifying…" : "Classify Grounded Quote"}
-            </button>
-          </div>
-
-          {hsError ? (
-            <div className="mt-3 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
-              {hsError}
-            </div>
-          ) : null}
-
-          {hsResult ? (
-            <div
-              data-testid="ai-hs-results"
-              className="mt-5 space-y-3 rounded-lg border border-border bg-surface-raised/50 p-4 text-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    {locale === "fr"
-                      ? "Classification douanière & marché"
-                      : "Customs & Procurement Classification"}
-                  </span>
-                  {hsUnlinked ? (
-                    <span
-                      data-testid="ai-hs-unlinked-label"
-                      className="rounded border border-caution/35 bg-caution/10 px-2 py-0.5 font-mono text-[10px] text-caution"
-                    >
-                      {locale === "fr"
-                        ? "Texte collé — non lié à un document d'appel d'offres"
-                        : "Pasted text — not linked to a tender document"}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-[11px] tabular-nums text-muted">
-                    {locale === "fr" ? "Confiance" : "Confidence"}:{" "}
-                    {Math.round(hsResult.confidence * 100)}%
-                  </span>
-                  {hsResult.verification_status === "VERIFIED" ? (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-success/30 bg-success/10 px-2.5 py-0.5 font-mono font-semibold text-success">
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span data-testid="ai-hs-status">VERIFIED</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-caution/30 bg-caution/10 px-2.5 py-0.5 font-mono font-semibold text-caution">
-                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span data-testid="ai-hs-status">NEEDS_REVIEW</span>
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-1.5 rounded-lg border border-border bg-surface p-3">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                  <span className="rounded border border-primary/30 bg-primary/10 px-2 py-0.5 font-semibold text-primary">
-                    {hsResult.clause_ref}
-                  </span>
-                  <span className="rounded bg-surface-raised px-1.5 py-0.5 text-secondary">
-                    p. {hsResult.page_number}
-                  </span>
-                </div>
-                <blockquote className="border-l-2 border-primary pl-3 font-mono text-[11px] leading-relaxed text-secondary">
-                  “{hsResult.verbatim_quote}”
-                </blockquote>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-border bg-surface p-3">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                    HS Tariff Code
-                  </div>
-                  <div className="mt-1 font-mono text-lg font-bold tabular-nums text-primary">
-                    {hsResult.proposed_hs_code ?? "—"}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-border bg-surface p-3">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                    EU CPV Code
-                  </div>
-                  <div className="mt-1 font-mono text-lg font-bold tabular-nums text-foreground">
-                    {hsResult.proposed_cpv_code ?? "—"}
-                  </div>
-                </div>
-              </div>
-
-              {lastTestedQuote?.isSyntheticTest ? (
-                <div className="rounded-md border border-caution/30 bg-caution/10 px-3 py-2 font-mono text-[11px] text-caution">
-                  {locale === "fr"
-                    ? "Citation synthétique testée (votre saisie reste intacte) :"
-                    : "Tested synthetic ungrounded quote (your input was preserved):"}{" "}
-                  “{lastTestedQuote.quote}”
-                </div>
-              ) : null}
-
-              <div>
-                <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                  Classification Rationale
-                </div>
-                <p className="mt-1 text-sm leading-relaxed text-secondary">
-                  {hsResult.rationale}
-                </p>
-              </div>
-
-              {hsResult.guardrail_reason ? (
-                <div className="flex items-start gap-2 rounded-lg border border-caution/35 bg-caution/10 p-3 font-mono text-[11px] text-caution">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <div>
-                    <strong>Guardrail Audit Alert:</strong>{" "}
-                    {hsResult.guardrail_reason}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      {/* Tool 3: EN / FR / AR Translator */}
-      {activeTool === "translate" ? (
-        <section className="glass-panel rounded-xl p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-            <div className="flex items-center gap-2.5">
-              <Languages className="h-4 w-4 text-primary" aria-hidden="true" />
-              <div>
-                <h2 className="font-display text-base font-semibold text-foreground">
-                  {locale === "fr" ? "Traducteur Technique (EN / FR / AR)" : "Technical Clause Translator (EN / FR / AR)"}
-                </h2>
-                <p className="text-xs text-muted">
-                  Translates tender clauses while preserving exact clause numbers &amp; standards
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <select
-                value={sourceLang}
-                onChange={(e) => setSourceLang(e.target.value as "EN" | "FR" | "AR")}
-                className="rounded-lg border border-border bg-surface-raised px-2.5 py-1 text-foreground"
-              >
-                <option value="EN">EN</option>
-                <option value="FR">FR</option>
-                <option value="AR">AR</option>
-              </select>
-              <span className="text-muted">→</span>
-              <select
-                value={targetLang}
-                onChange={(e) => setTargetLang(e.target.value as "EN" | "FR" | "AR")}
-                className="rounded-lg border border-border bg-surface-raised px-2.5 py-1 text-foreground"
-              >
-                <option value="AR">AR</option>
-                <option value="FR">FR</option>
-                <option value="EN">EN</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="mt-4 space-y-3">
-            <textarea
-              rows={3}
-              value={trText}
-              onChange={(e) => setTrText(e.target.value)}
-              className="w-full rounded-lg border border-border bg-surface-raised p-3 text-sm text-foreground focus:border-primary focus:outline-none"
-            />
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={trLoading || !trText.trim()}
-                onClick={() => void handleTranslate()}
-                className="btn-cta inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold"
-              >
-                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{trLoading ? "Translating…" : "Translate & Preserve Clause Refs"}</span>
-              </button>
-            </div>
-          </div>
-
-          {trError ? (
-            <div className="mt-3 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
-              {trError}
-            </div>
-          ) : null}
-
-          {trResult ? (
-            <div
-              data-testid="ai-translate-results"
-              className="mt-5 space-y-3 rounded-lg border border-border bg-surface-raised/50 p-4 text-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    {locale === "fr"
-                      ? `Traduction côte à côte (${trResult.source_lang} → ${trResult.target_lang})`
-                      : `Side-by-Side Verified Translation (${trResult.source_lang} → ${trResult.target_lang})`}
-                  </span>
-                  {trUnlinked ? (
-                    <span
-                      data-testid="ai-translate-unlinked-label"
-                      className="rounded border border-caution/35 bg-caution/10 px-2 py-0.5 font-mono text-[10px] text-caution"
-                    >
-                      {locale === "fr"
-                        ? "Texte collé — non lié à un document d'appel d'offres"
-                        : "Pasted text — not linked to a tender document"}
-                    </span>
-                  ) : null}
-                  {trCitation ? (
-                    <span
-                      data-testid="ai-translate-status"
-                      className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                        trCitation.verification_status === "VERIFIED"
-                          ? "border-success/30 bg-success/10 text-success"
-                          : "border-caution/30 bg-caution/10 text-caution"
-                      }`}
-                    >
-                      {trCitation.verification_status}
-                    </span>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => copyWithFeedback("translate", trResult.translated_text)}
-                  className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
-                >
-                  {copiedKey === "translate" ? (
-                    <Check className="h-3 w-3 text-success" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  {copiedKey === "translate"
-                    ? locale === "fr"
-                      ? "Copié"
-                      : "Copied"
-                    : locale === "fr"
-                      ? "Copier la traduction"
-                      : "Copy Translation"}
-                </button>
-              </div>
-
-              {trCitation ? (
-                <div className="space-y-1.5 rounded-lg border border-border bg-surface p-3">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                    <span className="rounded border border-primary/30 bg-primary/10 px-2 py-0.5 font-semibold text-primary">
-                      {trCitation.clause_ref}
-                    </span>
-                    <span className="rounded bg-surface-raised px-1.5 py-0.5 text-secondary">
-                      p. {trCitation.page}
-                    </span>
-                  </div>
-                  <blockquote className="border-l-2 border-primary pl-3 font-mono text-[11px] leading-relaxed text-secondary">
-                    “{trCitation.verbatim_quote}”
-                  </blockquote>
-                </div>
-              ) : null}
-
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-lg border border-border bg-surface p-3">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                    Source ({trResult.source_lang})
-                  </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-secondary">
-                    {trText}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-primary/25 bg-surface p-3">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-primary">
-                    Translated ({trResult.target_lang})
-                  </div>
-                  <p
-                    dir={trResult.target_lang === "AR" ? "rtl" : "ltr"}
-                    className="mt-1.5 text-sm leading-relaxed text-foreground"
-                  >
-                    {trResult.translated_text}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-                <span className="text-muted">Preserved Clause Refs &amp; Standards:</span>
-                {trResult.preserved_clause_refs.map((ref) => (
-                  <span
-                    key={ref}
-                    className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-primary"
-                  >
-                    {ref}
-                  </span>
+                    {isFr ? p.fr : p.en}
+                  </Button>
                 ))}
               </div>
+            }
+          >
+            <div className="space-y-4">
+              <Field label={isFr ? "Texte source" : "Source text"} id="ai-extract-input">
+                <Textarea
+                  rows={4}
+                  value={sourceText}
+                  onChange={(e) => setSourceText(e.target.value)}
+                  data-testid="ai-extract-input"
+                />
+              </Field>
+              <div className="flex justify-end">
+                <Button
+                  variant="primary"
+                  loading={extractLoading}
+                  disabled={!sourceText.trim()}
+                  data-testid="ai-extract-btn"
+                  onClick={() => void handleExtract()}
+                >
+                  {isFr ? "Extraire les clauses sourcées" : "Extract cited clauses"}
+                </Button>
+              </div>
+
+              {extractError ? (
+                <p role="alert" className="text-sm text-critical">
+                  {t("common.error")}: {extractError}
+                </p>
+              ) : null}
+
+              {extractResult ? (
+                <div className="space-y-4 border-t border-border pt-4" data-testid="ai-extract-results">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-semibold text-foreground">
+                        {isFr
+                          ? `${extractResult.clauses.length} clause(s) extraite(s)`
+                          : `Extracted ${extractResult.clauses.length} clause(s)`}
+                      </span>
+                      <AiDisclosureBadge compact />
+                      {extractUnlinked ? (
+                        <span data-testid="ai-extract-unlinked-label" className="text-xs text-caution">
+                          {isFr
+                            ? "Texte collé — non lié à un document"
+                            : "Pasted text — not linked to a tender document"}
+                        </span>
+                      ) : null}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        copyWithFeedback(
+                          "extract",
+                          extractResult.clauses
+                            .map(
+                              (c) =>
+                                `[${c.clause_ref} | p.${c.page_number} | ${c.category} | ${c.verification_status}]\n${c.requirement_text}\nQuote: "${c.verbatim_quote}"`
+                            )
+                            .join("\n\n")
+                        )
+                      }
+                    >
+                      {copiedKey === "extract" ? (
+                        <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {copiedKey === "extract"
+                        ? isFr
+                          ? "Synthèse copiée"
+                          : "Copied brief"
+                        : isFr
+                          ? "Copier la synthèse"
+                          : "Copy structured brief"}
+                    </Button>
+                  </div>
+
+                  <ul className="divide-y divide-border rounded-md border border-border">
+                    {extractResult.clauses.map((cl, idx) => (
+                      <li key={`${cl.clause_ref}-${idx}`} className="space-y-2 p-4 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="font-mono font-semibold text-foreground">
+                              {cl.clause_ref}
+                            </span>
+                            <span className="tabular-nums text-muted">p. {cl.page_number}</span>
+                            <span className="text-secondary">{cl.category}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs tabular-nums text-muted">
+                              {Math.round(cl.confidence * 100)}%
+                            </span>
+                            <StatusBadge
+                              code={cl.verification_status}
+                              data-testid="ai-extract-status"
+                            />
+                          </div>
+                        </div>
+                        <p className="font-medium text-foreground">{cl.requirement_text}</p>
+                        <blockquote className="border-l-2 border-accent-text pl-3 text-xs text-secondary">
+                          “{cl.verbatim_quote}”
+                        </blockquote>
+                        {cl.guardrail_reason ? (
+                          <p className="text-xs text-caution">
+                            {isFr ? "Contrôle : " : "Guardrail: "}
+                            {cl.guardrail_reason}
+                          </p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </section>
-      ) : null}
+          </Panel>
+        ) : null}
+
+        {activeTool === "hs" ? (
+          <Panel
+            title={
+              isFr
+                ? "Classificateur SH / CPV & test garde-fou"
+                : "HS / CPV customs matcher & guardrail test"
+            }
+            description={
+              isFr
+                ? "Vérifie que la citation existe mot pour mot dans la source avant de valider."
+                : "Verifies the quote exists verbatim in the source text before marking it verified."
+            }
+          >
+            <div className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field
+                  label={isFr ? "Texte officiel de l'appel d'offres" : "Official tender text"}
+                  id="ai-hs-source"
+                >
+                  <Textarea
+                    rows={3}
+                    value={hsSourceText}
+                    onChange={(e) => setHsSourceText(e.target.value)}
+                  />
+                </Field>
+                <Field
+                  label={isFr ? "Citation exacte à classer" : "Verbatim quote to classify"}
+                  id="ai-hs-quote"
+                >
+                  <Textarea
+                    rows={3}
+                    value={hsQuote}
+                    onChange={(e) => setHsQuote(e.target.value)}
+                  />
+                </Field>
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={hsLoading}
+                  onClick={() => void handleHsMatch("titanium nuclear-grade impellers")}
+                >
+                  {isFr ? "Tester une citation inventée" : "Test hallucination guardrail"}
+                </Button>
+                <Button
+                  variant="primary"
+                  loading={hsLoading}
+                  onClick={() => void handleHsMatch()}
+                >
+                  {isFr ? "Classer la citation" : "Classify grounded quote"}
+                </Button>
+              </div>
+
+              {hsError ? (
+                <p role="alert" className="text-sm text-critical">
+                  {t("common.error")}: {hsError}
+                </p>
+              ) : null}
+
+              {hsResult ? (
+                <div
+                  data-testid="ai-hs-results"
+                  className="space-y-4 border-t border-border pt-4 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AiDisclosureBadge compact />
+                      {hsUnlinked ? (
+                        <span data-testid="ai-hs-unlinked-label" className="text-xs text-caution">
+                          {isFr
+                            ? "Texte collé — non lié à un document"
+                            : "Pasted text — not linked to a tender document"}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs tabular-nums text-muted">
+                        {isFr ? "Confiance" : "Confidence"}:{" "}
+                        {Math.round(hsResult.confidence * 100)}%
+                      </span>
+                      <StatusBadge
+                        code={hsResult.verification_status}
+                        data-testid="ai-hs-status"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 rounded-md border border-border bg-surface-raised p-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-semibold text-accent-text">
+                        {hsResult.clause_ref}
+                      </span>
+                      <span className="tabular-nums text-muted">p. {hsResult.page_number}</span>
+                    </div>
+                    <blockquote className="border-l-2 border-accent-text pl-3 text-secondary">
+                      “{hsResult.verbatim_quote}”
+                    </blockquote>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="rounded-md border border-border p-3">
+                      <p className="text-xs text-muted">
+                        {isFr ? "Code tarifaire SH" : "HS tariff code"}
+                      </p>
+                      <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                        {hsResult.proposed_hs_code ?? "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-md border border-border p-3">
+                      <p className="text-xs text-muted">
+                        {isFr ? "Code CPV UE" : "EU CPV code"}
+                      </p>
+                      <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                        {hsResult.proposed_cpv_code ?? "—"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {lastTestedQuote?.isSyntheticTest ? (
+                    <p className="text-xs text-caution">
+                      {isFr
+                        ? "Citation synthétique testée (votre saisie reste intacte) : "
+                        : "Tested synthetic ungrounded quote (your input was preserved): "}
+                      “{lastTestedQuote.quote}”
+                    </p>
+                  ) : null}
+
+                  <div>
+                    <p className="text-xs font-medium text-muted">
+                      {isFr ? "Justification" : "Classification rationale"}
+                    </p>
+                    <p className="mt-1 text-secondary">{hsResult.rationale}</p>
+                  </div>
+
+                  {hsResult.guardrail_reason ? (
+                    <p className="rounded-md border border-caution/30 bg-caution/10 p-3 text-xs text-caution">
+                      <strong>{isFr ? "Alerte garde-fou : " : "Guardrail alert: "}</strong>
+                      {hsResult.guardrail_reason}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </Panel>
+        ) : null}
+
+        {activeTool === "translate" ? (
+          <Panel
+            title={
+              isFr
+                ? "Traducteur technique (EN / FR / AR)"
+                : "Technical clause translator (EN / FR / AR)"
+            }
+            description={
+              isFr
+                ? "Traduit les clauses tout en conservant les références et normes exactes."
+                : "Translates tender clauses while preserving exact clause numbers and standards."
+            }
+            actions={
+              <div className="flex items-center gap-2">
+                <Select
+                  aria-label={isFr ? "Langue source" : "Source language"}
+                  value={sourceLang}
+                  onChange={(e) => setSourceLang(e.target.value as "EN" | "FR" | "AR")}
+                >
+                  <option value="EN">EN</option>
+                  <option value="FR">FR</option>
+                  <option value="AR">AR</option>
+                </Select>
+                <span className="text-muted">→</span>
+                <Select
+                  aria-label={isFr ? "Langue cible" : "Target language"}
+                  value={targetLang}
+                  onChange={(e) => setTargetLang(e.target.value as "EN" | "FR" | "AR")}
+                >
+                  <option value="AR">AR</option>
+                  <option value="FR">FR</option>
+                  <option value="EN">EN</option>
+                </Select>
+              </div>
+            }
+          >
+            <div className="space-y-4">
+              <Field label={isFr ? "Texte à traduire" : "Text to translate"} id="ai-translate-input">
+                <Textarea
+                  rows={3}
+                  value={trText}
+                  onChange={(e) => setTrText(e.target.value)}
+                />
+              </Field>
+              <div className="flex justify-end">
+                <Button
+                  variant="primary"
+                  loading={trLoading}
+                  disabled={!trText.trim()}
+                  onClick={() => void handleTranslate()}
+                >
+                  {isFr
+                    ? "Traduire et conserver les références"
+                    : "Translate & preserve clause refs"}
+                </Button>
+              </div>
+
+              {trError ? (
+                <p role="alert" className="text-sm text-critical">
+                  {t("common.error")}: {trError}
+                </p>
+              ) : null}
+
+              {trResult ? (
+                <div
+                  data-testid="ai-translate-results"
+                  className="space-y-4 border-t border-border pt-4 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AiDisclosureBadge compact />
+                      {trUnlinked ? (
+                        <span data-testid="ai-translate-unlinked-label" className="text-xs text-caution">
+                          {isFr
+                            ? "Texte collé — non lié à un document"
+                            : "Pasted text — not linked to a tender document"}
+                        </span>
+                      ) : null}
+                      {trCitation ? (
+                        <StatusBadge
+                          code={trCitation.verification_status}
+                          data-testid="ai-translate-status"
+                        />
+                      ) : null}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => copyWithFeedback("translate", trResult.translated_text)}
+                    >
+                      {copiedKey === "translate" ? (
+                        <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {copiedKey === "translate"
+                        ? isFr
+                          ? "Copié"
+                          : "Copied"
+                        : isFr
+                          ? "Copier la traduction"
+                          : "Copy translation"}
+                    </Button>
+                  </div>
+
+                  {trCitation ? (
+                    <div className="space-y-2 rounded-md border border-border bg-surface-raised p-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-semibold text-accent-text">
+                          {trCitation.clause_ref}
+                        </span>
+                        <span className="tabular-nums text-muted">p. {trCitation.page}</span>
+                      </div>
+                      <blockquote className="border-l-2 border-accent-text pl-3 text-secondary">
+                        “{trCitation.verbatim_quote}”
+                      </blockquote>
+                    </div>
+                  ) : null}
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="rounded-md border border-border p-3">
+                      <p className="text-xs font-medium text-muted">
+                        {isFr ? "Source" : "Source"} ({trResult.source_lang})
+                      </p>
+                      <p className="mt-1 text-secondary">{trText}</p>
+                    </div>
+                    <div className="rounded-md border border-border p-3">
+                      <p className="text-xs font-medium text-accent-text">
+                        {isFr ? "Traduction" : "Translated"} ({trResult.target_lang})
+                      </p>
+                      <p
+                        dir={trResult.target_lang === "AR" ? "rtl" : "ltr"}
+                        className="mt-1 text-foreground"
+                      >
+                        {trResult.translated_text}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-muted">
+                      {isFr
+                        ? "Références et normes conservées :"
+                        : "Preserved clause refs & standards:"}
+                    </span>
+                    {trResult.preserved_clause_refs.map((ref) => (
+                      <span key={ref} className="font-mono font-medium text-accent-text">
+                        {ref}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </Panel>
+        ) : null}
+      </Tabs>
     </div>
   );
 }
