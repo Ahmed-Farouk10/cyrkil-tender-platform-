@@ -1,8 +1,9 @@
 """FastAPI router for tender items and uploaded tender documents."""
 
+from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
@@ -50,6 +51,26 @@ async def upload_document(
             raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.")
     return await _service.upload_document(
         session, x_tenant_id, x_actor_id, tender_id, idempotency_key, filename, bytes(data)
+    )
+
+
+@router.get("/{tender_id}/documents/{document_id}/file")
+async def download_document(
+    tender_id: UUID,
+    document_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    """The original file as uploaded, served as a download; a document of another tenant is not found."""
+    stored = await _service.download_document(session, x_tenant_id, tender_id, document_id)
+    return Response(
+        content=stored.data,
+        media_type=stored.content_type,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(stored.filename)}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
     )
 
 

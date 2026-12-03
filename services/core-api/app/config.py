@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     cb_recovery_seconds: float = 30.0
     outbox_webhook_url: str = ""
     outbox_dispatch_token: str = ""
+    # Cloudflare R2 holds uploaded documents only when all four are set; otherwise they stay on local disk.
+    cloudflare_r2_endpoint: str = ""
+    cloudflare_r2_bucket: str = ""
+    cloudflare_r2_access_key_id: str = ""
+    cloudflare_r2_secret_access_key: str = ""
+    document_store_dir: str = "var/documents"
 
 
 settings = Settings()

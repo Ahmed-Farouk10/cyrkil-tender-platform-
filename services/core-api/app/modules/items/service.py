@@ -1,8 +1,9 @@
 """Item breakdown: uploaded documents, cited extraction, human confirmation, deterministic compliance."""
 
-from collections.abc import Awaitable, Callable
-from datetime import UTC, date, datetime, timedelta
 import hashlib
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, TypeVar
 from uuid import UUID, uuid4
 
@@ -10,16 +11,41 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
+from app.core.document_store import (
+    DocumentStore,
+    DocumentStoreError,
+    document_key,
+    document_store_from_settings,
+)
 from app.core.idempotency import IdempotencyService
-from app.db.models import BoqItem, OutboxEvent, Supplier, SupplierCertificate, Tender, TenderDocument, TenderVersion
+from app.db.models import (
+    BoqItem,
+    OutboxEvent,
+    Supplier,
+    SupplierCertificate,
+    Tender,
+    TenderDocument,
+    TenderVersion,
+)
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
 from app.modules.diff.repository import DiffRepository
 from app.modules.diff.rules import evaluate_supplier_certs
 from app.modules.governance.repository import GovernanceRepository
-from app.modules.items.documents import extract_text, text_pages
+from app.modules.items.documents import (
+    content_type_of,
+    extension_of,
+    extract_text,
+    text_pages,
+)
 from app.modules.items.repository import UPLOAD_KIND, ItemRepository
-from app.modules.items.rules import check_field, item_compliance, normalize, quote_on_page
+from app.modules.items.rules import (
+    check_field,
+    item_compliance,
+    normalize,
+    quote_on_page,
+)
 from app.modules.items.schemas import MAX_ITEMS, CitedField, DeliveryPlace, to_quantity
 
 Response = TypeVar("Response", bound=BaseModel)
@@ -139,13 +165,28 @@ def _stored(item: BoqItem, key: str) -> list[CitedField]:
     return [CitedField.model_validate(f) for f in (item.details_json or {}).get(key, [])]
 
 
+@dataclass(frozen=True)
+class StoredDocument:
+    filename: str
+    content_type: str
+    data: bytes
+
+
+def _store_unavailable() -> HTTPException:
+    return HTTPException(
+        status_code=502,
+        detail={"code": "DOCUMENT_STORE_UNAVAILABLE", "message": "The document could not be saved. Try again."},
+    )
+
+
 class ItemService:
-    def __init__(self) -> None:
+    def __init__(self, files: DocumentStore | None = None) -> None:
         self._repository = ItemRepository()
         self._idempotency = IdempotencyService()
         self._audit = AuditService()
         self._users = GovernanceRepository()
         self._diff = DiffRepository()
+        self._files = files or document_store_from_settings(settings)
 
     async def list_items(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> TenderItemsResponse:
         tender, version = await self._active(session, tenant_id, tender_id)
@@ -183,6 +224,15 @@ class ItemService:
             already = document is not None
             if document is None:
                 document_id = uuid4()
+                extension = extension_of(filename)
+                content_type = content_type_of(extension)
+                key = document_key(tenant_id, tender.id, version.version_number, sha256, extension)
+                # Written before the row, so a row never points at a file that was not stored. The key is
+                # content-addressed, so a retry after a failed commit overwrites identical bytes.
+                try:
+                    await self._files.put(key, data, content_type)
+                except DocumentStoreError as exc:
+                    raise _store_unavailable() from exc
                 document = TenderDocument(
                     id=document_id,
                     tenant_id=tenant_id,
@@ -191,8 +241,10 @@ class ItemService:
                     doc_kind=UPLOAD_KIND,
                     sha256_hash=sha256,
                     is_restricted=False,
-                    # Only the hash and the text are kept, not the file.
-                    storage_uri=f"db://tender_documents/{document_id}",
+                    storage_uri=f"{self._files.scheme}://{key}",
+                    storage_key=key,
+                    content_type=content_type,
+                    size_bytes=len(data),
                     extracted_text=text,
                 )
                 session.add(document)
@@ -214,6 +266,37 @@ class ItemService:
         return await self._once(
             session, tenant_id, actor_id, idempotency_key, f"POST:/api/v1/tenders/{tender_id}/documents",
             {"filename": filename, "sha256": sha256}, DocumentUploadResponse, store,
+        )
+
+    async def download_document(
+        self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, document_id: UUID
+    ) -> StoredDocument:
+        """The original file of an uploaded document. Tenant isolation comes from row-level security."""
+        await set_tenant_context(session, tenant_id)
+        document = await session.get(TenderDocument, document_id)
+        version = await session.get(TenderVersion, document.tender_version_id) if document else None
+        if document is None or version is None or version.tender_id != tender_id or document.doc_kind != UPLOAD_KIND:
+            raise HTTPException(status_code=404, detail="Document not found.")
+        if document.storage_key is None:
+            raise HTTPException(
+                status_code=404,
+                detail={
+                    "code": "FILE_NOT_STORED",
+                    "message": "This document was saved before files were kept. Upload it again.",
+                },
+            )
+        try:
+            data = await self._files.get(document.storage_key)
+        except DocumentStoreError as exc:
+            raise _store_unavailable() from exc
+        if data is None:
+            raise HTTPException(
+                status_code=404, detail={"code": "FILE_MISSING", "message": "The stored file is missing."}
+            )
+        return StoredDocument(
+            filename=document.filename,
+            content_type=document.content_type or "application/octet-stream",
+            data=data,
         )
 
     async def store_extracted_items(

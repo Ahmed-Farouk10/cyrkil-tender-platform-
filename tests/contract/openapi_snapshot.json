@@ -250,6 +250,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/documents/{document_id}/file": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/documents/{document_id}/items": {
       "post": [
         "200",

@@ -28,3 +28,5 @@ Thumbs.db
 *.tsbuildinfo
 .vercel
 .env*
+# Local uploaded-document store used when Cloudflare R2 is not configured
+services/core-api/var/
