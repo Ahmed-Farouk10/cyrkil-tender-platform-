@@ -254,6 +254,47 @@ async def test_award_is_recorded_and_linked_to_the_tender(client: AsyncClient) -
 
 
 @pytest.mark.asyncio
+async def test_list_and_detail_expose_notice_lifecycle_and_award(client: AsyncClient) -> None:
+    tender_id = (await _import(client))["tender_id"]
+    headers = {"X-Tenant-ID": str(TENANT_CYRKIL_ID), "X-Actor-ID": str(USER_CLAIRE_ID)}
+
+    async def read() -> tuple[dict[str, Any], dict[str, Any]]:
+        listed = (await client.get("/api/v1/tenders?limit=100", headers=headers)).json()["items"]
+        detail = await client.get(f"/api/v1/tenders/{tender_id}", headers=headers)
+        assert detail.status_code == 200, detail.text
+        return next(i for i in listed if i["id"] == tender_id), detail.json()
+
+    item, detail = await read()
+    assert item["notice_status"] == "OPEN" and item["last_checked_at"] is None and item["award"] is None
+    assert detail["official_source_url"] == "https://ted.europa.eu/en/notice/-/detail/1-2026"
+    assert detail["award_notice_url"] is None
+
+    award = {
+        "winner_name": "TEST-Winner SAS",
+        "amount": "1500000.5",
+        "currency": "EUR",
+        "award_date": "2026-11-02",
+        "notice_ref": "900000-2026",
+    }
+    await _post(client, tender_id, _observed("AWARDED", closing_at_utc=None, award=award))
+
+    item, detail = await read()
+    for body in (item, detail):
+        assert body["notice_status"] == "AWARDED" and body["last_checked_at"] is not None
+        assert body["award"] == {
+            "notice_ref": "900000-2026",
+            "winner_name": "TEST-Winner SAS",
+            "awarded_value": "1500000.5000",
+            "currency": "EUR",
+            "awarded_on": "2026-11-02",
+        }
+    assert detail["award_notice_url"] == "https://ted.europa.eu/en/notice/-/detail/2-2026"
+
+    other_tenant = {**headers, "X-Tenant-ID": str(uuid4())}
+    assert (await client.get(f"/api/v1/tenders/{tender_id}", headers=other_tenant)).status_code == 404
+
+
+@pytest.mark.asyncio
 async def test_awarded_tender_is_not_downgraded_to_closed(client: AsyncClient) -> None:
     tender_id = (await _import(client))["tender_id"]
     await _post(client, tender_id, _observed("AWARDED"))

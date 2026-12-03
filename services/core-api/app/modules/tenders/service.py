@@ -1,6 +1,6 @@
 """Business logic and DTOs for tender search, listing, and live portal import."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
+from app.db.models import MarketAwardRecord, Tender
 from app.db.rls import set_tenant_context
 from app.modules.tenders.repository import TenderRepository
 
@@ -69,6 +70,17 @@ class TenderSearchResponse(BaseModel):
     items: list[TenderSearchItem]
 
 
+class TenderAwardSummary(BaseModel):
+    """Award facts linked to a tender, as published; absent facts stay null."""
+
+    notice_ref: str
+    winner_name: str | None = None
+    # Decimal string: money never passes through a float.
+    awarded_value: str | None = None
+    currency: str | None = None
+    awarded_on: date | None = None
+
+
 class TenderSummaryItem(BaseModel):
     """Compact summary item for listing workspace tenders."""
 
@@ -85,6 +97,17 @@ class TenderSummaryItem(BaseModel):
     closing_at_utc: datetime | None = None
     closing_time_published: bool = False
     buyer_timezone: str | None = None
+    notice_status: Literal["OPEN", "CANCELLED", "AWARDED", "CLOSED"] = "OPEN"
+    # Last successful check against the official source; null means never checked.
+    last_checked_at: datetime | None = None
+    award: TenderAwardSummary | None = None
+
+
+class TenderDetailResponse(TenderSummaryItem):
+    """One tender with the official links of its notice."""
+
+    official_source_url: str | None = None
+    award_notice_url: str | None = None
 
 
 class TenderListResponse(BaseModel):
@@ -137,6 +160,42 @@ class ImportLiveTenderResponse(BaseModel):
     already_imported: bool = False
 
 
+def _summary_fields(
+    tender: Tender,
+    closing_at_utc: datetime | None,
+    closing_time_published: bool,
+    buyer_timezone: str | None,
+    _source_url: str | None,
+    award: MarketAwardRecord | None,
+) -> dict[str, object]:
+    return {
+        "id": tender.id,
+        "external_ref": tender.external_ref,
+        "source_portal": tender.source_portal,
+        "title": tender.title,
+        "buyer_name": tender.buyer_name,
+        "buyer_country": tender.buyer_country,
+        "sector_code": tender.sector_code,
+        "status": tender.status,
+        "is_simulated_seed": tender.is_simulated_seed,
+        "seed_badge": tender.seed_badge,
+        "closing_at_utc": closing_at_utc,
+        "closing_time_published": closing_time_published,
+        "buyer_timezone": buyer_timezone,
+        "notice_status": tender.notice_status,
+        "last_checked_at": tender.last_checked_at,
+        "award": None
+        if award is None
+        else TenderAwardSummary(
+            notice_ref=award.notice_ref,
+            winner_name=award.winner_name,
+            awarded_value=None if award.awarded_value is None else str(award.awarded_value),
+            currency=award.currency,
+            awarded_on=award.awarded_on,
+        ),
+    }
+
+
 class TenderService:
     """Service layer validating inputs and delegating to TenderRepository."""
 
@@ -185,25 +244,30 @@ class TenderService:
             tenant_id=tenant_id,
             limit=max(1, min(limit, 100)),
         )
-        items = [
-            TenderSummaryItem(
-                id=t.id,
-                external_ref=t.external_ref,
-                source_portal=t.source_portal,
-                title=t.title,
-                buyer_name=t.buyer_name,
-                buyer_country=t.buyer_country,
-                sector_code=t.sector_code,
-                status=t.status,
-                is_simulated_seed=t.is_simulated_seed,
-                seed_badge=t.seed_badge,
-                closing_at_utc=closing_at_utc,
-                closing_time_published=closing_time_published,
-                buyer_timezone=buyer_timezone,
-            )
-            for t, closing_at_utc, closing_time_published, buyer_timezone in rows
-        ]
+        items = [TenderSummaryItem(**_summary_fields(*row)) for row in rows]
         return TenderListResponse(total=len(items), items=items)
+
+    async def get_tender(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+    ) -> TenderDetailResponse:
+        """One tender of the tenant, with its notice status, award and official links."""
+        rows = await self._repository.list_tenders(
+            session=session, tenant_id=tenant_id, limit=1, tender_id=tender_id
+        )
+        if not rows:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+        tender, source_url = rows[0][0], rows[0][4]
+        award_url = (
+            await self._repository.get_award_notice_url(session, tender.id)
+            if tender.notice_status == "AWARDED"
+            else None
+        )
+        return TenderDetailResponse(
+            **_summary_fields(*rows[0]), official_source_url=source_url, award_notice_url=award_url
+        )
 
     async def list_clauses(
         self,

@@ -1,22 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Clock,
-  FileWarning,
-  ShieldCheck,
-} from "lucide-react";
-import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
+import { ArrowRight, Ban, CheckCircle2 } from "lucide-react";
 import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
+import { AwardPanel, CheckedLine, ExternalTextLink, NoticeBadge } from "@/components/tender/NoticeFacts";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
-import { getBidReadiness } from "@/lib/bffClient";
+import { reimportedTenders } from "@/components/tender/reimported";
+import { Button, EmptyState, PageHeader, Panel, Skeleton, StatusBadge } from "@/components/ui";
+import { BffHttpError, getBidReadiness, getTender } from "@/lib/bffClient";
 import { formatBuyerDeadline, formatUserDeadline } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
-import type { WorkspaceTab } from "@/lib/navigation";
-import type { BidReadinessResponse } from "@/lib/types";
+import { nextStep, type WorkspaceTab } from "@/lib/navigation";
+import type { BidReadinessResponse, NoticeStatus, TenderDetail } from "@/lib/types";
 
 interface TenderWorkspaceViewProps {
   tenderId: string;
@@ -25,6 +21,18 @@ interface TenderWorkspaceViewProps {
   onNavigateTab?: (tab: WorkspaceTab) => void;
 }
 
+const NEXT_STEPS = {
+  sourcing: { view: "sourcing", en: "compare suppliers", fr: "comparer les fournisseurs" },
+  governance: { view: "governance", en: "get sign-offs", fr: "obtenir les validations" },
+  export: { view: "governance", en: "export the bid", fr: "exporter le dossier" },
+} as const;
+
+const CLOSED_REASON: Record<Exclude<NoticeStatus, "OPEN">, { en: string; fr: string }> = {
+  CANCELLED: { en: "The buyer cancelled this notice.", fr: "L'acheteur a annulé cet avis." },
+  AWARDED: { en: "A contract has been awarded.", fr: "Le marché a été attribué." },
+  CLOSED: { en: "The official source has closed this notice.", fr: "La source officielle a clos cet avis." },
+};
+
 export function TenderWorkspaceView({
   tenderId,
   refreshKey,
@@ -32,9 +40,11 @@ export function TenderWorkspaceView({
   onNavigateTab,
 }: TenderWorkspaceViewProps) {
   const { locale, t } = useI18n();
-  const [readiness, setReadiness] = useState<BidReadinessResponse | null>(null);
+  const fr = locale === "fr";
+  const [data, setData] = useState<{ readiness: BidReadinessResponse; tender: TenderDetail } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
+  const [alreadyListed] = useState(() => reimportedTenders.has(tenderId));
 
   const userTimezone = useMemo(() => {
     try {
@@ -44,234 +54,234 @@ export function TenderWorkspaceView({
     }
   }, []);
 
-  const fetchReadiness = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
-      const data = await getBidReadiness(tenderId, userTimezone);
-      setReadiness(data);
+      // Together: a recommendation is never shown without knowing whether bidding is still open.
+      const [readiness, tender] = await Promise.all([getBidReadiness(tenderId, userTimezone), getTender(tenderId)]);
+      setData({ readiness, tender });
+      setErrorStatus(null);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load bid readiness");
+      setErrorStatus(err instanceof BffHttpError ? err.status : 0);
     } finally {
       setLoading(false);
     }
   }, [tenderId, userTimezone]);
 
   useEffect(() => {
-    void fetchReadiness();
-  }, [fetchReadiness, refreshKey]);
+    void load();
+  }, [load, refreshKey]);
 
-  if (loading && !readiness) {
+  useEffect(() => {
+    if (!alreadyListed) return;
+    // The re-check runs after the import response; read its result once it has had time to land.
+    const timer = setTimeout(() => void load(), 5000);
+    return () => {
+      clearTimeout(timer);
+      reimportedTenders.delete(tenderId);
+    };
+  }, [alreadyListed, load, tenderId]);
+
+  const retry = (
+    <Button variant={data ? "secondary" : "primary"} size={data ? "sm" : "md"} loading={loading} onClick={() => void load()}>
+      {fr ? "Réessayer" : "Retry"}
+    </Button>
+  );
+  const errorText =
+    errorStatus === 404
+      ? fr
+        ? "Ce dossier n'est pas dans votre liste."
+        : "This tender is not in your list."
+      : fr
+        ? "Le service des appels d'offres n'a pas répondu. Réessayez dans un instant."
+        : "The tender service did not answer. Retry in a moment.";
+
+  if (!data) {
     return (
-      <div className="glass-panel rounded-xl p-6 space-y-4">
-        <div className="skeleton h-5 w-40" />
-        <div className="skeleton h-8 w-3/4" />
-        <div className="grid grid-cols-1 gap-3 pt-2 md:grid-cols-3">
-          <div className="skeleton h-14 w-full" />
-          <div className="skeleton h-14 w-full" />
-          <div className="skeleton h-14 w-full" />
-        </div>
+      <div className="space-y-4">
+        {errorStatus === null ? (
+          <Panel>
+            <Skeleton lines={4} className="h-10 w-full" />
+          </Panel>
+        ) : (
+          <>
+            <PageHeader title={fr ? "Dossier d'appel d'offres" : "Tender workspace"} />
+            <Panel>
+              <EmptyState
+                tone="error"
+                title={fr ? "Impossible de charger ce dossier" : "Could not load this tender"}
+                description={errorText}
+                action={retry}
+              />
+            </Panel>
+          </>
+        )}
       </div>
     );
   }
 
-  if (error && !readiness) {
-    return (
-      <div className="rounded-2xl border border-critical/40 bg-critical/10 p-6 text-sm text-critical">
-        {error}
-      </div>
-    );
-  }
-
-  if (!readiness) return null;
-
+  const { readiness, tender } = data;
   const { deadline_summary: dl, sanctions_gate_summary: sanctions } = readiness;
-  const hasUnpublishedTimeWarning =
-    !dl.closing_time_published ||
-    dl.warnings.some((w) => w.toUpperCase().includes("UNPUBLISHED_TIME"));
+  const closed = tender.notice_status === "OPEN" ? null : CLOSED_REASON[tender.notice_status];
+  const screened =
+    sanctions.clear_count + sanctions.needs_review_count + sanctions.flagged_count + sanctions.blocked_count;
+  const unpublishedTime =
+    !dl.closing_time_published || dl.warnings.some((w) => w.toUpperCase().includes("UNPUBLISHED_TIME"));
+  const missing = readiness.bid_sections.flatMap((section) =>
+    section.missing_items.map((item) => ({ item, section }))
+  );
+  const next = NEXT_STEPS[nextStep(readiness)];
+  const sourceUrl = tender.official_source_url?.startsWith("https://") ? tender.official_source_url : null;
 
-  const recBadgeClass =
-    readiness.recommendation === "GO"
-      ? "border-success/40 bg-success/10 text-success"
-      : readiness.recommendation === "CONDITIONAL_GO"
-        ? "border-caution/40 bg-caution/10 text-caution"
-        : "border-critical/40 bg-critical/10 text-critical";
+  const facts: Array<{ term: string; value: React.ReactNode; note?: string }> = [
+    ...(closed
+      ? []
+      : [
+          {
+            term: t("readiness.recommendation"),
+            value: <StatusBadge code={readiness.recommendation} data-testid="readiness-recommendation" />,
+          },
+        ]),
+    {
+      term: fr ? "Date limite chez l'acheteur" : "Buyer deadline",
+      value: formatBuyerDeadline(dl, locale),
+      note: dl.buyer_timezone ?? (fr ? "Fuseau non publié" : "Time zone not published"),
+    },
+    {
+      term: fr ? "À votre heure" : "Your time",
+      value: formatUserDeadline(dl, locale),
+      note: dl.user_timezone,
+    },
+    {
+      term: t("readiness.sanctionsGate"),
+      value:
+        screened === 0 ? (
+          <StatusBadge code="PENDING" tone="neutral" label={fr ? "Pas encore contrôlé" : "Not screened yet"} />
+        ) : (
+          <StatusBadge code={sanctions.status} />
+        ),
+      note:
+        screened === 0
+          ? fr
+            ? "Aucun fournisseur ni partenaire ajouté"
+            : "No suppliers or partners added"
+          : fr
+            ? `Sans alerte : ${sanctions.clear_count} · à vérifier : ${sanctions.needs_review_count} · signalés ou bloqués : ${sanctions.flagged_count + sanctions.blocked_count}`
+            : `${sanctions.clear_count} clear · ${sanctions.needs_review_count} to review · ${sanctions.flagged_count + sanctions.blocked_count} flagged or blocked`,
+    },
+  ];
 
   return (
-    <div className="space-y-5">
-      {/* Executive Tender Header & Metrics Strip */}
-      <section className="glass-panel rounded-xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5 min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-semibold text-primary">
-                {readiness.external_ref}
-              </span>
-              {readiness.is_simulated_seed ? (
-                <span className="rounded-md border border-premium/35 bg-premium/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-premium uppercase">
-                  {readiness.seed_badge ?? t("banner.simulatedSeed")}
-                </span>
-              ) : (
-                <span className="rounded-md border border-success/35 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
-                  LIVE OFFICIAL TENDER
-                </span>
+    <div className="space-y-4">
+      <PageHeader
+        title={readiness.title}
+        meta={
+          <>
+            <span className="font-mono [overflow-wrap:anywhere]">{readiness.external_ref}</span>
+            <NoticeBadge status={tender.notice_status} testId="notice-status" />
+            {readiness.is_simulated_seed ? <StatusBadge code="SIMULATED_TRIAL_SEED" /> : null}
+            <span>Version {readiness.current_version_number}</span>
+            <CheckedLine iso={tender.last_checked_at} />
+          </>
+        }
+        actions={
+          onNavigateTab ? (
+            <>
+              {closed ? null : (
+                <Button variant="primary" data-testid="workspace-next-step" onClick={() => onNavigateTab(next.view)}>
+                  {fr ? "Étape suivante : " : "Next step: "}
+                  {next[locale]}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
               )}
-              <AiDisclosureBadge compact />
-            </div>
-            <h1 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              {readiness.title}
-            </h1>
-          </div>
-
-          <div className="flex flex-col items-start gap-1 sm:items-end shrink-0">
-            <span className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
-              {t("readiness.recommendation")}
-            </span>
-            <span
-              data-testid="readiness-recommendation"
-              title={readiness.recommendation}
-              className={`rounded-md border px-3 py-1 text-sm font-bold ${recBadgeClass}`}
-            >
-              {codeLabel(readiness.recommendation, locale)}
-            </span>
-          </div>
-        </div>
-
-        {/* Hairline-Divided 3-Column Metrics Strip */}
-        <div className="mt-5 grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-surface-raised/60 md:grid-cols-3 md:divide-x md:divide-y-0">
-          <div className="flex items-start gap-2.5 p-3.5">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <div className="min-w-0">
-              <div className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
-                {t("readiness.buyerTz")} (
-                {dl.buyer_timezone ?? (locale === "fr" ? "NON PUBLIÉ" : "UNPUBLISHED")})
-              </div>
-              <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {formatBuyerDeadline(dl, locale)}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2.5 p-3.5">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
-            <div className="min-w-0">
-              <div className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
-                {t("readiness.userTz")} ({dl.user_timezone})
-              </div>
-              <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {formatUserDeadline(dl, locale)}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2.5 p-3.5">
-            <ShieldCheck
-              className={`mt-0.5 h-4 w-4 shrink-0 ${
-                sanctions.clear_count === 0 &&
-                sanctions.needs_review_count === 0 &&
-                sanctions.flagged_count === 0 &&
-                sanctions.blocked_count === 0
-                  ? "text-muted"
-                  : sanctions.status === "CLEAR"
-                    ? "text-success"
-                    : "text-caution"
-              }`}
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              <div className="font-mono text-[10px] font-medium tracking-wider text-muted uppercase">
-                {t("readiness.sanctionsGate")}
-              </div>
-              <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-foreground">
-                {sanctions.clear_count === 0 &&
-                sanctions.needs_review_count === 0 &&
-                sanctions.flagged_count === 0 &&
-                sanctions.blocked_count === 0
-                  ? "PENDING (0 suppliers qualified yet)"
-                  : `${sanctions.status} (${sanctions.clear_count} clear / ${sanctions.needs_review_count} review)`}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {hasUnpublishedTimeWarning ? (
-          <div
-            role="alert"
-            className="mt-3 flex items-start gap-2.5 rounded-lg border border-caution/35 bg-caution/10 p-3 text-xs text-caution"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <div>
-              <span className="font-mono font-semibold">UNPUBLISHED_TIME: </span>
-              {locale === "fr"
-                ? "L'heure exacte de clôture n'était pas publiée dans l'avis initial ; vérifiez le fuseau acheteur avant soumission."
-                : "Exact closing time was not published in the notice; verify buyer timezone before final submission."}
-            </div>
-          </div>
-        ) : null}
-
-        {readiness.missing_documents.length > 0 ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-raised/50 px-3.5 py-2.5 text-xs">
-            <FileWarning className="h-4 w-4 shrink-0 text-caution" aria-hidden="true" />
-            <span className="font-medium text-secondary">
-              {t("readiness.missingDocs")}:
-            </span>
-            {readiness.missing_documents.map((doc) => (
-              <span
-                key={doc}
-                className="rounded-md border border-caution/30 bg-caution/10 px-2 py-0.5 font-mono text-[11px] text-caution"
-              >
-                {doc}
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        {onNavigateTab ? (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3.5">
-            <button
-              type="button"
-              onClick={() => onNavigateTab("sourcing")}
-              className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
-            >
-              <span>
-                {locale === "fr"
-                  ? "Comparer fournisseurs & coûts"
-                  : "Compare Suppliers & Landed Cost"}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateTab("governance")}
-              className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
-            >
-              <span>
-                {locale === "fr"
-                  ? "Approuver sections & exporter"
-                  : "Approve Sections & Export"}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              data-testid="find-more-tenders"
-              onClick={() => onNavigateTab("search")}
-              className="text-xs font-medium text-primary hover:underline sm:ml-auto"
-            >
-              {locale === "fr" ? "Trouver d'autres appels d'offres →" : "Find more tenders →"}
-            </button>
-          </div>
-        ) : null}
-      </section>
-
-      {/* Pipeline Stepper */}
-      <PipelineStepper
-        currentVersionNumber={readiness.current_version_number}
-        status={readiness.status}
-        recommendation={readiness.recommendation}
+              <Button variant="ghost" data-testid="find-more-tenders" onClick={() => onNavigateTab("search")}>
+                {fr ? "Trouver d'autres appels d'offres" : "Find more tenders"}
+              </Button>
+            </>
+          ) : undefined
+        }
       />
 
-      {/* Addendum Diff & One-Click COR1 v2 Ingest (Trial Seed) or Live Monitoring Notice */}
+      {errorStatus !== null ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-critical/30 bg-critical/10 px-4 py-3 text-sm text-critical">
+          <span>
+            {fr ? "Actualisation impossible ; valeurs précédentes affichées. " : "Could not refresh; showing the earlier values. "}
+            {errorText}
+          </span>
+          {retry}
+        </div>
+      ) : null}
+
+      {alreadyListed ? (
+        <div role="status" data-testid="already-imported" className="flex items-start gap-3 rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm text-foreground">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+          <span>
+            {fr
+              ? "Déjà dans votre liste — vérifié auprès de la source officielle."
+              : "Already in your list — checked against the official source."}
+          </span>
+        </div>
+      ) : null}
+
+      {closed ? (
+        <div data-testid="bidding-closed" className="flex items-start gap-3 rounded-lg border border-caution/30 bg-caution/10 px-4 py-3 text-sm text-caution">
+          <Ban className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-semibold">{fr ? "Les offres sont closes" : "Bidding is closed"}</p>
+            <p>
+              {closed[locale]} {fr ? "Le dossier ne peut plus être exporté." : "The bid can no longer be exported."}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {tender.notice_status === "AWARDED" ? <AwardPanel tender={tender} /> : null}
+
+      <Panel title={t("readiness.title")}>
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {facts.map((fact) => (
+            <div key={fact.term} className="min-w-0">
+              <dt className="text-xs text-muted">{fact.term}</dt>
+              <dd className="mt-1 text-sm font-medium text-foreground tabular-nums">{fact.value}</dd>
+              {fact.note ? <dd className="mt-1 text-xs text-muted [overflow-wrap:anywhere]">{fact.note}</dd> : null}
+            </div>
+          ))}
+        </dl>
+        {unpublishedTime && !closed ? (
+          <div role="alert" className="mt-4 flex flex-wrap items-start gap-2 border-t border-border pt-4 text-sm text-secondary">
+            <StatusBadge code="UNPUBLISHED_TIME" />
+            <p className="min-w-0 basis-64 grow">
+              {fr
+                ? "L'avis ne donne pas l'heure exacte de clôture. Vérifiez-la auprès de l'acheteur avant de soumettre."
+                : "The notice gives no exact closing time. Confirm it with the buyer before submitting."}
+            </p>
+          </div>
+        ) : null}
+      </Panel>
+
+      {missing.length > 0 ? (
+        <Panel flush title={fr ? "Éléments manquants" : "Missing documents"}>
+          <ul className="divide-y divide-border">
+            {missing.map(({ item, section }) => (
+              <li key={`${section.id}-${item}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+                <div className="min-w-0 basis-64 grow">
+                  <p className="text-sm text-foreground [overflow-wrap:anywhere]">{item}</p>
+                  <p className="text-xs text-muted">{codeLabel(section.section_key, locale)}</p>
+                </div>
+                {onNavigateTab ? (
+                  <Button variant="ghost" size="sm" onClick={() => onNavigateTab("governance")}>
+                    {fr ? "Voir la validation" : "Go to sign-off"}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      <PipelineStepper readiness={readiness} />
+
       {readiness.is_simulated_seed ? (
         <AddendumDiffPanel
           tenderId={tenderId}
@@ -281,17 +291,18 @@ export function TenderWorkspaceView({
           onIngestSuccess={onDataChanged}
         />
       ) : (
-        <section className="glass-panel rounded-2xl p-5">
-          <div className="font-mono text-xs font-semibold text-success uppercase">
-            {locale === "fr" ? "Avis importé" : "Imported notice"} · v
-            {readiness.current_version_number}
-          </div>
-          <p className="mt-1 text-xs text-secondary">
-            {locale === "fr"
-              ? "Importé depuis un portail public de marchés. Les additifs ne sont pas surveillés : vérifiez l'avis officiel."
-              : "Imported from a public procurement portal. Addenda are not monitored: check the official notice."}
+        <Panel title={t("addenda.title")}>
+          <p className="max-w-[70ch] text-sm text-secondary">
+            {fr
+              ? "Un changement trouvé lors d'une nouvelle vérification crée une nouvelle version. Confirmez toujours les détails sur l'avis officiel."
+              : "A change found when the tender is re-checked is recorded as a new version. Always confirm details on the official notice."}
           </p>
-        </section>
+          {sourceUrl ? (
+            <p className="mt-2 text-sm">
+              <ExternalTextLink href={sourceUrl}>{fr ? "Avis officiel" : "Official notice"}</ExternalTextLink>
+            </p>
+          ) : null}
+        </Panel>
       )}
     </div>
   );

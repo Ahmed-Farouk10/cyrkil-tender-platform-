@@ -1,14 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  FileDiff,
-  FileUp,
-  ShieldAlert,
-  UserCheck,
-} from "lucide-react";
+import { ArrowRight, FileUp } from "lucide-react";
+import { Button, Dialog, EmptyState, Panel, Skeleton, StatusBadge } from "@/components/ui";
 import { BffHttpError, getTenderDiff, ingestAddendum } from "@/lib/bffClient";
 import { CANONICAL_ADDENDUM_V2_PAYLOAD } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
@@ -23,20 +17,32 @@ interface AddendumDiffPanelProps {
   onIngestSuccess: () => void;
 }
 
+/** What applying the corrigendum changes in core-api (modules/diff/service.py). */
+const RESETS = {
+  en: [
+    "Sections already approved or in review must be approved again.",
+    "Suppliers are checked again against the new requirements (motor class IE4).",
+    "The deadline moves and the pending deadline reminders are replaced.",
+    "The tender moves to version 2. There is no undo.",
+  ],
+  fr: [
+    "Les sections approuvées ou en revue devront être approuvées à nouveau.",
+    "Les fournisseurs sont recontrôlés selon les nouvelles exigences (moteur IE4).",
+    "La date limite change et les rappels en attente sont remplacés.",
+    "Le dossier passe en version 2. Aucun retour en arrière.",
+  ],
+};
+
 function highlightIe4(text: string | null) {
-  if (!text) return null;
+  if (!text) return "—";
   const marker = "IEC 60034-30-1 IE4";
   const idx = text.indexOf(marker);
   if (idx === -1) return text;
-  const before = text.slice(0, idx);
-  const after = text.slice(idx + marker.length);
   return (
     <>
-      {before}
-      <mark className="rounded bg-highlight/20 px-1 py-0.5 font-mono text-xs font-semibold text-highlight">
-        {marker}
-      </mark>
-      {after}
+      {text.slice(0, idx)}
+      <mark className="rounded-sm bg-accent-text/10 px-1 font-semibold text-accent-text">{marker}</mark>
+      {text.slice(idx + marker.length)}
     </>
   );
 }
@@ -49,10 +55,13 @@ export function AddendumDiffPanel({
   onIngestSuccess,
 }: AddendumDiffPanelProps) {
   const { locale, t } = useI18n();
+  const fr = locale === "fr";
   const [diff, setDiff] = useState<TenderDiffResponse | null>(null);
   const [loadingDiff, setLoadingDiff] = useState(false);
+  const [diffFailed, setDiffFailed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [ingesting, setIngesting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [ingestFailed, setIngestFailed] = useState(false);
 
   const loadDiff = useCallback(async () => {
     if (currentVersionNumber < 2) {
@@ -60,16 +69,13 @@ export function AddendumDiffPanel({
       return;
     }
     setLoadingDiff(true);
-    setError(null);
+    setDiffFailed(false);
     try {
       const res = await getTenderDiff(tenderId, 1, 2, userTimezone);
       setDiff(res.diff);
     } catch (err: unknown) {
-      if (err instanceof BffHttpError && err.status === 404) {
-        setDiff(null);
-      } else {
-        setError(err instanceof Error ? err.message : "Failed to load addendum diff");
-      }
+      if (err instanceof BffHttpError && err.status === 404) setDiff(null);
+      else setDiffFailed(true);
     } finally {
       setLoadingDiff(false);
     }
@@ -81,258 +87,199 @@ export function AddendumDiffPanel({
 
   const handleIngestV2 = async () => {
     setIngesting(true);
-    setError(null);
+    setIngestFailed(false);
     try {
       await ingestAddendum(tenderId, CANONICAL_ADDENDUM_V2_PAYLOAD);
+      setConfirming(false);
       onIngestSuccess();
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Failed to ingest Addendum v2 (COR1)"
-      );
+    } catch {
+      setIngestFailed(true);
     } finally {
       setIngesting(false);
     }
   };
 
+  const applied = currentVersionNumber >= 2;
+
   return (
-    <section className="glass-panel rounded-xl p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <FileDiff className="h-4 w-4 text-primary" aria-hidden="true" />
-          <div>
-            <h2 className="font-display text-base font-semibold text-foreground">
-              {t("addenda.title")}
-            </h2>
-            <p className="text-xs text-muted">
-              {locale === "fr"
-                ? "Comparaison v1 vs v2 (Corrigendum COR1) avec propagation fournisseurs & gouvernance."
-                : "Side-by-side v1 vs v2 (Corrigendum COR1) diff with supplier & approval propagation."}
-            </p>
-          </div>
-        </div>
-
-        {currentVersionNumber < 2 ? (
-          <button
-            type="button"
-            data-testid="ingest-addendum-btn"
-            disabled={ingesting}
-            onClick={() => void handleIngestV2()}
-            className="btn-cta inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
-          >
-            <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {ingesting
-                ? t("common.loading")
-                : locale === "fr"
-                  ? "Ingérer l'Additif Officiel v2 (COR1)"
-                  : "Ingest Official Addendum v2 (COR1)"}
-            </span>
-          </button>
+    <Panel
+      title={t("addenda.title")}
+      actions={
+        applied ? (
+          <StatusBadge code="ADDENDUM_INGESTED" tone="success" />
         ) : (
-          <span className="rounded-md border border-success/30 bg-success/10 px-2.5 py-1 font-mono text-xs font-semibold text-success">
-            {locale === "fr" ? "Additif v2 (COR1) actif" : "Addendum v2 (COR1) Active"}
-          </span>
-        )}
-      </div>
-
-      {error ? (
-        <div className="mt-4 rounded-lg border border-critical/35 bg-critical/10 p-3 text-xs text-critical">
-          {error}
-        </div>
-      ) : null}
-
-      {currentVersionNumber < 2 ? (
-        <div className="mt-4 rounded-lg border border-dashed border-border bg-surface-raised/50 p-4">
-          <div className="text-sm font-medium text-foreground">
-            {locale === "fr"
-              ? "Version actuelle : v1 (DCE initial). L'additif COR1 n'a pas encore été ingéré."
-              : "Current tender version: v1 (Initial Notice). Official Corrigendum COR1 (v2) has not been ingested yet."}
-          </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-secondary">
-            {locale === "fr"
-              ? "Cliquez sur « Ingérer l'Additif Officiel v2 (COR1) » pour appliquer le passage IE3 → IEC 60034-30-1 IE4, prolonger la date limite (+14 jours), annuler l'alerte v1 et déclencher la ré-approbation."
-              : "Click “Ingest Official Addendum v2 (COR1)” to apply the IE3 → IEC 60034-30-1 IE4 upgrade, extend the deadline (+14 days), cancel v1 reminders, and flag affected bid sections for re-approval."}
+          <Button
+            data-testid="ingest-addendum-btn"
+            onClick={() => {
+              setIngestFailed(false);
+              setConfirming(true);
+            }}
+          >
+            <FileUp className="h-4 w-4" aria-hidden="true" />
+            {t("addenda.ingestBtn")}
+          </Button>
+        )
+      }
+    >
+      <Dialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={fr ? "Appliquer le rectificatif COR1 (v2) ?" : "Apply corrigendum COR1 (v2)?"}
+        data-testid="addendum-confirm-dialog"
+        footer={
+          <>
+            <Button onClick={() => setConfirming(false)}>{t("common.cancel")}</Button>
+            <Button
+              variant="primary"
+              data-testid="confirm-ingest-addendum"
+              loading={ingesting}
+              onClick={() => void handleIngestV2()}
+            >
+              {fr ? "Appliquer et redemander les validations" : "Apply and reset sign-offs"}
+            </Button>
+          </>
+        }
+      >
+        <ul className="list-disc space-y-2 pl-4 text-sm text-secondary">
+          {RESETS[locale].map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        {ingestFailed ? (
+          <p role="alert" className="mt-4 text-sm font-medium text-critical">
+            {fr
+              ? "Le rectificatif n'a pas pu être appliqué. Réessayez."
+              : "The corrigendum could not be applied. Try again."}
           </p>
-        </div>
-      ) : loadingDiff ? (
-        <div className="mt-4 space-y-2.5">
-          <div className="skeleton h-10 w-full" />
-          <div className="skeleton h-24 w-full" />
-        </div>
-      ) : diff ? (
-        <div className="mt-5 space-y-5">
-          {/* eForms tags & deadline delta */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-raised/60 p-3.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 font-mono text-[11px] font-semibold text-muted uppercase">
-                eForms:
-              </span>
-              {diff.eforms_tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-secondary"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
+        ) : null}
+      </Dialog>
 
-            {diff.deadline_delta.changed ? (
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
-                <span className="text-muted line-through">
-                  {diff.deadline_delta.from_closing_display ??
-                    diff.deadline_delta.from_closing_at_utc}
+      {!applied ? (
+        <p className="text-sm text-secondary">
+          {fr
+            ? "Version 1 en cours. Le rectificatif COR1 n'a pas encore été appliqué."
+            : "Version 1 is current. Corrigendum COR1 has not been applied yet."}
+        </p>
+      ) : loadingDiff ? (
+        <Skeleton lines={3} className="h-12 w-full" />
+      ) : diffFailed ? (
+        <EmptyState
+          tone="error"
+          title={fr ? "Impossible de charger les changements" : "Could not load what changed"}
+          action={<Button onClick={() => void loadDiff()}>{fr ? "Réessayer" : "Retry"}</Button>}
+        />
+      ) : diff ? (
+        <div className="divide-y divide-border [&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+          {diff.deadline_delta.changed ? (
+            <p className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
+              <span className="font-medium text-foreground">{fr ? "Date limite" : "Deadline"}</span>
+              <span className="text-muted line-through">
+                {diff.deadline_delta.from_closing_display ?? diff.deadline_delta.from_closing_at_utc}
+              </span>
+              <ArrowRight className="h-4 w-4 text-muted" aria-hidden="true" />
+              <span className="font-semibold text-foreground">
+                {diff.deadline_delta.to_closing_display ?? diff.deadline_delta.to_closing_at_utc}
+              </span>
+              {typeof diff.deadline_delta.delta_days === "number" ? (
+                <span className="text-secondary">
+                  +{diff.deadline_delta.delta_days} {fr ? "j" : "days"}
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span className="font-semibold text-success">
-                  {diff.deadline_delta.to_closing_display ??
-                    diff.deadline_delta.to_closing_at_utc}
-                </span>
-                {typeof diff.deadline_delta.delta_days === "number" ? (
-                  <span className="rounded-md border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
-                    +{diff.deadline_delta.delta_days}d
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
+              ) : null}
+            </p>
+          ) : null}
+
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">{t("addenda.clauseDiffs")}</h3>
+            <ul className="mt-2 divide-y divide-border">
+              {diff.clause_diffs.map((clause) => (
+                <li key={clause.clause_ref} className="py-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-mono font-semibold text-foreground">{clause.clause_ref}</span>
+                    <StatusBadge code={clause.category} />
+                    <StatusBadge code={clause.change_kind} tone={clause.change_kind === "UNCHANGED" ? "neutral" : "caution"} />
+                  </div>
+                  <div className="mt-2 grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted">{fr ? "Avant (v1)" : "Before (v1)"}</p>
+                      <p className="mt-1 text-secondary [overflow-wrap:anywhere]">
+                        {clause.from_requirement_text ?? "—"}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted">{fr ? "Après (v2)" : "After (v2)"}</p>
+                      <p className="mt-1 text-foreground [overflow-wrap:anywhere]">
+                        {highlightIe4(clause.to_requirement_text)}
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Side-by-side Clause Diffs */}
           <div>
-            <h3 className="mb-2.5 font-display text-sm font-semibold text-foreground">
-              {t("addenda.clauseDiffs")}
-            </h3>
-            <div className="space-y-3">
-              {diff.clause_diffs.map((c) => (
-                <div
-                  key={c.clause_ref}
-                  className="rounded-lg border border-border bg-surface-raised/50 p-4"
-                >
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 font-mono text-xs">
-                      <span className="font-bold text-foreground">{c.clause_ref}</span>
-                      <span className="text-muted">· {c.category}</span>
-                    </div>
-                    <span className="rounded-md border border-caution/30 bg-caution/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-caution uppercase">
-                      {c.change_kind}
+            <h3 className="text-sm font-semibold text-foreground">{t("addenda.supplierDeltas")}</h3>
+            <ul className="mt-2 divide-y divide-border">
+              {diff.supplier_compliance_deltas.map((supplier) => (
+                <li key={supplier.supplier_id} className="py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
+                      {supplier.legal_name}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      {supplier.from_status ? <StatusBadge code={supplier.from_status} tone="neutral" /> : "—"}
+                      <ArrowRight className="h-4 w-4 text-muted" aria-hidden="true" />
+                      {supplier.to_status ? <StatusBadge code={supplier.to_status} /> : "—"}
                     </span>
                   </div>
-
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <div className="rounded-lg border border-critical/25 bg-critical/5 p-3">
-                      <div className="mb-1 font-mono text-[10px] font-semibold text-critical uppercase">
-                        v1 (Previous)
-                      </div>
-                      <p className="text-xs leading-relaxed text-secondary">
-                        {c.from_requirement_text ?? "—"}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-success/25 bg-success/5 p-3">
-                      <div className="mb-1 font-mono text-[10px] font-semibold text-success uppercase">
-                        v2 (COR1 Amended)
-                      </div>
-                      <p className="text-xs leading-relaxed text-foreground">
-                        {highlightIe4(c.to_requirement_text)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                  {supplier.gap_reasons.length > 0 ? (
+                    <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-critical">
+                      {supplier.gap_reasons.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
-          {/* Supplier Compliance Deltas + Re-approval Sections */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-lg border border-border bg-surface-raised/50 p-4">
-              <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-semibold text-foreground">
-                <AlertTriangle className="h-4 w-4 text-caution" aria-hidden="true" />
-                <span>{t("addenda.supplierDeltas")}</span>
-              </h3>
-              <div className="space-y-2.5">
-                {diff.supplier_compliance_deltas.map((s) => {
-                  const isNonCompliant =
-                    s.to_status?.toUpperCase() === "NON_COMPLIANT";
-                  return (
-                    <div
-                      key={s.supplier_id}
-                      className="rounded-lg border border-border bg-surface p-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-foreground">
-                          {s.legal_name}
-                        </span>
-                        <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                          <span className="text-muted">
-                            {s.from_status ?? "—"}
-                          </span>
-                          <ArrowRight className="h-3 w-3 text-muted" aria-hidden="true" />
-                          <span
-                            className={`rounded-md border px-2 py-0.5 font-semibold ${
-                              isNonCompliant
-                                ? "border-critical/30 bg-critical/10 text-critical"
-                                : "border-success/30 bg-success/10 text-success"
-                            }`}
-                          >
-                            {s.to_status ?? "—"}
-                          </span>
-                        </div>
-                      </div>
-                      {s.gap_reasons.length > 0 ? (
-                        <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-critical">
-                          {s.gap_reasons.map((reason) => (
-                            <li key={reason}>{reason}</li>
-                          ))}
-                        </ul>
-                      ) : null}
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">{t("addenda.reapproval")}</h3>
+            {diff.needs_reapproval_sections.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">
+                {fr ? "Aucune section à approuver à nouveau." : "No section needs approving again."}
+              </p>
+            ) : (
+              <ul className="mt-2 divide-y divide-border">
+                {diff.needs_reapproval_sections.map((section) => (
+                  <li key={section.section_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm text-foreground">{codeLabel(section.section_key, locale)}</p>
+                      <p className="text-xs text-muted">
+                        {section.assigned_reviewer_name ?? (fr ? "Aucun relecteur désigné" : "No reviewer assigned")}
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border bg-surface-raised/50 p-4">
-              <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-semibold text-foreground">
-                <ShieldAlert className="h-4 w-4 text-caution" aria-hidden="true" />
-                <span>{t("addenda.reapproval")}</span>
-              </h3>
-              <div className="space-y-2.5">
-                {diff.needs_reapproval_sections.length === 0 ? (
-                  <p className="text-xs text-muted">
-                    {locale === "fr"
-                      ? "Aucune section en attente de ré-approbation."
-                      : "All sections are currently aligned with v2."}
-                  </p>
-                ) : (
-                  diff.needs_reapproval_sections.map((sec) => (
-                    <div
-                      key={sec.section_id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-caution/30 bg-caution/5 p-3"
-                    >
-                      <div>
-                        <div className="text-xs font-semibold text-foreground" title={sec.section_key}>
-                          {codeLabel(sec.section_key, locale)}
-                        </div>
-                        <div className="mt-1 flex items-center gap-1 text-xs text-secondary">
-                          <UserCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                          <span>
-                            {sec.assigned_reviewer_name ?? "Unassigned Reviewer"}
-                          </span>
-                        </div>
-                      </div>
-                      <span
-                        title={sec.status}
-                        className="rounded-md border border-caution/30 bg-caution/10 px-2 py-0.5 text-[11px] font-semibold text-caution"
-                      >
-                        {codeLabel(sec.status, locale)}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+                    <StatusBadge code={section.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
+
+          {diff.eforms_tags.length > 0 ? (
+            <details className="text-xs text-muted">
+              <summary className="min-h-11 cursor-pointer content-center sm:min-h-6">
+                {fr ? "Détails techniques" : "Technical details"}
+              </summary>
+              <p className="mt-1">
+                {fr ? "Champs eForms modifiés : " : "Changed eForms fields: "}
+                <span className="font-mono">{diff.eforms_tags.join(", ")}</span>
+              </p>
+            </details>
+          ) : null}
         </div>
       ) : null}
-    </section>
+    </Panel>
   );
 }

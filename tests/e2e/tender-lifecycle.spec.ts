@@ -83,6 +83,7 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
     await page.getByTestId("nav-workspace").click();
     const ingested = page.waitForResponse(bff("/addenda/ingest", "POST"));
     await page.getByTestId("ingest-addendum-btn").click();
+    await page.getByTestId("confirm-ingest-addendum").click();
     const res = await ingested;
     expect(res.status()).toBe(200);
     expect((await res.json()).tender_status).toBe("NEEDS_REAPPROVAL");

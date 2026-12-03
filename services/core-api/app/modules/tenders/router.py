@@ -17,6 +17,7 @@ from app.modules.tenders.service import (
     ImportLiveTenderRequest,
     ImportLiveTenderResponse,
     TenderClausesResponse,
+    TenderDetailResponse,
     TenderListResponse,
     TenderSearchResponse,
     TenderService,
@@ -97,6 +98,16 @@ async def search_tenders(
         query=q,
         limit=limit,
     )
+
+
+@router.get("/{tender_id}", response_model=TenderDetailResponse)
+async def get_tender(
+    tender_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> TenderDetailResponse:
+    """One tender with its notice status, linked award and official links."""
+    return await _service.get_tender(session=session, tenant_id=x_tenant_id, tender_id=tender_id)
 
 
 @router.get("/{tender_id}/clauses", response_model=TenderClausesResponse)
