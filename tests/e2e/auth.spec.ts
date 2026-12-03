@@ -148,6 +148,8 @@ test("the admin creates a user who can then sign in", async ({ page }) => {
 
   await page.getByTestId("signed-in-user").click();
   await page.getByTestId("logout-btn").click();
+  // Sign-out navigates only after its request returns; fill the login form, not the closing app page.
+  await page.waitForURL("**/login");
   await signIn(page, password, username);
   const user = page.getByTestId("signed-in-user");
   await expect(user).toHaveAttribute("data-actor", username);
