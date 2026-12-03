@@ -1,7 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Bot, CheckCircle2, MessageSquarePlus, X } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
+import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  Field,
+  Panel,
+  Select,
+  Skeleton,
+  StatusBadge,
+  Textarea,
+} from "@/components/ui";
 import { BffHttpError, createEnquiry } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
@@ -147,7 +159,7 @@ export function EnquiryDrafterModal({
     return () => {
       cancelled = true;
     };
-  }, [tenderId, activeTender, loadEnquiries]);
+  }, [tenderId, activeTender, loadEnquiries, locale]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -160,6 +172,7 @@ export function EnquiryDrafterModal({
         draft_question: draftQuestion.trim(),
       });
       setSaved(res);
+      setOpen(false);
       await loadEnquiries();
       onDataChanged();
     } catch (err) {
@@ -172,198 +185,159 @@ export function EnquiryDrafterModal({
   const canSave = !submitting && !loadingClauses && clauses.length > 0 && Boolean(clauseId);
 
   return (
-    <section
-      className="glass-panel rounded-xl p-6"
+    <Panel
       data-testid="enquiry-drafter-panel"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-              {t("readiness.enquiryTitle")}
-            </h2>
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-raised px-2 py-0.5 font-mono text-[10px] font-semibold text-secondary">
-              <Bot className="h-3 w-3 text-primary" />
-              {t("header.aiDisclosure")}
-            </span>
-          </div>
-          <p className="text-xs text-muted">
-            {t("readiness.enquiryNotice")}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
+      title={t("readiness.enquiryTitle")}
+      description={t("readiness.enquiryNotice")}
+      actions={
+        <Button
+          variant="secondary"
           data-testid="open-enquiry-modal-btn"
-          className="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs"
+          onClick={() => setOpen(true)}
         >
-          <MessageSquarePlus className="h-4 w-4 text-primary" />
-          {open ? t("readiness.enquiryCloseBtn") : t("readiness.enquiryOpenBtn")}
-        </button>
-      </div>
-
-      {saved && (
-        <div
-          data-testid="enquiry-saved-card"
-          className="mt-4 rounded-lg border border-success/30 bg-success/10 p-4 text-xs"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-success">
-              <CheckCircle2 className="h-4 w-4" />
-              {t("readiness.enquiryDraftSaved")} ({codeLabel(saved.status, locale)})
-            </span>
-            <div className="flex flex-wrap gap-2 font-mono text-[11px]">
-              <span className="rounded border border-border bg-surface px-2 py-0.5 text-secondary">
-                {saved.ai_disclosure}
+          {t("readiness.enquiryOpenBtn")}
+        </Button>
+      }
+    >
+      <div className="space-y-4">
+        {saved ? (
+          <div
+            data-testid="enquiry-saved-card"
+            className="space-y-2 rounded-lg border border-success/30 bg-success/10 p-4 text-sm"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 font-semibold text-success">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t("readiness.enquiryDraftSaved")}
               </span>
-              <span className="rounded border border-caution/30 bg-caution/10 px-2 py-0.5 text-caution">
-                requires_human_approval: {String(saved.requires_human_approval)}
-              </span>
-              <span className="rounded border border-success/30 bg-success/10 px-2 py-0.5 text-success">
-                auto_submitted: {String(saved.auto_submitted)}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge code={saved.status} />
+                <AiDisclosureBadge compact />
+              </div>
             </div>
+            <p className="text-foreground">{saved.draft_question}</p>
+            <p className="text-xs text-secondary">
+              {locale === "fr"
+                ? "Validation humaine requise avant envoi officiel."
+                : "Requires human approval before official submission."}
+            </p>
           </div>
-          <p className="mt-2 text-foreground">{saved.draft_question}</p>
-        </div>
-      )}
+        ) : null}
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label={t("readiness.enquiryTitle")}
-          className="mt-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5"
-        >
-          <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-3">
-            <span className="font-mono text-xs text-[var(--accent-highlight)]">
-              requires_human_approval: true · auto_submitted: false
-            </span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label={t("common.cancel")}
-              className="rounded-full p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-3">
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">
-                {t("readiness.enquiryClauseLabel")}
-              </span>
-              {loadingClauses ? (
-                <p className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-2 text-xs text-muted">
-                  {t("common.loading")}
-                </p>
-              ) : clauses.length === 0 ? (
-                <p
-                  data-testid="enquiry-no-clauses"
-                  className="rounded-lg border border-caution/30 bg-caution/10 px-3 py-2 text-xs text-caution"
-                >
-                  {t("readiness.enquiryNoClauses")}
-                </p>
-              ) : (
-                <select
-                  value={clauseId}
-                  onChange={(e) => setClauseId(e.target.value)}
-                  required
-                  data-testid="enquiry-clause-select"
-                  className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
-                >
-                  {clauses.map((clause) => (
-                    <option key={clause.id} value={clause.id}>
-                      {`${clause.clause_ref} — ${clause.requirement_text} (${codeLabel(clause.verification_status, locale)})`}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </label>
-
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">
-                {t("readiness.enquiryQuestionLabel")}
-              </span>
-              <textarea
-                rows={3}
-                value={draftQuestion}
-                onChange={(e) => setDraftQuestion(e.target.value)}
-                required
-                className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-raised)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
-              />
-            </label>
-
-            {error && (
-              <p className="text-xs text-rose-400">
-                {t("common.error")}: {error}
-              </p>
-            )}
-
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-full border border-[var(--border-default)] px-4 py-1.5 text-xs text-[var(--text-secondary)]"
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                type="submit"
-                disabled={!canSave}
-                data-testid="submit-enquiry-btn"
-                className="btn-cta px-4 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {submitting ? t("common.loading") : t("readiness.enquirySubmit")}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div className="mt-5 border-t border-border pt-4" data-testid="saved-enquiries-list">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-secondary">
+        <div data-testid="saved-enquiries-list">
+          <h3 className="text-xs font-medium text-muted">
             {t("readiness.enquirySavedHeading")} ({enquiries.length})
           </h3>
-        </div>
-        {loadingEnquiries ? (
-          <p className="mt-2 text-xs text-muted">{t("common.loading")}</p>
-        ) : enquiries.length === 0 ? (
-          <p className="mt-2 text-xs text-muted">{t("readiness.enquirySavedEmpty")}</p>
-        ) : (
-          <ul className="mt-3 space-y-2.5">
-            {enquiries.map((item) => (
-              <li
-                key={item.id}
-                className="rounded-lg border border-border bg-surface p-3 text-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-primary">
-                    {item.clause_ref ?? item.clause_id}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-                    <span className="rounded border border-border bg-surface-raised px-2 py-0.5 text-secondary">
-                      {codeLabel(item.status, locale)}
+          {loadingEnquiries ? (
+            <div className="mt-3">
+              <Skeleton lines={2} />
+            </div>
+          ) : enquiries.length === 0 ? (
+            <div className="mt-2">
+              <EmptyState title={t("readiness.enquirySavedEmpty")} />
+            </div>
+          ) : (
+            <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+              {enquiries.map((item) => (
+                <li key={item.id} className="space-y-2 p-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-accent-text">
+                      {item.clause_ref ?? item.clause_id}
                     </span>
-                    <span className="rounded border border-caution/30 bg-caution/10 px-2 py-0.5 text-caution">
-                      requires_human_approval: {String(item.requires_human_approval)}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge code={item.status} />
+                      <span className="text-xs text-muted">
+                        {locale === "fr"
+                          ? "Validation humaine requise"
+                          : "Human approval required"}
+                      </span>
+                    </div>
                   </div>
-                </div>
-                <p className="mt-1.5 text-foreground">{item.draft_question}</p>
-                {item.official_reply && (
-                  <p className="mt-1.5 border-t border-border pt-1.5 text-secondary">
-                    <span className="font-semibold">{t("readiness.enquiryReplyLabel")}: </span>
-                    {item.official_reply}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+                  <p className="text-foreground">{item.draft_question}</p>
+                  {item.official_reply ? (
+                    <p className="border-t border-border pt-2 text-secondary">
+                      <span className="font-medium">{t("readiness.enquiryReplyLabel")}: </span>
+                      {item.official_reply}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
-    </section>
+
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        size="md"
+        title={t("readiness.enquiryTitle")}
+        description={t("readiness.enquiryNotice")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              type="submit"
+              form="enquiry-draft-form"
+              variant="primary"
+              disabled={!canSave}
+              loading={submitting}
+              data-testid="submit-enquiry-btn"
+            >
+              {t("readiness.enquirySubmit")}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="enquiry-draft-form"
+          onSubmit={(e) => void handleSubmit(e)}
+          className="space-y-4"
+        >
+          {loadingClauses ? (
+            <Skeleton lines={2} />
+          ) : clauses.length === 0 ? (
+            <p
+              data-testid="enquiry-no-clauses"
+              className="rounded-md border border-caution/30 bg-caution/10 p-3 text-sm text-caution"
+            >
+              {t("readiness.enquiryNoClauses")}
+            </p>
+          ) : (
+            <Field label={t("readiness.enquiryClauseLabel")} id="enquiry-clause-select">
+              <Select
+                value={clauseId}
+                onChange={(e) => setClauseId(e.target.value)}
+                required
+                data-testid="enquiry-clause-select"
+              >
+                {clauses.map((clause) => (
+                  <option key={clause.id} value={clause.id}>
+                    {`${clause.clause_ref} — ${clause.requirement_text} (${codeLabel(clause.verification_status, locale)})`}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+
+          <Field label={t("readiness.enquiryQuestionLabel")} id="enquiry-question">
+            <Textarea
+              rows={4}
+              value={draftQuestion}
+              onChange={(e) => setDraftQuestion(e.target.value)}
+              required
+            />
+          </Field>
+
+          {error ? (
+            <p role="alert" className="text-sm text-critical">
+              {t("common.error")}: {error}
+            </p>
+          ) : null}
+        </form>
+      </Dialog>
+    </Panel>
   );
 }

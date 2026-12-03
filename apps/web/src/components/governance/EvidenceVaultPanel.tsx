@@ -1,24 +1,94 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  CheckCircle2,
-  Link2,
-  RefreshCw,
-  ShieldCheck,
-  ShieldX,
-} from "lucide-react";
-import {
-  BffHttpError,
-  getTenderAuditLog,
-  verifyTenderAuditLog,
-} from "@/lib/bffClient";
+import { RefreshCw } from "lucide-react";
+import { Button, EmptyState, Panel, Skeleton, StatusBadge } from "@/components/ui";
+import { BffHttpError, getTenderAuditLog, verifyTenderAuditLog } from "@/lib/bffClient";
+import { formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import type { AuditLogItem, AuditVerifyResponse } from "@/lib/types";
+import { codeLabel } from "@/lib/labels";
+import type { AuditLogItem, AuditVerifyResponse, Locale } from "@/lib/types";
 
 interface EvidenceVaultPanelProps {
   tenderId: string;
   refreshKey: number;
+}
+
+function extractActorName(ev: AuditLogItem): string | null {
+  const rationale = ev.payload_json?.rationale;
+  if (typeof rationale === "string") {
+    const match = rationale.match(/^([^(]+?)\s*\(/);
+    if (match?.[1]?.trim()) return match[1].trim();
+  }
+  const actorName = ev.payload_json?.actor_name;
+  if (typeof actorName === "string" && actorName.trim()) return actorName.trim();
+  return null;
+}
+
+function describeAuditEvent(ev: AuditLogItem, locale: Locale): string {
+  const fr = locale === "fr";
+  const actor = extractActorName(ev);
+  const sectionKey =
+    typeof ev.payload_json?.section_key === "string"
+      ? codeLabel(ev.payload_json.section_key, locale)
+      : null;
+
+  switch (ev.action) {
+    case "BID_SECTION_APPROVED":
+      if (actor && sectionKey) {
+        return fr ? `${actor} a approuvé ${sectionKey}` : `${actor} approved ${sectionKey}`;
+      }
+      return fr ? `Section ${sectionKey ?? "de l'offre"} approuvée` : `Approved ${sectionKey ?? "bid section"}`;
+    case "BID_SECTION_TRANSITIONED": {
+      const toStatus =
+        typeof ev.payload_json?.to_status === "string"
+          ? codeLabel(ev.payload_json.to_status, locale)
+          : null;
+      if (actor && sectionKey && toStatus) {
+        return fr
+          ? `${actor} a passé ${sectionKey} à « ${toStatus} »`
+          : `${actor} moved ${sectionKey} to ${toStatus}`;
+      }
+      return fr ? "Statut d'une section modifié" : "Bid section status updated";
+    }
+    case "BID_EXPORTED": {
+      const ver = ev.payload_json?.tender_version_number;
+      const verText = typeof ver === "number" ? ` (v${ver})` : "";
+      return actor
+        ? fr
+          ? `${actor} a exporté le dossier officiel${verText}`
+          : `${actor} exported the official bid package${verText}`
+        : fr
+          ? `Dossier officiel exporté${verText}`
+          : `Official bid package exported${verText}`;
+    }
+    case "ADDENDUM_INGESTED":
+      return fr ? "Additif officiel appliqué" : "Official addendum applied";
+    case "ADDENDUM_IMPACT_PROPAGATED":
+      return fr
+        ? "Impact de l'additif propagé aux sections et fournisseurs"
+        : "Addendum impact propagated to sections and suppliers";
+    case "SUPPLIER_QUALIFIED":
+      return fr ? "Fournisseur évalué pour cet appel d'offres" : "Supplier evaluated for this tender";
+    case "PARTNER_ADDED":
+      return fr ? "Partenaire local ajouté à l'appel d'offres" : "Local partner added to this tender";
+    case "TENDER_IMPORTED_LIVE":
+      return fr ? "Appel d'offres importé depuis la source officielle" : "Tender imported from official source";
+    case "TENDER_INGESTED":
+      return fr ? "Appel d'offres initial enregistré" : "Initial tender record ingested";
+    case "NEW_VERSION":
+      return fr ? "Nouvelle version publiée à la source officielle" : "New version published at official source";
+    case "TENDER_NOTICE_CANCELLED":
+      return fr ? "Avis annulé à la source officielle" : "Notice cancelled at official source";
+    case "TENDER_NOTICE_AWARDED":
+      return fr ? "Marché attribué à la source officielle" : "Contract awarded at official source";
+    case "TENDER_NOTICE_CLOSED":
+      return fr ? "Avis clos à la source officielle" : "Notice closed at official source";
+    case "TENDER_AWARD_UPDATED":
+      return fr ? "Détails d'attribution mis à jour" : "Award details updated";
+    default:
+      return codeLabel(ev.action, locale);
+  }
 }
 
 export function EvidenceVaultPanel({
@@ -27,9 +97,7 @@ export function EvidenceVaultPanel({
 }: EvidenceVaultPanelProps) {
   const { locale, t } = useI18n();
   const [events, setEvents] = useState<AuditLogItem[]>([]);
-  const [verifyResult, setVerifyResult] = useState<AuditVerifyResponse | null>(
-    null
-  );
+  const [verifyResult, setVerifyResult] = useState<AuditVerifyResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,122 +133,116 @@ export function EvidenceVaultPanel({
   }
 
   return (
-    <section
-      className="glass-panel rounded-xl p-6"
+    <Panel
       data-testid="evidence-vault-panel"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-        <div className="flex items-center gap-2.5">
-          <Link2 className="h-4 w-4 text-primary" />
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-              {locale === "fr"
-                ? `Coffre de preuves — ${t("audit.title")}`
-                : `Evidence Vault — ${t("audit.title")}`}
-            </h2>
-            <p className="font-mono text-xs text-muted">
-              {locale === "fr"
-                ? `Piste d'audit immuable chaînée par hachage SHA-256 (${events.length} événements)`
-                : `SHA-256 hash-chained immutable audit trail (${events.length} events)`}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void loadAuditLog()}
-            disabled={loading}
-            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+      title={t("audit.title")}
+      description={
+        locale === "fr"
+          ? `Historique de chaque modification (${events.length}). Vérifiez qu'il n'a pas été altéré.`
+          : `History of every change (${events.length}). Check it has not been altered.`
+      }
+      actions={
+        <>
+          <Button size="sm" loading={loading} onClick={() => void loadAuditLog()}>
+            <RefreshCw className="h-4 w-4 motion-safe:animate-none" aria-hidden="true" />
             {t("common.refresh")}
-          </button>
-
-          <button
-            type="button"
-            disabled={verifying}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={verifying}
             data-testid="verify-chain-btn"
             onClick={() => void handleVerifyChain()}
-            className="btn-cta inline-flex items-center gap-1.5 px-4 py-1.5 text-xs"
           >
-            <ShieldCheck className="h-4 w-4" />
-            {locale === "fr"
-              ? "Vérifier la chaîne cryptographique"
-              : "Verify Cryptographic Chain"}
-          </button>
-        </div>
-      </div>
-
-      {verifyResult && (
-        <div
-          data-testid={
-            verifyResult.valid ? "chain-verified-badge" : "chain-broken-badge"
-          }
-          className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-xs ${
-            verifyResult.valid
-              ? "border-success/30 bg-success/10 text-success"
-              : "border-critical/30 bg-critical/10 text-critical"
-          }`}
-        >
-          <div className="flex items-center gap-2 font-semibold">
-            {verifyResult.valid ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            ) : (
-              <ShieldX className="h-4 w-4 text-rose-400" />
-            )}
-            <span>
-              {verifyResult.valid ? t("audit.chainValid") : t("audit.chainInvalid")} (
-              valid={verifyResult.valid ? "True" : "False"})
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
-            <span>event_count: {verifyResult.event_count}</span>
-            <span className="break-all">latest_hash: {verifyResult.latest_hash}</span>
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
-          {t("common.error")}: {error}
-        </div>
-      )}
-
-      {loading && events.length === 0 ? (
-        <div className="py-8 text-center text-sm text-[var(--text-muted)]">
-          {t("common.loading")}
-        </div>
-      ) : (
-        <div className="mt-5 space-y-2.5">
-          {events.map((ev) => (
-            <article
-              key={ev.id}
-              className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 text-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-[var(--accent-primary)]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent-highlight)]">
-                    {ev.action}
-                  </span>
-                  <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                    {ev.entity_type} · {ev.entity_id}
-                  </span>
-                </div>
-                <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                  {ev.created_at}
+            {t("audit.verifyBtn")}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {verifyResult ? (
+          <div
+            data-testid={verifyResult.valid ? "chain-verified-badge" : "chain-broken-badge"}
+            className={`space-y-2 rounded-lg border p-4 text-sm ${
+              verifyResult.valid
+                ? "border-success/30 bg-success/10 text-success"
+                : "border-critical/30 bg-critical/10 text-critical"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge
+                  code={verifyResult.valid ? "VERIFIED" : "FAILED"}
+                  label={verifyResult.valid ? t("audit.chainValid") : t("audit.chainInvalid")}
+                />
+                <span className="text-xs tabular-nums">
+                  {locale === "fr"
+                    ? `${verifyResult.event_count} événement(s) vérifié(s)`
+                    : `${verifyResult.event_count} event(s) checked`}
+                </span>
+                <span className="sr-only">
+                  valid={verifyResult.valid ? "True" : "False"}
                 </span>
               </div>
-              <div className="mt-2 grid gap-1 font-mono text-[10px] text-[var(--text-muted)]">
-                <div className="truncate">prev_hash: {ev.prev_hash}</div>
-                <div className="truncate text-[var(--text-secondary)]">
-                  record_hash: {ev.record_hash}
-                </div>
+            </div>
+            <details className="text-xs">
+              <summary className="cursor-pointer font-medium">
+                {locale === "fr" ? "Détails techniques" : "Technical details"}
+              </summary>
+              <div className="mt-2 font-mono break-all text-secondary">
+                latest_hash: {verifyResult.latest_hash}
               </div>
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
+            </details>
+          </div>
+        ) : null}
+
+        {error ? (
+          <EmptyState
+            tone="error"
+            title={locale === "fr" ? "Impossible de charger l'historique" : "Could not load history"}
+            description={error}
+            action={
+              <Button onClick={() => void loadAuditLog()}>
+                {locale === "fr" ? "Réessayer" : "Retry"}
+              </Button>
+            }
+          />
+        ) : loading && events.length === 0 ? (
+          <Skeleton lines={4} />
+        ) : events.length === 0 ? (
+          <EmptyState
+            title={locale === "fr" ? "Aucun événement enregistré" : "No events recorded yet"}
+          />
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {events.map((ev) => (
+              <li key={ev.id} className="space-y-2 p-4 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-medium text-foreground">
+                    {describeAuditEvent(ev, locale)}
+                  </span>
+                  <span className="text-xs tabular-nums text-muted">
+                    {formatReadableDate(ev.created_at, { locale })}
+                  </span>
+                </div>
+                <details className="text-xs text-muted">
+                  <summary className="cursor-pointer">
+                    {locale === "fr" ? "Détails techniques" : "Technical details"}
+                  </summary>
+                  <div className="mt-2 space-y-1 font-mono text-xs text-secondary">
+                    <div>
+                      {ev.action} · {ev.entity_type} · {ev.entity_id}
+                    </div>
+                    <div className="break-all">actor_id: {ev.actor_id}</div>
+                    <div className="break-all">prev_hash: {ev.prev_hash}</div>
+                    <div className="break-all">record_hash: {ev.record_hash}</div>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Panel>
   );
 }
