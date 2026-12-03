@@ -86,6 +86,7 @@ export const SOURCES: TenderSource[] = [
   { id: "PROZORRO_UA", name: "Prozorro", kind: "national_portal", countries: ["UA"], portal: "PROZORRO_UA" },
   { id: "SECOP_CO", name: "SECOP II", kind: "national_portal", countries: ["CO"], portal: "SECOP_CO" },
   { id: "DNCP_PY", name: "DNCP", kind: "national_portal", countries: ["PY"], portal: "DNCP_PY" },
+  { id: "CANADABUYS_CA", name: "CanadaBuys", kind: "national_portal", countries: ["CA"], portal: "CANADABUYS_CA" },
   { id: "WORLD_BANK", name: "World Bank", kind: "development_bank", countries: "*", portal: "WORLD_BANK" },
 
   // International organisations and development banks.
@@ -111,7 +112,6 @@ export const SOURCES: TenderSource[] = [
   { id: "KE_PPIP", name: "PPIP", kind: "national_portal", countries: ["KE"], reason: "no_official_feed" },
   { id: "ZA_ETENDERS", name: "eTenders", kind: "national_portal", countries: ["ZA"], reason: "no_official_feed" },
   { id: "AU_AUSTENDER", name: "AusTender", kind: "national_portal", countries: ["AU"], reason: "official_feed_not_built" },
-  { id: "CA_CANADABUYS", name: "CanadaBuys", kind: "national_portal", countries: ["CA"], reason: "official_feed_not_built" },
 
   // National companies in oil and gas, electricity, water, aviation and railways.
   company("ARAMCO", "Saudi Aramco", "SA", SECTORS.oil),

@@ -44,6 +44,7 @@ const PORTAL_NAMES: Record<string, string> = {
   PROZORRO_UA: "Prozorro (Ukraine)",
   SECOP_CO: "SECOP II (Colombia)",
   DNCP_PY: "DNCP (Paraguay)",
+  CANADABUYS_CA: "CanadaBuys (Canada)",
 };
 
 export const portalName = (portal: string) => PORTAL_NAMES[portal] ?? portal.replace(/_/g, " ");
@@ -59,6 +60,7 @@ export const SOURCE_PORTALS = {
   prozorro: "PROZORRO_UA",
   secop: "SECOP_CO",
   dncp: "DNCP_PY",
+  canadabuys: "CANADABUYS_CA",
 } as const satisfies Record<SourceKey, string>;
 
 /** The same search on the portal's own site, for the results beyond the ones listed here. */
@@ -90,6 +92,8 @@ export function portalSearchUrl(source: SourceKey, query: string): string {
       return "https://community.secop.gov.co/Public/Tendering/ContractNoticeManagement/Index";
     case "dncp":
       return "https://www.contrataciones.gov.py/";
+    case "canadabuys":
+      return "https://canadabuys.canada.ca/en/tender-opportunities";
   }
 }
 
