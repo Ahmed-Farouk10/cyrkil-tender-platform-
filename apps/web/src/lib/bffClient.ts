@@ -45,6 +45,9 @@ import type {
   TransitionSectionResponse,
   TenderArchiveResponse,
   TenderRemindersResponse,
+  SavedSearch,
+  SavedSearchListResponse,
+  SavedSearchQuery,
   DocumentUploadResult,
   TenderItem,
   TenderItemsResponse,
@@ -492,6 +495,29 @@ export async function addTenderSupplier(
       body: JSON.stringify(payload),
     }
   );
+}
+
+export async function listSavedSearches(): Promise<SavedSearchListResponse> {
+  return requestBff<SavedSearchListResponse>("/api/bff/saved-searches");
+}
+
+export async function createSavedSearch(
+  name: string,
+  query: SavedSearchQuery,
+  idempotencyKey: string
+): Promise<SavedSearch> {
+  return requestBff<SavedSearch>("/api/bff/saved-searches", {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ name, query }),
+  });
+}
+
+export async function deleteSavedSearch(savedSearchId: string, idempotencyKey: string): Promise<void> {
+  await requestBff<unknown>(`/api/bff/saved-searches/${encodeURIComponent(savedSearchId)}`, {
+    method: "DELETE",
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
 }
 
 export async function listTenantUsers(): Promise<TenantUserListResponse> {

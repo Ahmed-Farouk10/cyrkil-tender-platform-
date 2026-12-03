@@ -277,7 +277,7 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 
 **Sign-in upgrade:** run `uv run alembic upgrade head` (migration `0009`: user credentials, demo usernames `ahmed`/`karim`/`admin`) against Neon before deploying. A signed-in signatory can create more users from the header (`Users`).
 
-**Tender notice refresh:** run `uv run alembic upgrade head` (migration `0010`: notice status, refresh queue, linked awards, buyer merge) before deploying. The `tender-refresh` schedule calls `/api/internal/tender-refresh` every 6 hours with `CRON_SECRET`; it re-checks up to 20 open imported tenders per run at their official source, using `OUTBOX_DISPATCH_TOKEN` towards core-api. Re-importing a known notice refreshes that tender at once. Test with `npx vercel@latest schedules invoke tender-refresh`.
+**Tender notice refresh:** run `uv run alembic upgrade head` (migration `0010`: notice status, refresh queue, linked awards, buyer merge) before deploying. The `tender-refresh` schedule calls `/api/internal/tender-refresh` every 6 hours with `CRON_SECRET`; it re-checks up to 20 open imported tenders per run at their official source, using `OUTBOX_DISPATCH_TOKEN` towards core-api. The same run first matches up to 5 saved searches (migration `0015`) against the official portals and reports only open notices; a new match raises a `SAVED_SEARCH_MATCH` outbox event. Re-importing a known notice refreshes that tender at once. Test with `npx vercel@latest schedules invoke tender-refresh`.
 
 **Tender archive:** run `uv run alembic upgrade head` (migration `0011`: `tenders.archived_at`/`archived_by`, archived tenders skip the refresh queue) before deploying core-api; deploy core-api before the web.
 

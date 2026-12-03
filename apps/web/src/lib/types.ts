@@ -843,6 +843,28 @@ export interface TenderRemindersResponse {
   scheduled: ScheduledReminder[];
 }
 
+/** The live-portal search a saved search repeats; countries empty means all countries. */
+export interface SavedSearchQuery {
+  q: string;
+  countries: string[];
+  sector: string | null;
+}
+
+export interface SavedSearch {
+  id: string;
+  name: string;
+  query: SavedSearchQuery;
+  created_at: string;
+  last_run_at: string | null;
+  /** Open notices the last run matched; null before the first run. */
+  last_match_count: number | null;
+}
+
+export interface SavedSearchListResponse {
+  total: number;
+  items: SavedSearch[];
+}
+
 export type NoticeStatus = "OPEN" | "CANCELLED" | "AWARDED" | "CLOSED";
 
 /** Award facts linked to a tender, as published; absent facts stay null. */

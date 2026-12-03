@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronDown, Copy, Download, MessageSquareText, Pack
 import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
 import { ExternalTextLink } from "@/components/tender/NoticeFacts";
 import { ProductSearchPanel } from "@/components/tender/ProductSearchPanel";
+import { SavedSearchesPanel } from "@/components/tender/SavedSearchesPanel";
 import { calendarDay, portalName, portalSearchUrl, relativeDay, SOURCE_PORTALS, type SourceKey } from "@/components/tender/lifecycle";
 import { reimportedTenders } from "@/components/tender/reimported";
 import { Button, EmptyState, Input, PageHeader, Panel, Select, Skeleton, StatusBadge } from "@/components/ui";
@@ -20,6 +21,7 @@ import { formatMoney, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { ISO2_CODES } from "@/lib/portalNormalize";
 import { foldText, noticeMatchesSector, SECTORS } from "@/lib/sectors";
+import { buildSavedSearchQuery } from "@/lib/savedSearches";
 import type {
   AskGroundedResponse,
   LivePortalNotice,
@@ -537,6 +539,12 @@ export function ClauseSearchPanel({
           <p role="alert" className="text-sm text-critical">
             {fr ? "Votre liste n'a pas pu être interrogée. Relancez la recherche." : "Your tender list could not be searched. Search again."}
           </p>
+        ) : null}
+
+        {mode === "search" ? (
+          <SavedSearchesPanel
+            current={searched === null ? null : buildSavedSearchQuery(searched, countryFilter, sectorFilter)}
+          />
         ) : null}
 
         {mode === "ask" && askResult ? (
