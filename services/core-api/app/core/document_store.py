@@ -5,6 +5,7 @@ upload is harmless. Nothing here creates a bucket: a missing bucket is an error,
 """
 
 import hashlib
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -58,12 +59,18 @@ class LocalDocumentStore:
 
     async def put(self, key: str, data: bytes, content_type: str) -> None:
         path = self._path(key)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        except OSError as exc:
+            raise DocumentStoreError("the local document folder is not writable") from exc
 
     async def get(self, key: str) -> bytes | None:
         path = self._path(key)
-        return path.read_bytes() if path.is_file() else None
+        try:
+            return path.read_bytes() if path.is_file() else None
+        except OSError as exc:
+            raise DocumentStoreError("the local document folder is not readable") from exc
 
 
 class R2DocumentStore:
@@ -145,4 +152,9 @@ def document_store_from_settings(config: Settings) -> DocumentStore:
             config.cloudflare_r2_access_key_id,
             config.cloudflare_r2_secret_access_key,
         )
-    return LocalDocumentStore(Path(config.document_store_dir))
+    root = Path(config.document_store_dir)
+    if os.environ.get("VERCEL") and not root.is_absolute():
+        # shortcut: Vercel's filesystem is read-only except /tmp, which is per instance and short-lived, so a file
+        # may later read as FILE_MISSING; set the CLOUDFLARE_R2_* variables in Vercel to keep files.
+        root = Path("/tmp/cyrkil-documents")
+    return LocalDocumentStore(root)
