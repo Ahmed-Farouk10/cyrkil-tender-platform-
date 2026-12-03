@@ -119,6 +119,7 @@ test("identity follows the signed session: no cookie or request can change it", 
   });
 
   await test.step("Sign out ends the session", async () => {
+    await user.click(); // the user menu
     await page.getByTestId("logout-btn").click();
     await expect(page.getByTestId("login-submit")).toBeVisible();
     expect((await page.request.get("/api/bff/actor")).status()).toBe(401);
@@ -134,6 +135,7 @@ test("the admin creates a user who can then sign in", async ({ page }) => {
   await page.goto("/login");
   await signIn(page, USER_PASSWORDS.admin, "admin");
 
+  await page.getByTestId("signed-in-user").click();
   await page.getByTestId("users-admin-btn").click();
   await page.getByTestId("new-user-username").fill(username);
   await page.getByTestId("new-user-fullname").fill("Test Salma");
@@ -144,6 +146,7 @@ test("the admin creates a user who can then sign in", async ({ page }) => {
   await expect(page.getByTestId("create-user-modal").getByRole("status")).toContainText(username);
   await page.keyboard.press("Escape");
 
+  await page.getByTestId("signed-in-user").click();
   await page.getByTestId("logout-btn").click();
   await signIn(page, password, username);
   const user = page.getByTestId("signed-in-user");

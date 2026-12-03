@@ -51,23 +51,23 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
     expect(m.notFound, "unexpected 404s on v1 load").toEqual([]);
   });
 
-  await test.step("dark/light ◐ toggle", async () => {
+  await test.step("light by default; the dark choice survives a reload", async () => {
     const html = page.locator("html");
     const toggle = page.getByTestId("theme-toggle");
+    await expect(html).toHaveAttribute("data-theme", "light");
+    await toggle.click();
     await expect(html).toHaveAttribute("data-theme", "dark");
-    await expect(toggle).toHaveText("◐");
+    await page.reload();
+    await expect(html).toHaveAttribute("data-theme", "dark");
     await toggle.click();
     await expect(html).toHaveAttribute("data-theme", "light");
-    await expect(toggle).toHaveText("◑");
-    await toggle.click();
-    await expect(html).toHaveAttribute("data-theme", "dark");
   });
 
   await test.step("EN/FR toggle", async () => {
-    const lang = page.getByTestId("lang-toggle");
-    await expect(lang).toHaveText("EN / FR");
+    const lang = page.getByTestId("lang-toggle"); // the language not in use
+    await expect(lang).toHaveText("FR");
     await lang.click();
-    await expect(lang).toHaveText("FR / EN");
+    await expect(lang).toHaveText("EN");
     await expect(page.getByTestId("nav-workspace")).toContainText("Espace Appel d'Offres");
     await lang.click();
     await expect(page.getByTestId("nav-workspace")).toContainText("Tender Workspace");

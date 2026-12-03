@@ -1,240 +1,142 @@
-# CYRKIL Visual Design System
+# CYRKIL Design System
 
-> Extracted directly from `https://cyrkil.fr/en` and `https://cyrkil.fr/en/platform` at `1440x900` desktop viewport.  
-> Machine-readable source of truth: [`tokens.json`](./tokens.json)
+How the web app (`apps/web`) looks and behaves. Token source of truth: [`globals.css`](../apps/web/src/app/globals.css). Live examples of every primitive: `/ui` (signed in; not in the navigation). [`tokens.json`](./tokens.json) and [`screenshots/`](./screenshots) are the original extraction from `cyrkil.fr`, kept as brand reference only.
 
----
+## 1. Primitives (`components/ui`)
 
-## 1. Color Tokens (Dark Default & Light Theme)
+Import from `@/components/ui`. Build screens from these; do not restyle a button, badge, card or field by hand.
 
-CYRKIL defaults to **dark mode** (`data-theme="dark"`, `color-scheme: dark`) and switches via `[data-theme="light"]` (`color-scheme: light`).
-
-### Semantic Surface, Text & Accent Tokens
-
-| Token | Dark (`[data-theme="dark"]` / `:root`) | Light (`[data-theme="light"]`) |
+| Primitive | API | Rules |
 | --- | --- | --- |
-| `--bg-canvas` | `#080c14` (`#080C14`) | `#f3f5fa` |
-| `--bg-surface` | `#0e131f` (`#0E131F`) | `#ffffff` |
-| `--bg-surface-raised` | `#151c2c` (`#151C2C`) | `#ffffff` |
-| `--text-primary` | `#f8fafc` (`#F8FAFC`) | `#0a0e1c` |
-| `--text-secondary` | `#94a3b8` (`#94A3B8`) | `#333f5c` |
-| `--text-muted` | `#64748b` (`#64748B`) | `#5b6785` |
-| `--accent-primary` | `#2f6bff` | `#1f52d6` |
-| `--accent-highlight` | `#00f2fe` (`#00F2FE`) | `#0090ad` |
-| `--accent-premium` | `#c9a04a` | `#9c7a2f` |
-| `--border-default` | `rgba(255,255,255,0.08)` (`#ffffff14`) | `#d8deeb` |
+| `Button` | `variant` primary · secondary (default) · ghost · danger; `size` sm · md (default); `iconOnly`; `loading`; native button props | One primary per view. `type="button"` unless set. `iconOnly` needs `aria-label`. Links: `buttonClass(variant, size)`. |
+| `Panel` | `title?`, `description?`, `actions?`, `flush?` | The only container. Never nest: separate inside it with `divide-y` or space. `flush` for tables. |
+| `PageHeader` | `title`, `description?`, `actions?`, `meta?` | Exactly one per page; it holds the `h1`. No eyebrow above it. |
+| `StatusBadge` | `code`, `showCode?`, `tone?`, `label?`, `data-testid?` | Every backend status goes through it. See below. |
+| `DataTable` | `caption`, `columns: {key, header, cell, numeric?, className?}[]`, `rows`, `rowKey`, `onRowClick?`, `rowTestId?`, `empty?`, `maxHeight?` | Inside `<Panel flush>`. `numeric` for money, quantities, scores. With `onRowClick` the first cell holds inline content only. Stacks under 640px. |
+| `EmptyState` | `title`, `description?`, `action?`, `tone` neutral (default) · error | Say what happened and the next step. Errors offer Retry. |
+| `Field` + `Input` · `Select` · `Textarea` | `Field`: `label`, `hint?`, `error?`, `id?`; controls take native props | Set `id` on the `Field`. Never `focus:outline-none`. |
+| `Dialog` | `open`, `onClose`, `title`, `description?`, `footer?`, `size?` sm · md · lg, `data-testid?` | Confirmations and short forms. Full screen under 640px. |
+| `Drawer` | as `Dialog`, plus `side` right (default) · left | Secondary work beside the page: menu, help, calculator. |
+| `Skeleton` | `lines?`, `className?` (size) | Every loading state. No "Loading…" paragraphs. |
+| `Tabs` | `label`, `items: {id, label, testId?}[]`, `value`, `onChange`, `children` | Controlled. Arrows, Home and End move between tabs. |
 
-### Glassmorphism & Scrollbar Tokens
+Money and quantities: `formatMoney(decimalString, currency, locale, {exact})` and `formatQty(decimalString, locale, unit?)` from `@/lib/format`. Never `Number()` a money string. Dates: `formatReadableDate`.
 
-| Token | Dark | Light |
+### StatusBadge and tests
+
+It renders an icon, the plain label from `codeLabel` (`lib/labels.ts`, EN and FR) and the raw code in its own `data-code` element. The code is visually hidden unless `showCode`, and is also the `title`. So `getByText("IN_REVIEW", { exact: true })` keeps passing while people read "In review". Assert codes with `exact: true` or `[data-code="…"]`; `toContainText` on a badge sees label and code together. A code with no label renders as itself: add it to `lib/labels.ts`.
+
+Pass `label` when the code alone would mislead (nothing screened is "Not screened yet", never "Clear"). Colour never stands alone: icon and words carry the state.
+
+## 2. Tokens
+
+Light is the default. Dark is a saved choice (`localStorage.cyrkil_theme`), applied by an inline script before first paint.
+
+| Token (utility suffix) | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `canvas` | `#f3f5fa` | `#080c14` | Page |
+| `surface` | `#ffffff` | `#0e131f` | Panels, header, sidebar |
+| `surface-raised` | `#eef1f7` | `#151c2c` | Hover, selected |
+| `foreground` | `#0a0e1c` | `#f8fafc` | Text |
+| `secondary` | `#333f5c` | `#b4bfd3` | Supporting text |
+| `muted` | `#55607c` | `#8c99b3` | Captions, hints |
+| `primary` | `#1f52d6` | `#2c68fb` | Accent **fill**, with white text |
+| `primary-hover` | `#1a45b4` | `#2558d9` | Hover of that fill |
+| `accent-text` | `#1f52d6` | `#7fb0ff` | Accent as **text**, icon or focus ring |
+| `success` | `#046c4e` | `#34d399` | Status |
+| `caution` | `#8f4a06` | `#fbbf24` | Status |
+| `critical` | `#b4103a` | `#fb7185` | Status, errors |
+| `premium` | `#7a5a14` | `#e3c887` | Simulated-seed badge only |
+| `border` | `#d8deeb` | white 8% | Dividers, panels |
+| `border-strong` | `#b9c2d6` | white 16% | Secondary buttons |
+| `border-control` | `#7f89a1` | white 36% | Inputs, selects |
+
+Brand scales behind these: navy `#05070f` `#0a0e1c` `#10162b` `#182140` `#22305c`; blue `#2f6bff` `#4f8bff` `#7fb0ff`; gold `#c9a04a` `#e3c887`. The dark accent fill is `#2c68fb`, not `#2f6bff`, because white on the latter is 4.499:1.
+
+### Contrast (WCAG 2.2, computed)
+
+Worst case over `surface`, `canvas`, `surface-raised` and a 10% tint of the colour itself on each of them. AA needs 4.5 for text, 3.0 for control borders and focus rings.
+
+| Text | Light worst | Dark worst |
 | --- | --- | --- |
-| `--glass-bg` | `rgba(255,255,255,0.035)` | `rgba(255,255,255,0.75)` |
-| `--glass-bg-subtle` | `rgba(255,255,255,0.02)` | `rgba(255,255,255,0.5)` |
-| `--glass-border` | `1px solid rgba(255,255,255,0.08)` | `1px solid rgba(0,0,0,0.08)` |
-| `--glass-hover-border` | `rgba(0,212,255,0.45)` | `rgba(0,144,173,0.45)` |
-| `--glass-glow` | `0 0 24px rgba(0,212,255,0.18)` | `0 4px 20px rgba(0,144,173,0.15)` |
-| `--glass-blur` | `blur(16px)` | `blur(16px)` |
-| `--scrollbar-track` | `#080c14` | `#f3f5fa` |
-| `--scrollbar-thumb` | `rgba(255,255,255,0.18)` | `rgba(15,23,42,0.22)` |
-| `--scrollbar-thumb-hover` | `#4f8bff` | `#1f52d6` |
-| `--scrollbar-thumb-active` | `#00f2fe` | `#0090ad` |
+| `foreground` | 13.77 | 12.23 |
+| `secondary` | 7.85 | 7.51 |
+| `muted` | 4.85 | 5.10 |
+| `accent-text` | 4.96 | 6.46 |
+| `success` | 4.93 | 7.33 |
+| `caution` | 5.10 | 8.35 |
+| `critical` | 5.08 | 5.51 |
+| `premium` | 4.91 | 8.43 |
+| white on `primary` | 6.49 | 4.69 |
+| white on `primary-hover` | 8.22 | 6.04 |
+| `border-control` on backgrounds (3.0) | 3.10 | 3.27 |
+| focus ring on backgrounds (3.0) | 5.74 | 7.74 |
 
-### Brand Palette & Status Scales (Theme-Invariant)
+### Type
 
-| Token | Hex | Role |
-| --- | --- | --- |
-| `--cyrkil-navy-950` | `#05070f` | Deepest navy |
-| `--cyrkil-navy-900` | `#0a0e1c` | Deep navy |
-| `--cyrkil-navy-800` | `#10162b` | Navy surface |
-| `--cyrkil-navy-700` | `#182140` | Navy elevated |
-| `--cyrkil-navy-600` | `#22305c` | Navy border/accent |
-| `--cyrkil-blue-500` | `#2f6bff` | Primary brand blue |
-| `--cyrkil-blue-400` | `#4f8bff` | Hover/interactive blue |
-| `--cyrkil-blue-300` | `#7fb0ff` | Soft blue |
-| `--cyrkil-electric-500` | `#00d4ff` | Electric cyan |
-| `--cyrkil-electric-400` | `#4fe0ff` | Soft electric cyan |
-| `--cyrkil-gold-500` | `#c9a04a` | Premium gold |
-| `--cyrkil-gold-300` | `#e3c887` | Soft gold |
-| `--cyrkil-silver-500` | `#93a1bd` | Muted silver |
-| `--cyrkil-silver-300` | `#c7d0e0` | Light silver |
-| `--cyrkil-white` | `#f6f8fc` | Off-white |
-| `--cyrkil-green-500` | `#2fbf71` | Brand green |
-| `--cyrkil-amber-500` | `#d9973a` | Brand amber |
-| `--cyrkil-red-500` | `#e5484d` | Brand red |
-| `--cyrkil-violet-500` | `#9d7bff` | Brand violet |
-| `--status-success` | `#10b981` | Operational / success |
-| `--status-caution` | `#f59e0b` | Caution / warning |
-| `--status-critical` | `#ef4444` | Critical / error |
-| `--status-lab` | `#8b5cf6` | Lab / experimental |
+One family, Inter (`next/font`). JetBrains Mono (`font-mono`) for hashes and reference numbers only.
 
-### Gradients
+| Role | Classes |
+| --- | --- |
+| Caption, badge, table header | `text-xs` (12/16) |
+| Body, table, button, label | `text-sm` (14/20) |
+| Panel and section title | `text-base font-semibold` (16/24) |
+| Page title | `text-2xl font-semibold tracking-[-0.02em]` (24/32) |
 
-- `--gradient-cta`: `linear-gradient(135deg,#00d4ff,#2f6bff 55%,#6366f1)`
-- `--gradient-tech`: `linear-gradient(135deg,#00f2fe,#4facfe 50%,#6366f1)`
-- `--gradient-gold`: `linear-gradient(135deg,#c9a04a,#e3c887 50%,#fff)`
+**12px is the floor. `text-[10px]` and `text-[11px]` are banned.** Weights 400, 500, 600. Figures that line up use `tabular-nums`. Sentence case; no tracked uppercase.
 
----
+### Space, radius, depth
 
-## 2. Typography & Font Loading
+- 4px grid: steps `1 2 3 4 6 8 12` (4–48px). No new `*-0.5`, `*-1.5`, `*-2.5`, `*-3.5` for layout (badge padding is the one exception).
+- Radius: `rounded-sm` 6px for badges, `rounded-md` / `rounded-lg` 8px for everything else.
+- Depth: `shadow-panel` on panels, `shadow-overlay` on dialogs, drawers and menus. Nothing else.
+- Controls: at least 36px high from 640px up, 44px below. Inputs use 16px text below 640px.
 
-### Font Families
+### Deprecated aliases (removed once screens migrate)
 
-- `--font-display`: `"Plus Jakarta Sans","Space Grotesk","Inter",system-ui,sans-serif`
-- `--font-body`: `"Inter",system-ui,-apple-system,sans-serif`
-- `--font-data`: `"JetBrains Mono",monospace`
+`glass-panel` → `Panel`; `btn-cta` / `btn-secondary` → `Button`; `skeleton` → `Skeleton`; `text-highlight` and `var(--accent-highlight)` → `accent-text`; `text-primary` (renders as `accent-text`) → `text-accent-text`; `font-display` → remove.
 
-### Computed Desktop Type Scale (`1440x900`)
+## 3. Layout
 
-| Element | Font Family | Size | Weight | Line Height | Letter Spacing |
-| --- | --- | --- | --- | --- | --- |
-| `h1` | `Plus Jakarta Sans, Space Grotesk, Inter, system-ui, sans-serif` | `72px` | `800` | `75.6px` | `-1.8px` |
-| `h2` | `Plus Jakarta Sans, Space Grotesk, Inter, system-ui, sans-serif` | `24px` | `600` | `31.2px` | `-0.24px` |
-| `h3` | `Plus Jakarta Sans, Space Grotesk, Inter, system-ui, sans-serif` | `18px` | `600` | `25.2px` | `-0.18px` |
-| `body` | `Inter, system-ui, -apple-system, sans-serif` | `16px` | `400` | `25.6px` | `normal` |
-| `nav` | `Inter, system-ui, -apple-system, sans-serif` | `16px` | `400` | `25.6px` | `normal` |
-| `button` | `Inter, system-ui, -apple-system, sans-serif` | `12.96px` | `500` | `20.736px` | `normal` |
+- From 1024px: left sidebar (section names, Help), 56px header (tender switcher, source badge, EN·FR, theme, alerts, user menu with role, Users and Sign out).
+- Below 1024px: one header row (menu, tender, alerts, account); navigation, EN·FR and theme live in the menu drawer.
+- Content column is at most 1280px. Sticky headers use `top: var(--sticky-top)`.
+- Do not hide horizontal overflow; fix its cause (`min-w-0`, `grid-cols-1`, wrapping).
 
-### Next.js Font Loading Setup
+## 4. Motion
 
-Load `Plus_Jakarta_Sans`, `Inter`, and `JetBrains_Mono` (plus optional `Space_Grotesk`) via `next/font/google` in `app/layout.tsx`, exposing CSS variables `--font-display`, `--font-body`, and `--font-data` on `<html>`.
+Tokens: `--ease-out: cubic-bezier(0.23,1,0.32,1)` (utility `ease-out`), `--ease-drawer: cubic-bezier(.32,.72,0,1)`, `--duration-press` 120ms, `--duration-ui` 180ms, `--duration-overlay` 220ms.
 
----
+| What | How |
+| --- | --- |
+| Press | `scale(.97)`, 120ms ease-out (built into `Button`) |
+| Hover, selection | colour only |
+| Dialog, user menu | opacity + `scale(.97)`, in 180ms, out 120ms |
+| Drawer | `translateX`, in 220ms ease-drawer, out 160ms |
 
-## 3. Radii, Shadows, Spacing & Layout
+Entrances use `@starting-style`. Animate only transform, scale, translate and opacity. No page, tab, list or stagger animation: this is a daily tool. Loops (spinner, pulse) are `motion-safe:` only. Under `prefers-reduced-motion` there is no movement; colour and opacity changes remain. Never `transition-all` or `ease-in`.
 
-- **Container Max Width:** `--container: 1320px`
-- **Easing:** `--ease: cubic-bezier(.16,.84,.44,1)`
-- **Border Radii:**
-  - `--radius-sm`: `6px`
-  - `--radius-md`: `10px`
-  - `--radius-lg`: `16px`
-  - `--radius-xl`: `24px`
-  - Observed pill / circle radii: `999px` (pills/buttons), `50%` (avatars/status dots)
-- **Shadows:**
-  - `--shadow-card` (dark): `0 12px 36px -12px rgba(0,0,0,.65)`
-  - `--shadow-card` (light): `0 8px 30px -14px rgba(10,14,28,.25)`
-  - `--shadow-glow`: `0 0 0 1px rgba(0,242,254,.35),0 0 24px rgba(0,242,254,.25)`
-  - Observed CTA / interactive shadows: `rgba(47, 107, 255, 0.35) 0px 4px 14px 0px`, `rgba(0, 212, 255, 0.2) 0px 0px 14px 0px`
-- **Spacing Scale:**
-  - `--space-1`: `4px`, `--space-2`: `8px`, `--space-3`: `12px`, `--space-4`: `16px`, `--space-6`: `24px`, `--space-8`: `32px`, `--space-12`: `48px`, `--space-16`: `64px`, `--space-20`: `80px`, `--space-24`: `96px`, `--space-32`: `128px`
+## 5. Copy
 
----
+Plain and task-led, in EN and FR (`lib/i18n.tsx`, `lib/labels.ts`).
 
-## 4. Tailwind CSS v4 (`globals.css`) Mapping
+- Name the user's task: "Sign-offs", "Export", "Check history", "Preview draft", "Sanctions check", "Landed cost", "Users", "Role".
+- Buttons say what happens ("Import tender", not "Select & open").
+- Errors say what failed and what to do. Disabled actions say why.
+- No raw codes, protocol or table names as primary text (no RLS, SSE, BFF, outbox, API versions, state machine).
+- No boasts ("zero hallucination", "immutable", "deterministic") and no "AI" unless AI acted.
 
-```css
-@import "tailwindcss";
+## 6. CYRKIL brand and schema (kept)
 
-:root,
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg-canvas: #080c14;
-  --bg-surface: #0e131f;
-  --bg-surface-raised: #151c2c;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-primary: #2f6bff;
-  --accent-highlight: #00f2fe;
-  --accent-premium: #c9a04a;
-  --border-default: rgba(255, 255, 255, 0.08);
-  --glass-bg: rgba(255, 255, 255, 0.035);
-  --glass-bg-subtle: rgba(255, 255, 255, 0.02);
-  --glass-border: 1px solid rgba(255, 255, 255, 0.08);
-  --glass-hover-border: rgba(0, 212, 255, 0.45);
-  --glass-glow: 0 0 24px rgba(0, 212, 255, 0.18);
-  --glass-blur: blur(16px);
-  --shadow-card: 0 12px 36px -12px rgba(0, 0, 0, 0.65);
-  --shadow-glow: 0 0 0 1px rgba(0, 242, 254, 0.35), 0 0 24px rgba(0, 242, 254, 0.25);
-  --scrollbar-track: #080c14;
-  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
-  --scrollbar-thumb-hover: #4f8bff;
-  --scrollbar-thumb-active: #00f2fe;
-}
+- Dark `#080c14` and light `#f3f5fa` themes; the `EN`/`FR` switcher; the theme toggle (sun/moon, `aria-label="Toggle light/dark theme"`).
+- Tender pipeline stepper: `INGEST → RETRIEVE → ACT → AUDIT`. A step is only shown done when the data says so.
+- `Connect → Reason → Audit` ("Your systems, data stays in the EU" → "Governed agents, grounded in your data" → "Every step logged and explainable"): login page only, once.
+- **Evidence Vault** keeps its name.
+- Governance lines: "Human in the loop · Commitments need human approval", "Governance by design · EU AI Act · GDPR".
+- **`AI SYSTEM — NOT A HUMAN`** badge (`AiDisclosureBadge`) on real AI output only: ask mode, AI Lab, drafts. Never on deterministic results or portal search.
+- **`SIMULATED TRIAL SEED`** badge on all trial seed data.
+- Brand mark: `cyrkil.fr/assets/img/cyrkil-mark.png`; the app currently draws `CyrkilLogo` (SVG).
 
-[data-theme="light"] {
-  color-scheme: light;
-  --bg-canvas: #f3f5fa;
-  --bg-surface: #ffffff;
-  --bg-surface-raised: #ffffff;
-  --text-primary: #0a0e1c;
-  --text-secondary: #333f5c;
-  --text-muted: #5b6785;
-  --accent-primary: #1f52d6;
-  --accent-highlight: #0090ad;
-  --accent-premium: #9c7a2f;
-  --border-default: #d8deeb;
-  --glass-bg: rgba(255, 255, 255, 0.75);
-  --glass-bg-subtle: rgba(255, 255, 255, 0.5);
-  --glass-border: 1px solid rgba(0, 0, 0, 0.08);
-  --glass-hover-border: rgba(0, 144, 173, 0.45);
-  --glass-glow: 0 4px 20px rgba(0, 144, 173, 0.15);
-  --shadow-card: 0 8px 30px -14px rgba(10, 14, 28, 0.25);
-  --scrollbar-track: #f3f5fa;
-  --scrollbar-thumb: rgba(15, 23, 42, 0.22);
-  --scrollbar-thumb-hover: #1f52d6;
-  --scrollbar-thumb-active: #0090ad;
-}
+## 7. Banned
 
-@theme inline {
-  --color-canvas: var(--bg-canvas);
-  --color-surface: var(--bg-surface);
-  --color-surface-raised: var(--bg-surface-raised);
-  --color-foreground: var(--text-primary);
-  --color-secondary: var(--text-secondary);
-  --color-muted: var(--text-muted);
-  --color-primary: var(--accent-primary);
-  --color-highlight: var(--accent-highlight);
-  --color-premium: var(--accent-premium);
-  --color-border: var(--border-default);
-
-  --color-success: #10b981;
-  --color-caution: #f59e0b;
-  --color-critical: #ef4444;
-  --color-lab: #8b5cf6;
-
-  --font-display: "Plus Jakarta Sans", "Space Grotesk", "Inter", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-}
-```
-
----
-
-## 5. Logo & Visual Assets
-
-- **Brand Mark:** `cyrkil.fr` uses an `<img>` mark (`https://cyrkil.fr/assets/img/cyrkil-mark.png`, `alt="CYRKIL"`) in both the header and footer rather than an inline `<svg>`. Download/mirror this mark locally into `public/images/cyrkil-mark.png` when scaffolding the app.
-- **Captured Desktop Screenshots (`1440x900`):**
-  - [`home-hero.png`](./screenshots/home-hero.png) — Home hero (initial dark theme)
-  - [`home-hero-toggled.png`](./screenshots/home-hero-toggled.png) — Home hero (toggled light theme)
-  - [`home-nav.png`](./screenshots/home-nav.png) — Header / navigation bar
-  - [`home-cards.png`](./screenshots/home-cards.png) — Home features / cards section
-  - [`platform-hero.png`](./screenshots/platform-hero.png) — `/en/platform` hero
-  - [`platform-cards.png`](./screenshots/platform-cards.png) — `/en/platform` modules section
-
----
-
-## 6. CYRKIL Brand & UX Patterns
-
-- **Header Controls:**
-  - `EN` / `FR` bilingual locale switcher (`/en`, `/fr`).
-  - `◐` light/dark theme toggle (`aria-label="Toggle light/dark theme"`).
-  - `⇥` Client / Partner Portal link (`/en/portal-login`).
-  - Product & ecosystem links (`Platform`, `AI Lab`, `National Transformation`, `CYRKIL Shield`, `Digital Transformation`).
-- **Governance & Pipeline Microcopy:**
-  - `CONNECT` (`Your systems · Data stays in the EU`) → `REASON` (`Governed agents · Grounded in your data`) → `AUDIT` (`Every step · Logged & explainable`).
-  - `Human in the loop · Commitments need human approval`
-  - `Governance by design · EU AI Act · GDPR`
-- **Explicit AI Transparency:**
-  - Always label AI-assisted features and assistants explicitly (e.g., `LISA is an AI assistant` / `AI SYSTEM — NOT A HUMAN`), never disguising automated outputs as human decisions.
-- **CYRKIL Intelligence Platform Module Naming (`/en/platform`):**
-  - **10-Layer Platform Architecture:** `Experience`, `Commercial`, `Assessment`, `Intelligence`, `Agentic AI`, `Opportunity Intelligence`, `Delivery`, `Governance`, `Operations`, `Ecosystem`.
-  - **Platform Core & Operating Engine:** `Enterprise AI Operating System`, `Enterprise Memory Layer & Knowledge Management`, `Agent Framework & Orchestration`, `Model Gateway & Cost Management`, `Governance, Security, Permissions & Audit Layer`.
-  - **Command, Control & Performance Monitoring:** `AI Control Tower`, `Board Dashboard`, `Transformation Command Center`.
-  - **Trust, Compliance & Security Governance:** `Trust Center`, `Evidence Vault`, `AI System Registry`, `Vendor Risk Assessment`, `Incident Management`.
-  - **Autonomous Operations & Workflow Automation:** `AI Evaluation Platform`.
+Sparkle icons · icons in tinted squares · gradient text, buttons or borders · glows, glass and backdrop blur · photos and illustrations · cards inside cards · icon-heading-text card grids · 01/02/03 decoration · uppercase eyebrow labels · mono as a "technical" costume · status shown by colour alone · decorative green · arbitrary `*-[var(--…)]` classes where a theme utility exists · text under 12px.
