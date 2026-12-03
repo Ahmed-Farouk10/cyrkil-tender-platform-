@@ -56,7 +56,7 @@ export const EU_EEA = [
 // shortcut: World Bank FY2026 high-income economies, which borrow little or nothing; refresh yearly.
 const HIGH_INCOME = new Set([
   ...EU_EEA, "AD", "AE", "AG", "AU", "AW", "BH", "BM", "BN", "BS", "BB", "CA", "CH", "CL", "CW", "FO", "GB",
-  "GI", "GL", "GU", "HK", "IL", "IM", "JP", "KN", "KR", "KW", "KY", "MC", "MO", "NC", "NZ", "OM", "PA", "PF",
+  "GI", "GL", "GU", "HK", "IM", "JP", "KN", "KR", "KW", "KY", "MC", "MO", "NC", "NZ", "OM", "PA", "PF",
   "PR", "QA", "SA", "SC", "SG", "SM", "SX", "TC", "TT", "TW", "US", "UY", "VG", "VI",
 ]);
 
@@ -168,7 +168,7 @@ export function coverageLevel(country: string): CoverageLevel {
 export const COUNTRY_CODES = (
   "AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY " +
   "BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ " +
-  "FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS " +
+  "FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IM IN IQ IR IS " +
   "IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK " +
   "ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL " +
   "PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC " +
