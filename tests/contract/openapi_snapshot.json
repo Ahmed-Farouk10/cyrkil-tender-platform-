@@ -6,6 +6,12 @@
         "422"
       ]
     },
+    "/api/v1/analytics/imported": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/internal/outbox/dispatch": {
       "post": [
         "200",
@@ -367,6 +373,22 @@
         "version_number"
       ]
     },
+    "AnalyticsScope": {
+      "required": [
+        "award_count",
+        "from",
+        "sources",
+        "tender_count",
+        "to"
+      ],
+      "properties": [
+        "award_count",
+        "from",
+        "sources",
+        "tender_count",
+        "to"
+      ]
+    },
     "ArchiveTenderRequest": {
       "required": [],
       "properties": [
@@ -512,6 +534,18 @@
         "status"
       ]
     },
+    "BuyerDemand": {
+      "required": [
+        "buyer",
+        "country",
+        "tender_count"
+      ],
+      "properties": [
+        "buyer",
+        "country",
+        "tender_count"
+      ]
+    },
     "Citation": {
       "required": [
         "clause_ref",
@@ -570,6 +604,16 @@
       "required": [],
       "properties": [
         "hs_code"
+      ]
+    },
+    "CountryDemand": {
+      "required": [
+        "country",
+        "tender_count"
+      ],
+      "properties": [
+        "country",
+        "tender_count"
       ]
     },
     "CreateEnquiryRequest": {
@@ -916,6 +960,29 @@
         "tender_id"
       ]
     },
+    "ImportedAnalyticsResponse": {
+      "required": [
+        "competitors",
+        "demand_by_buyer",
+        "demand_by_country",
+        "demand_by_month",
+        "quantity_ranges",
+        "requested_vs_awarded",
+        "scope",
+        "undated_tender_count"
+      ],
+      "properties": [
+        "competitors",
+        "dataset",
+        "demand_by_buyer",
+        "demand_by_country",
+        "demand_by_month",
+        "quantity_ranges",
+        "requested_vs_awarded",
+        "scope",
+        "undated_tender_count"
+      ]
+    },
     "ItemDTO": {
       "required": [
         "description",
@@ -945,6 +1012,24 @@
         "specifications",
         "unit",
         "verification_status"
+      ]
+    },
+    "ItemQuantityRangeItem": {
+      "required": [
+        "item",
+        "maximum",
+        "median",
+        "minimum",
+        "sample_size",
+        "unit"
+      ],
+      "properties": [
+        "item",
+        "maximum",
+        "median",
+        "minimum",
+        "sample_size",
+        "unit"
       ]
     },
     "LandedCostBreakdown": {
@@ -1060,6 +1145,16 @@
         "external_ref",
         "portal",
         "title"
+      ]
+    },
+    "MonthDemand": {
+      "required": [
+        "month",
+        "tender_count"
+      ],
+      "properties": [
+        "month",
+        "tender_count"
       ]
     },
     "ObservedAward": {
@@ -1892,6 +1987,22 @@
         "target_status"
       ]
     },
+    "UnitBalance": {
+      "required": [
+        "awarded_count",
+        "awarded_total",
+        "requested_count",
+        "requested_total",
+        "unit"
+      ],
+      "properties": [
+        "awarded_count",
+        "awarded_total",
+        "requested_count",
+        "requested_total",
+        "unit"
+      ]
+    },
     "UserListResponse": {
       "required": [
         "total",
@@ -1958,6 +2069,18 @@
       "properties": [
         "password",
         "username"
+      ]
+    },
+    "WinnerRecord": {
+      "required": [
+        "award_count",
+        "awarded_value_by_currency",
+        "winner"
+      ],
+      "properties": [
+        "award_count",
+        "awarded_value_by_currency",
+        "winner"
       ]
     }
   }

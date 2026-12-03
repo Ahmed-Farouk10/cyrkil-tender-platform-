@@ -13,6 +13,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import RateLimitMiddleware, RequestIdMiddleware, configure_cors
 from app.db.session import AsyncSessionLocal, engine
 from app.modules.alerts.router import router as alerts_router
+from app.modules.analytics.router import router as analytics_router
 from app.modules.audit.router import router as audit_router
 from app.modules.costing.router import router as costing_router
 from app.modules.diff.router import router as diff_router
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
     application.include_router(users_router)
     application.include_router(saved_searches_router)
     application.include_router(saved_search_matcher_router)
+    application.include_router(analytics_router)
     return application
 
 

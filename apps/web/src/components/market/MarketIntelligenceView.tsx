@@ -17,6 +17,7 @@ import {
   type Column,
 } from "@/components/ui";
 import { portalName } from "@/components/tender/lifecycle";
+import { ImportedAnalyticsPanel } from "@/components/market/ImportedAnalyticsPanel";
 import { BffHttpError, getLiveMarketAwards, getMarketAwards, getMarketDemand } from "@/lib/bffClient";
 import { formatMoney, formatQty, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -497,6 +498,7 @@ export function MarketIntelligenceView({
       >
         {activeTab === "demand" ? (
           <div className="space-y-4" data-testid="market-demand-panel">
+            <ImportedAnalyticsPanel />
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-foreground">
                 {isFr ? "Jeu de données de référence (simulé)" : "Reference dataset (simulated)"}

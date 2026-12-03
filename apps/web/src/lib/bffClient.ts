@@ -45,6 +45,7 @@ import type {
   TransitionSectionResponse,
   TenderArchiveResponse,
   TenderRemindersResponse,
+  ImportedAnalyticsResponse,
   SavedSearch,
   SavedSearchListResponse,
   SavedSearchQuery,
@@ -353,6 +354,10 @@ export async function listTenderAlerts(
   return requestBff<TenderAlertsResponse>(
     `/api/bff/tenders/${encodeURIComponent(tenderId)}/alerts`
   );
+}
+
+export async function getImportedAnalytics(): Promise<ImportedAnalyticsResponse> {
+  return requestBff<ImportedAnalyticsResponse>("/api/bff/analytics/imported");
 }
 
 export async function getMarketDemand(): Promise<MarketDemandResponse> {
