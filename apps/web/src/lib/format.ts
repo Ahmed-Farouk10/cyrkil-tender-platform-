@@ -39,3 +39,38 @@ export function formatUserDeadline(dl: DeadlineSummaryDTO, locale: Locale): stri
     locale,
   });
 }
+
+const DECIMAL = /^-?\d+(\.\d+)?$/;
+
+// Intl formats a decimal *string* exactly (ES2023), rounding half up: no float math.
+function formatDecimal(value: string, locale: Locale, options: Intl.NumberFormatOptions): string {
+  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-GB", options).format(
+    value as unknown as number
+  );
+}
+
+/** "610900.0000", "EUR" gives "EUR 610,900.00". `exact` keeps up to 4 decimals, for detail views. */
+export function formatMoney(
+  value: string | null | undefined,
+  currency: string,
+  locale: Locale,
+  options: { exact?: boolean } = {}
+): string {
+  if (!value) return "—";
+  if (!DECIMAL.test(value) || !/^[A-Z]{3}$/.test(currency)) return `${value} ${currency}`;
+  return formatDecimal(value, locale, {
+    style: "currency",
+    currency,
+    currencyDisplay: "code",
+    ...(options.exact ? { maximumFractionDigits: 4 } : {}),
+  });
+}
+
+/** "40.0000", "UNIT" gives "40 UNIT": trailing zeros dropped, up to 4 decimals. */
+export function formatQty(value: string | null | undefined, locale: Locale, unit?: string): string {
+  if (!value) return "—";
+  const amount = DECIMAL.test(value)
+    ? formatDecimal(value, locale, { maximumFractionDigits: 4 })
+    : value;
+  return unit ? `${amount} ${unit}` : amount;
+}

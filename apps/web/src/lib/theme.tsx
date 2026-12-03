@@ -22,20 +22,11 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = "cyrkil_theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("dark");
+  const [theme, setThemeState] = useState<ThemeMode>("light");
 
+  // The script in app/layout.tsx applied any saved choice before paint; mirror it into state.
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored === "light" || stored === "dark") {
-        setThemeState(stored);
-        document.documentElement.setAttribute("data-theme", stored);
-        return;
-      }
-    } catch {
-      // Ignore storage access errors in restricted environments
-    }
-    document.documentElement.setAttribute("data-theme", "dark");
+    if (document.documentElement.getAttribute("data-theme") === "dark") setThemeState("dark");
   }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {

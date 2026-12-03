@@ -1,35 +1,25 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-body",
-  display: "swap",
-});
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-data",
+  variable: "--font-jetbrains",
   display: "swap",
 });
 
+// Only a saved "dark" differs from the server-rendered light default; key as in lib/theme.tsx.
+const THEME_INIT_SCRIPT = `try{if(localStorage.getItem("cyrkil_theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}`;
+
 export const metadata: Metadata = {
-  title: "CYRKIL — Governed Industrial Tender Intelligence",
+  title: "CYRKIL Tenders",
   description:
-    "EU AI Act & GDPR compliant bid readiness, supplier compliance, landed cost normalization, addendum impact propagation, and immutable audit governance.",
+    "Find public tenders, check bid readiness, compare suppliers and collect sign-offs, with a checkable history of every change.",
 };
 
 export default function RootLayout({
@@ -40,10 +30,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-theme="dark"
+      data-theme="light"
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-canvas text-foreground font-sans antialiased">
         <ThemeProvider>
           <I18nProvider>{children}</I18nProvider>

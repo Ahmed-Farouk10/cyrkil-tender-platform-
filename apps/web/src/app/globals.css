@@ -1,52 +1,56 @@
 @import "tailwindcss";
 
+/* Tokens. Light is the default. Contrast ratios: design/DESIGN_SYSTEM.md. */
 :root,
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg-canvas: #090d16;
-  --bg-surface: #0f1524;
-  --bg-surface-raised: #161f33;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-primary: #2f6bff;
-  --accent-primary-hover: #2558d9;
-  --accent-highlight: #38bdf8;
-  --accent-premium: #d4a64a;
-  --border-default: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --color-success: #10b981;
-  --color-caution: #f59e0b;
-  --color-critical: #f43f5e;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --scrollbar-track: #090d16;
-  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
-  --scrollbar-thumb-hover: #2f6bff;
-  --scrollbar-thumb-active: #38bdf8;
-}
-
 [data-theme="light"] {
   color-scheme: light;
-  --bg-canvas: #f6f8fb;
+  --bg-canvas: #f3f5fa;
   --bg-surface: #ffffff;
-  --bg-surface-raised: #f1f5f9;
+  --bg-surface-raised: #eef1f7;
   --text-primary: #0a0e1c;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --accent-primary: #1d4ed8;
-  --accent-primary-hover: #1e40af;
-  --accent-highlight: #0369a1;
-  --accent-premium: #a16207;
-  --border-default: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --color-success: #047857;
-  --color-caution: #b45309;
-  --color-critical: #be123c;
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
-  --scrollbar-track: #f6f8fb;
-  --scrollbar-thumb: rgba(15, 23, 42, 0.18);
-  --scrollbar-thumb-hover: #1d4ed8;
-  --scrollbar-thumb-active: #0369a1;
+  --text-secondary: #333f5c;
+  --text-muted: #55607c;
+  --accent-primary: #1f52d6;
+  --accent-primary-hover: #1a45b4;
+  --accent-text: #1f52d6;
+  --accent-premium: #7a5a14;
+  --status-success: #046c4e;
+  --status-caution: #8f4a06;
+  --status-critical: #b4103a;
+  --border-default: #d8deeb;
+  --border-strong: #b9c2d6;
+  --border-control: #7f89a1;
+  --shadow-color: rgba(10, 14, 28, 0.05);
+  /* deprecated raw name still read by screens through var(): use text-accent-text */
+  --accent-highlight: var(--accent-text);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #080c14;
+  --bg-surface: #0e131f;
+  --bg-surface-raised: #151c2c;
+  --text-primary: #f8fafc;
+  --text-secondary: #b4bfd3;
+  --text-muted: #8c99b3;
+  --accent-primary: #2c68fb;
+  --accent-primary-hover: #2558d9;
+  --accent-text: #7fb0ff;
+  --accent-premium: #e3c887;
+  --status-success: #34d399;
+  --status-caution: #fbbf24;
+  --status-critical: #fb7185;
+  --border-default: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-control: rgba(255, 255, 255, 0.36);
+  --shadow-color: rgba(0, 0, 0, 0.28);
+  --accent-highlight: var(--accent-text);
+}
+
+:root {
+  --duration-press: 120ms;
+  --duration-ui: 180ms;
+  --duration-overlay: 220ms;
 }
 
 @theme inline {
@@ -58,98 +62,224 @@
   --color-muted: var(--text-muted);
   --color-primary: var(--accent-primary);
   --color-primary-hover: var(--accent-primary-hover);
-  --color-highlight: var(--accent-highlight);
+  --color-accent-text: var(--accent-text);
   --color-premium: var(--accent-premium);
+  --color-success: var(--status-success);
+  --color-caution: var(--status-caution);
+  --color-critical: var(--status-critical);
   --color-border: var(--border-default);
   --color-border-strong: var(--border-strong);
+  --color-border-control: var(--border-control);
+  /* deprecated: use accent-text */
+  --color-highlight: var(--accent-text);
 
-  --color-success: var(--color-success);
-  --color-caution: var(--color-caution);
-  --color-critical: var(--color-critical);
-  --color-lab: #8b5cf6;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  /* deprecated: one family, use font-sans */
+  --font-display: var(--font-inter), system-ui, -apple-system, sans-serif;
+  /* hashes and reference numbers only */
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
-  --font-display: "Plus Jakarta Sans", "Space Grotesk", "Inter", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-
+  /* 6px badges, 8px everything else */
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+
+  --shadow-panel: 0 1px 2px var(--shadow-color);
+  --shadow-overlay: 0 16px 40px -12px rgba(5, 7, 15, 0.35);
+}
+
+@theme static {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html:has(dialog:modal) {
+  overflow: hidden;
 }
 
 html,
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-body, var(--font-sans));
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-color: var(--border-control) transparent;
 }
 
+::selection {
+  background: color-mix(in srgb, var(--accent-primary) 28%, transparent);
+}
+
+/* Unlayered on purpose: beats the focus:outline-none utilities still on older screens. */
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Accent used as text needs the lighter token in dark. deprecated: use text-accent-text */
+@layer utilities {
+  .text-primary {
+    color: var(--accent-text);
+  }
+}
+
+/* deprecated: use <Panel> */
 .glass-panel {
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 1px 2px var(--shadow-color);
 }
 
+/* deprecated: use <Button> */
+.btn-cta,
+.btn-secondary {
+  border-radius: 8px;
+  transition: background-color var(--duration-ui) ease, border-color var(--duration-ui) ease,
+    color var(--duration-ui) ease, opacity var(--duration-ui) ease,
+    transform var(--duration-press) var(--ease-out);
+}
+
+/* deprecated: use <Button> */
 .btn-cta {
   background-color: var(--accent-primary);
   color: #ffffff;
   font-weight: 600;
-  border-radius: 8px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: background-color 0.15s ease,
-    transform 0.1s ease,
-    opacity 0.15s ease;
 }
 
 .btn-cta:hover:not(:disabled) {
   background-color: var(--accent-primary-hover);
 }
 
-.btn-cta:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.btn-cta:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
+/* deprecated: use <Button variant="secondary"> */
 .btn-secondary {
-  background-color: var(--bg-surface-raised);
+  background-color: var(--bg-surface);
   color: var(--text-secondary);
   border: 1px solid var(--border-default);
   font-weight: 500;
-  border-radius: 8px;
-  transition: border-color 0.15s ease,
-    color 0.15s ease,
-    background-color 0.15s ease,
-    transform 0.1s ease;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--border-strong);
+  background-color: var(--bg-surface-raised);
   color: var(--text-primary);
 }
 
+.btn-cta:active:not(:disabled),
 .btn-secondary:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
+.btn-cta:disabled,
 .btn-secondary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
+/* deprecated: use <Skeleton> */
 .skeleton {
   background-color: var(--bg-surface-raised);
   border-radius: 6px;
   animation: pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Motion for <Dialog>, <Drawer> and the header user menu. Exit is faster than enter. */
+.ui-dialog,
+.ui-drawer,
+.ui-menu {
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out), scale 120ms var(--ease-out),
+    translate 160ms var(--ease-drawer), overlay 160ms allow-discrete, display 160ms allow-discrete;
+}
+
+.ui-dialog,
+.ui-menu {
+  scale: 0.97;
+}
+
+.ui-menu {
+  transform-origin: top right;
+}
+
+.ui-drawer[data-side="right"] {
+  translate: 100% 0;
+}
+
+.ui-drawer[data-side="left"] {
+  translate: -100% 0;
+}
+
+.ui-dialog[open],
+.ui-menu:popover-open {
+  opacity: 1;
+  scale: 1;
+  transition-duration: var(--duration-ui), var(--duration-ui), 160ms, 160ms, 160ms;
+}
+
+.ui-drawer[open] {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: var(--duration-overlay);
+}
+
+@starting-style {
+  .ui-dialog[open],
+  .ui-menu:popover-open {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  .ui-drawer[open][data-side="right"] {
+    translate: 100% 0;
+  }
+
+  .ui-drawer[open][data-side="left"] {
+    translate: -100% 0;
+  }
+}
+
+.ui-dialog::backdrop,
+.ui-drawer::backdrop {
+  background: rgba(5, 7, 15, 0.45);
+  opacity: 0;
+  transition: opacity 160ms ease, overlay 160ms allow-discrete, display 160ms allow-discrete;
+}
+
+.ui-dialog[open]::backdrop,
+.ui-drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .ui-dialog[open]::backdrop,
+  .ui-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* No movement, no loops. Colour and opacity transitions stay. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn-cta:active,
+  .btn-secondary:active {
+    transform: none !important;
+  }
+
+  .ui-dialog,
+  .ui-drawer,
+  .ui-menu {
+    scale: 1 !important;
+    translate: 0 0 !important;
+  }
 }

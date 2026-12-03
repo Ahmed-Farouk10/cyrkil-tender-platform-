@@ -1,31 +1,229 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   BarChart3,
   Bell,
-  Compass,
+  ChevronDown,
+  CircleHelp,
   Cpu,
   FileSearch,
-  HelpCircle,
   List,
   LogOut,
+  Menu,
+  Moon,
   Scale,
   Search,
   ShieldCheck,
+  Sun,
   Users,
-  X,
 } from "lucide-react";
 import { AlertsDrawer } from "@/components/shell/AlertsDrawer";
 import { CreateUserModal } from "@/components/shell/CreateUserModal";
 import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
+import { Button, cx, Drawer, Select, StatusBadge } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
 import type { WorkspaceTab } from "@/lib/navigation";
 import { useTheme } from "@/lib/theme";
-import type { DemoActor, TenderSummaryItem } from "@/lib/types";
+import type { DemoActor, Locale, TenderSummaryItem } from "@/lib/types";
 
-const GUIDE_SEEN_KEY = "cyrkil_guide_seen";
+const NAV_GROUPS: Array<{ heading: string; items: Array<[WorkspaceTab, typeof List]> }> = [
+  { heading: "nav.find", items: [["tenders", List], ["search", Search]] },
+  { heading: "nav.current", items: [["workspace", FileSearch], ["sourcing", Scale], ["governance", ShieldCheck]] },
+  { heading: "nav.research", items: [["market", BarChart3], ["ai-lab", Cpu]] },
+];
+
+const HELP_STEPS: Array<{ tab: WorkspaceTab; key: string }> = [
+  { tab: "search", key: "help.find" },
+  { tab: "workspace", key: "help.decide" },
+  { tab: "sourcing", key: "help.price" },
+  { tab: "governance", key: "help.signOff" },
+];
+
+const NAV_ITEM =
+  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-sm transition-colors lg:min-h-10";
+const NAV_IDLE = "font-medium text-secondary hover:bg-surface-raised hover:text-foreground";
+
+function NavList({
+  activeTab,
+  onSelect,
+  testIdPrefix,
+}: {
+  activeTab: WorkspaceTab;
+  onSelect: (tab: WorkspaceTab) => void;
+  testIdPrefix: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <nav aria-label={t("nav.label")} className="space-y-4">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.heading}>
+          <p className="mb-1 px-3 text-xs font-medium text-muted">{t(group.heading)}</p>
+          <ul className="space-y-1">
+            {group.items.map(([id, Icon]) => {
+              const active = activeTab === id;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    data-testid={`${testIdPrefix}-${id}`}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => onSelect(id)}
+                    className={cx(NAV_ITEM, active ? "bg-surface-raised font-semibold text-foreground" : NAV_IDLE)}
+                  >
+                    <Icon
+                      className={cx("h-4 w-4 shrink-0", active ? "text-accent-text" : "text-muted")}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 truncate">{t(`nav.${id}`)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/** Segmented EN·FR. `testId` goes on the language not in use, so one click on it switches. */
+function LanguageSwitch({ testId }: { testId?: string }) {
+  const { locale, setLocale, t } = useI18n();
+  return (
+    <div role="group" aria-label={t("header.language")} className="inline-flex rounded-md border border-border-strong p-0.5">
+      {(["en", "fr"] satisfies Locale[]).map((code) => (
+        <button
+          key={code}
+          type="button"
+          lang={code}
+          data-testid={locale === code ? undefined : testId}
+          aria-pressed={locale === code}
+          onClick={() => setLocale(code)}
+          className={cx(
+            "min-h-10 min-w-11 cursor-pointer rounded-sm px-2 text-xs font-semibold transition-colors lg:min-h-8 lg:min-w-9",
+            locale === code ? "bg-surface-raised text-foreground" : "text-muted hover:text-foreground"
+          )}
+        >
+          {code.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ThemeButton({ testId, className }: { testId?: string; className?: string }) {
+  const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
+  const Icon = theme === "dark" ? Sun : Moon;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
+      data-testid={testId}
+      onClick={toggleTheme}
+      aria-label={t("header.themeToggle")}
+      title={t("header.themeToggle")}
+      className={className}
+    >
+      <Icon className="h-4 w-4" aria-hidden="true" />
+    </Button>
+  );
+}
+
+function UserMenu({ actor, onManageUsers }: { actor: DemoActor | null; onManageUsers: () => void }) {
+  const { locale, t } = useI18n();
+  const menuId = useId();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const role = actor ? codeLabel(actor.role, locale) : "";
+  const initials = (actor?.name ?? "")
+    .split(" ")
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.location.assign("/login");
+    }
+  };
+
+  // A native popover: Esc, outside click and aria-expanded come from the browser.
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget={menuId}
+        data-testid={actor ? "signed-in-user" : undefined}
+        data-actor={actor?.key}
+        title={actor ? `${t("header.actorLabel")} ${actor.name} (${role})` : t("header.account")}
+        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-raised lg:min-h-9"
+      >
+        <span
+          aria-hidden="true"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-xs font-semibold"
+        >
+          {initials || "?"}
+        </span>
+        <span className="sr-only">{actor ? `${t("header.actorLabel")} ` : t("header.account")}</span>
+        {actor ? (
+          <span className="max-w-72 truncate max-xl:sr-only">
+            {actor.name} <span className="font-normal text-muted">({role})</span>
+          </span>
+        ) : null}
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted max-sm:hidden" aria-hidden="true" />
+      </button>
+
+      <div
+        ref={menuRef}
+        id={menuId}
+        popover="auto"
+        className="ui-menu fixed inset-auto top-[3.25rem] right-4 m-0 w-64 rounded-lg border border-border-strong bg-surface p-1 text-foreground shadow-overlay lg:right-6"
+      >
+        {actor ? (
+          <div className="border-b border-border px-3 py-2">
+            <p className="truncate text-sm font-semibold">{actor.name}</p>
+            <p className="text-xs text-muted">{role}</p>
+          </div>
+        ) : null}
+        <div className="pt-1">
+          {actor?.role === "AUTHORIZED_SIGNATORY" ? (
+            <button
+              type="button"
+              data-testid="users-admin-btn"
+              onClick={() => {
+                menuRef.current?.hidePopover();
+                onManageUsers();
+              }}
+              className={cx(NAV_ITEM, NAV_IDLE)}
+            >
+              <Users className="h-4 w-4 text-muted" aria-hidden="true" />
+              {t("header.users")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="logout-btn"
+            disabled={loggingOut}
+            onClick={() => void handleLogout()}
+            className={cx(NAV_ITEM, NAV_IDLE, "disabled:opacity-50")}
+          >
+            <LogOut className="h-4 w-4 text-muted" aria-hidden="true" />
+            {t("header.signOut")}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
 
 interface AppShellProps {
   activeTab: WorkspaceTab;
@@ -48,387 +246,165 @@ export function AppShell({
   actor,
   children,
 }: AppShellProps) {
-  const { locale, toggleLocale, t } = useI18n();
-  const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
-  const [pendingAlertsCount, setPendingAlertsCount] = useState(0);
-  const [guideOpen, setGuideOpen] = useState(false);
   const [usersOpen, setUsersOpen] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-
-  // Open the guide on the very first visit only.
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(GUIDE_SEEN_KEY)) return;
-      window.localStorage.setItem(GUIDE_SEEN_KEY, "1");
-      setGuideOpen(true);
-    } catch {
-      // Storage unavailable: the Guide button still works
-    }
-  }, []);
-
-  const handleLogout = async () => {
-    setLoggingOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
-      window.location.assign("/login");
-    }
-  };
-
-  const fr = locale === "fr";
-  const navGroups: Array<{
-    heading: string;
-    items: Array<{ id: WorkspaceTab; label: string; Icon: typeof FileSearch }>;
-  }> = [
-    {
-      heading: fr ? "Opportunités" : "Opportunities",
-      items: [
-        { id: "tenders", label: fr ? "Appels d'offres" : "Tenders", Icon: List },
-        { id: "search", label: fr ? "Recherche" : "Search", Icon: Search },
-      ],
-    },
-    {
-      heading: fr ? "Dossier actif" : "Current tender",
-      items: [
-        { id: "workspace", label: fr ? "Espace Appel d'Offres" : "Tender Workspace", Icon: FileSearch },
-        { id: "sourcing", label: fr ? "Sourcing & Coût Rendu" : "Sourcing & Landed Cost", Icon: Scale },
-        { id: "governance", label: fr ? "Gouvernance & Audit" : "Governance & Audit", Icon: ShieldCheck },
-      ],
-    },
-    {
-      heading: fr ? "Intelligence & IA" : "Intelligence & AI",
-      items: [
-        { id: "market", label: fr ? "Intelligence Marché" : "Market Intelligence", Icon: BarChart3 },
-        { id: "ai-lab", label: fr ? "Labo IA Documentaire" : "AI Document Lab", Icon: Cpu },
-      ],
-    },
-  ];
+  const [pendingAlertsCount, setPendingAlertsCount] = useState(0);
 
   const activeTender = tenders.find((item) => item.id === tenderId);
-  const actorInitials = (actor?.name ?? "")
-    .split(" ")
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const sourceTag = activeTender ? (
+    <StatusBadge
+      code={activeTender.is_simulated_seed ? "SIMULATED_TRIAL_SEED" : "OFFICIAL_NOTICE"}
+      className="whitespace-nowrap"
+    />
+  ) : null;
+
+  const openHelp = () => {
+    setMenuOpen(false);
+    setHelpOpen(true);
+  };
+  const helpButton = (testId?: string) => (
+    <button type="button" data-testid={testId} onClick={openHelp} className={cx(NAV_ITEM, NAV_IDLE)}>
+      <CircleHelp className="h-4 w-4 text-muted" aria-hidden="true" />
+      {t("nav.help")}
+    </button>
+  );
+  const brand = (
+    <span className="flex shrink-0 items-center gap-2">
+      <CyrkilLogo size="sm" />
+      <span className="text-sm font-bold tracking-tight">CYRKIL</span>
+    </span>
+  );
 
   return (
-    <div className="min-h-screen bg-canvas text-foreground">
-      {/* Slim Enterprise Top Header */}
-      <header className="sticky top-0 z-40 border-b border-border bg-surface">
-        <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6">
-          {/* Left: Brand + Active Tender Context */}
-          <div className="flex min-w-0 flex-1 basis-auto items-center gap-2 sm:gap-3">
-            <div className="flex shrink-0 items-center gap-2.5">
-              <CyrkilLogo size="sm" />
-              <span className="font-display text-sm font-bold tracking-tight text-foreground">
-                CYRKIL
-              </span>
+    <div className="min-h-screen bg-canvas text-foreground lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border bg-surface lg:flex">
+        <div className="flex h-14 shrink-0 items-center border-b border-border px-5">{brand}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 py-4">
+          <NavList activeTab={activeTab} onSelect={onTabChange} testIdPrefix="nav" />
+        </div>
+        <div className="border-t border-border p-2">{helpButton("help-btn")}</div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-surface px-2 sm:px-4 lg:px-6">
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            data-testid="nav-menu-btn"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t("nav.menu")}
+            className="lg:hidden"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </Button>
+          <span className="max-sm:hidden lg:hidden">{brand}</span>
+
+          {tenders.length > 0 && onSelectTender ? (
+            <div className="max-w-md min-w-0 flex-1">
+              <label htmlFor="workspace-tender-select" className="sr-only">
+                {t("header.tender")}
+              </label>
+              <Select
+                id="workspace-tender-select"
+                data-testid="workspace-tender-select"
+                value={tenderId}
+                onChange={(e) => onSelectTender(e.target.value)}
+                className="truncate lg:min-h-9"
+              >
+                {tenders.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title.length > 60 ? `${item.title.slice(0, 59)}…` : item.title} ({item.external_ref}
+                    {item.is_simulated_seed ? `, ${t("header.simulated")}` : ""})
+                  </option>
+                ))}
+              </Select>
             </div>
+          ) : null}
+          <span className="max-md:hidden">{sourceTag}</span>
 
-            <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
-
-            {tenders.length > 0 && onSelectTender ? (
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-2.5 py-1 sm:max-w-[240px] lg:max-w-[260px] 2xl:max-w-[320px]">
-                <label htmlFor="workspace-tender-select" className="sr-only">
-                  Active Workspace Tender
-                </label>
-                <select
-                  id="workspace-tender-select"
-                  data-testid="workspace-tender-select"
-                  value={tenderId}
-                  onChange={(e) => onSelectTender(e.target.value)}
-                  className="w-full min-w-0 truncate bg-transparent text-xs font-medium text-foreground focus:outline-none"
-                >
-                  {tenders.map((item) => (
-                    <option
-                      key={item.id}
-                      value={item.id}
-                      className="bg-surface text-foreground"
-                    >
-                      {item.is_simulated_seed ? "[SEED]" : "[LIVE]"}{" "}
-                      {item.title.length > 44 ? `${item.title.slice(0, 43)}…` : item.title} (
-                      {item.external_ref})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            {!activeTender ? null : !activeTender.is_simulated_seed ? (
-              <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-success uppercase xl:inline-flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-                LIVE OFFICIAL TENDER
-              </span>
-            ) : (
-              <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-premium/35 bg-premium/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-premium uppercase xl:inline-flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-premium" aria-hidden="true" />
-                SIMULATED TRIAL SEED
-              </span>
-            )}
-          </div>
-
-          {/* Right: Compact Utility Controls + Signed-in User */}
-          <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5">
-            {actor ? (
-              <div
-                data-testid="signed-in-user"
-                data-actor={actor.key}
-                className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-lg border border-border bg-surface-raised px-2"
-                title={`${t("header.actorLabel")} ${actor.name} (${codeLabel(actor.role, locale)})`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[10px] font-bold text-primary"
-                >
-                  {actorInitials}
-                </span>
-                <span className="min-w-0 max-w-[360px] truncate text-xs font-medium text-foreground">
-                  <span className="sr-only text-secondary 2xl:not-sr-only">
-                    {t("header.actorLabel")}{" "}
-                  </span>
-                  {actor.name} ({codeLabel(actor.role, locale)})
-                </span>
-              </div>
-            ) : null}
-
-            {actor?.role === "AUTHORIZED_SIGNATORY" ? (
-              <button
-                type="button"
-                data-testid="users-admin-btn"
-                onClick={() => setUsersOpen(true)}
-                className="btn-secondary inline-flex h-8 items-center gap-1.5 px-2.5 text-xs"
-                title={fr ? "Gérer les utilisateurs" : "Manage users"}
-              >
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">
-                  {fr ? "Utilisateurs" : "Users"}
-                </span>
-              </button>
-            ) : null}
-
-            <button
-              type="button"
-              onClick={() => setGuideOpen((prev) => !prev)}
-              aria-expanded={guideOpen}
-              className={`btn-secondary inline-flex h-8 items-center gap-1.5 px-2.5 text-xs ${
-                guideOpen ? "border-border-strong text-foreground" : ""
-              }`}
-              title={locale === "fr" ? "Guide du parcours" : "Workflow guide"}
-            >
-              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {locale === "fr" ? "Guide" : "Guide"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="lang-toggle"
-              onClick={toggleLocale}
-              className="btn-secondary inline-flex h-8 items-center px-2.5 font-mono text-xs font-semibold"
-            >
-              {locale === "en" ? "EN / FR" : "FR / EN"}
-            </button>
-
-            <button
-              type="button"
-              data-testid="theme-toggle"
-              aria-label="Toggle light/dark theme"
-              title={t("header.themeToggle")}
-              onClick={toggleTheme}
-              className="btn-secondary inline-flex h-8 w-8 items-center justify-center text-sm"
-            >
-              {theme === "dark" ? "◐" : "◑"}
-            </button>
-
-            <button
-              type="button"
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <span className="max-lg:hidden">
+              <LanguageSwitch testId="lang-toggle" />
+            </span>
+            <ThemeButton testId="theme-toggle" className="max-lg:hidden" />
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               data-testid="alerts-bell-btn"
               onClick={() => setAlertsOpen(true)}
-              aria-label={t("audit.alertsTitle")}
-              className="btn-secondary relative inline-flex h-8 items-center gap-1.5 px-2.5 text-xs"
+              aria-label={
+                pendingAlertsCount > 0 ? `${t("audit.alertsTitle")} (${pendingAlertsCount})` : t("audit.alertsTitle")
+              }
+              title={t("audit.alertsTitle")}
+              className="relative"
             >
-              <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {locale === "fr" ? "Alertes" : "Alerts"}
-              </span>
+              <Bell className="h-4 w-4" aria-hidden="true" />
               {pendingAlertsCount > 0 ? (
                 <span
-                  title={
-                    locale === "fr"
-                      ? `${pendingAlertsCount} enregistré(s)`
-                      : `${pendingAlertsCount} recorded`
-                  }
-                  className="inline-flex h-4 min-w-4 items-center justify-center rounded-full border border-border bg-canvas px-1.5 font-mono text-[10px] font-semibold text-secondary"
+                  aria-hidden="true"
+                  className="absolute top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs leading-none font-semibold text-white tabular-nums"
                 >
                   {pendingAlertsCount}
                 </span>
               ) : null}
-            </button>
-
-            <button
-              type="button"
-              data-testid="logout-btn"
-              disabled={loggingOut}
-              onClick={() => void handleLogout()}
-              title={locale === "fr" ? "Se déconnecter" : "Sign out"}
-              className="btn-secondary inline-flex h-8 items-center gap-1.5 px-2.5 text-xs hover:border-critical/40 hover:text-critical"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden md:inline">
-                {locale === "fr" ? "Se déconnecter" : "Sign out"}
-              </span>
-            </button>
+            </Button>
+            <UserMenu actor={actor} onManageUsers={() => setUsersOpen(true)} />
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Layout */}
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 overflow-x-hidden px-4 py-6 sm:px-6 lg:flex-row">
-        {/* Linear-style Left Navigation */}
-        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-5 lg:w-60">
-          <nav aria-label="Workspace navigation" className="min-w-0 space-y-5">
-            {navGroups.map((group) => (
-              <div key={group.heading} className="min-w-0">
-                <div className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
-                  {group.heading}
-                </div>
-                <div className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-1">
-                  {group.items.map(({ id, label, Icon }) => {
-                    const active = activeTab === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        data-testid={`nav-${id}`}
-                        aria-current={active ? "page" : undefined}
-                        onClick={() => onTabChange(id)}
-                        className={`relative flex min-h-9 max-w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors lg:w-full ${
-                          active
-                            ? "bg-primary/12 font-semibold text-foreground"
-                            : "font-medium text-secondary hover:bg-surface-raised hover:text-foreground"
-                        }`}
-                      >
-                        {active ? (
-                          <span
-                            className="absolute top-1.5 bottom-1.5 left-0 hidden w-0.5 rounded-full bg-primary lg:block"
-                            aria-hidden="true"
-                          />
-                        ) : null}
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${active ? "text-primary" : "text-muted"}`}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-
-          {/* Governance & Compliance Note */}
-          <div className="hidden rounded-xl border border-border bg-surface p-3 text-[11px] leading-relaxed text-muted lg:block">
-            <div className="font-medium text-secondary">
-              {t("header.governancePill")}
-            </div>
-            <div className="mt-1">{t("header.humanLoop")}</div>
-          </div>
-        </aside>
-
-        {/* Active View */}
-        <main className="min-w-0 flex-1 space-y-5 overflow-x-hidden">
-          {/* Optional Workflow Guide (Closed by default) */}
-          {guideOpen ? (
-            <section className="glass-panel rounded-xl p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-                <div className="flex items-center gap-2">
-                  <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span className="font-display text-sm font-semibold text-foreground">
-                    {locale === "fr"
-                      ? "De la recherche à l'export en 4 étapes"
-                      : "From search to export in 4 steps"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setGuideOpen(false)}
-                  aria-label={fr ? "Fermer le guide" : "Close guide"}
-                  className="btn-secondary inline-flex h-7 w-7 items-center justify-center"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                  {
-                    tab: "search" as const,
-                    step: "01",
-                    title: fr ? "Trouver" : "Find a tender",
-                    desc: fr
-                      ? "Cherchez sur les portails officiels et importez un avis."
-                      : "Search the official portals and import a notice.",
-                  },
-                  {
-                    tab: "workspace" as const,
-                    step: "02",
-                    title: fr ? "Décider" : "Decide to bid",
-                    desc: fr
-                      ? "Vérifiez la date limite, les documents manquants et la recommandation."
-                      : "Check the deadline, missing documents and the recommendation.",
-                  },
-                  {
-                    tab: "sourcing" as const,
-                    step: "03",
-                    title: fr ? "Sourcer & Chiffrer" : "Source & price",
-                    desc: fr
-                      ? "Comparez la conformité des fournisseurs et calculez le coût rendu."
-                      : "Compare supplier compliance and calculate landed cost.",
-                  },
-                  {
-                    tab: "governance" as const,
-                    step: "04",
-                    title: fr ? "Valider & Exporter" : "Approve & export",
-                    desc: fr
-                      ? "Approuvez les 4 sections, exportez le dossier et vérifiez le journal."
-                      : "Sign off all 4 sections, export the bid and verify the audit trail.",
-                  },
-                ].map((item) => {
-                  const isCurrent = activeTab === item.tab;
-                  return (
-                    <button
-                      key={item.tab}
-                      type="button"
-                      onClick={() => onTabChange(item.tab)}
-                      className={`rounded-lg border p-3 text-left transition-colors ${
-                        isCurrent
-                          ? "border-primary/40 bg-primary/10"
-                          : "border-border bg-surface-raised hover:border-border-strong"
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-primary uppercase">
-                        <span>{item.step}</span>
-                        <span>·</span>
-                        <span className="text-foreground">{item.title}</span>
-                      </div>
-                      <p className="mt-1 text-[11px] leading-snug text-muted">
-                        {item.desc}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
-
+        {/* --sticky-top: where sticky table headers stop, below the header. */}
+        <main
+          className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 space-y-6 px-4 py-6 lg:px-8"
+          style={{ "--sticky-top": "3.5rem" } as CSSProperties}
+        >
+          {sourceTag ? <div className="md:hidden">{sourceTag}</div> : null}
           {children}
         </main>
       </div>
+
+      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} side="left" title="CYRKIL" data-testid="nav-drawer">
+        <div className="space-y-4">
+          <NavList
+            activeTab={activeTab}
+            onSelect={(tab) => {
+              setMenuOpen(false);
+              onTabChange(tab);
+            }}
+            testIdPrefix="nav-menu"
+          />
+          <div className="border-t border-border pt-2">{helpButton()}</div>
+          <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
+            <LanguageSwitch />
+            <ThemeButton />
+          </div>
+        </div>
+      </Drawer>
+
+      <Drawer open={helpOpen} onClose={() => setHelpOpen(false)} title={t("help.title")} data-testid="help-drawer">
+        <ol className="list-decimal divide-y divide-border pl-5 marker:font-semibold marker:text-muted">
+          {HELP_STEPS.map(({ tab, key }) => (
+            <li key={tab} className="py-1">
+              <button
+                type="button"
+                aria-current={activeTab === tab ? "step" : undefined}
+                onClick={() => {
+                  setHelpOpen(false);
+                  onTabChange(tab);
+                }}
+                className="block w-full cursor-pointer rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-raised"
+              >
+                <span className="block text-sm font-semibold">{t(key)}</span>
+                <span className="mt-1 block text-sm text-secondary">{t(`${key}Text`)}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </Drawer>
 
       <AlertsDrawer
         open={alertsOpen}
@@ -438,10 +414,7 @@ export function AppShell({
         onAlertsCountChange={setPendingAlertsCount}
       />
 
-      <CreateUserModal
-        open={usersOpen}
-        onClose={() => setUsersOpen(false)}
-      />
+      <CreateUserModal open={usersOpen} onClose={() => setUsersOpen(false)} />
     </div>
   );
 }
