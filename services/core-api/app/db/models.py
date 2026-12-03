@@ -116,7 +116,8 @@ class TenderVersion(Base):
     enquiry_deadline_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     bid_validity_days: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
     deadline_status: Mapped[str] = mapped_column(Text, nullable=False, default="ACTIVE")
-    official_source_url: Mapped[str] = mapped_column(Text, nullable=False)
+    # Null only for a private tender entered by hand: it has no official source.
+    official_source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Places of performance as the official source publishes them; null when it publishes none.
     delivery_place: Mapped[list[Any] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)

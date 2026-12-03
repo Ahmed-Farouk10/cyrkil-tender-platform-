@@ -48,6 +48,12 @@
         "422"
       ]
     },
+    "/api/v1/private-tenders": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/saved-searches": {
       "get": [
         "200",
@@ -1001,6 +1007,21 @@
         "tender_id"
       ]
     },
+    "CreatePrivateTenderRequest": {
+      "required": [
+        "buyer_country",
+        "buyer_name",
+        "sector_code",
+        "title"
+      ],
+      "properties": [
+        "buyer_country",
+        "buyer_name",
+        "closing_at_utc",
+        "sector_code",
+        "title"
+      ]
+    },
     "CreateRequirementRequest": {
       "required": [
         "label"
@@ -1814,6 +1835,24 @@
         "delivery_reliability",
         "financial_capacity",
         "sector_execution"
+      ]
+    },
+    "PrivateTenderItem": {
+      "required": [
+        "created_at",
+        "external_ref",
+        "source_portal",
+        "status",
+        "tender_id",
+        "title"
+      ],
+      "properties": [
+        "created_at",
+        "external_ref",
+        "source_portal",
+        "status",
+        "tender_id",
+        "title"
       ]
     },
     "ProductSearchResponse": {
