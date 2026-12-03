@@ -1,3 +1,12 @@
+import {
+  boampItemFacts,
+  samItemFacts,
+  TED_ITEM_FIELDS,
+  tedItemFacts,
+  type DeliveryPlace,
+  type NoticeItem,
+  type SamPlace,
+} from "./portalItems";
 import { countryToIso2, iso2ToIso3, iso3ToIso2, parseDeadline } from "./portalNormalize";
 import { countryFromName } from "./regions";
 import { cpvPrefixesForSector, foldText, noticeMatchesSector, sectorById } from "./sectors";
@@ -78,6 +87,10 @@ export interface LivePortalNotice {
   published_on: string | null;
   deadline: string | null;
   official_url: string;
+  /** Lots/items, places and eligibility text; only read when one notice is fetched by reference. */
+  items?: NoticeItem[];
+  delivery_places?: DeliveryPlace[];
+  eligibility?: string[];
 }
 
 export interface LivePortalSearchResult {
@@ -239,6 +252,7 @@ async function fetchTedNotices(
   const yearStart = `${new Date().getUTCFullYear()}0101`;
   const iso3 = ISO2_TO_ISO3[countryIso2];
   const isAll = !q || q.toLowerCase() === "all";
+  const byReference = /^\d{1,10}-\d{4}$/.test(q);
 
   const runTedQuery = async (expr: string) => {
     const res = await portalFetch("https://api.ted.europa.eu/v3/notices/search", {
@@ -260,6 +274,7 @@ async function fetchTedNotices(
           "deadline-receipt-tender-date-lot",
           "classification-cpv",
           "links",
+          ...(byReference ? TED_ITEM_FIELDS : []),
         ],
         page: 1,
         limit,
@@ -348,6 +363,7 @@ async function fetchTedNotices(
       published_on: pubDate,
       deadline: deadlines[0] ?? null,
       official_url: officialUrl,
+      ...(byReference ? tedItemFacts(n) : {}),
     };
   });
 
@@ -362,13 +378,13 @@ async function fetchBoampNotices(
   limit: number
 ): Promise<{ total: number; items: LivePortalNotice[] }> {
   const isAll = !q || q.toLowerCase() === "all";
+  const byReference = q.startsWith("BOAMP-");
   const params = new URLSearchParams({
-    select:
-      "idweb,objet,nomacheteur,dateparution,datelimitereponse,descripteur_libelle,url_avis",
+    select: `idweb,objet,nomacheteur,dateparution,datelimitereponse,descripteur_libelle,url_avis${byReference ? ",donnees" : ""}`,
     order_by: "dateparution DESC",
     limit: String(limit),
   });
-  if (q.startsWith("BOAMP-")) {
+  if (byReference) {
     const idweb = q.slice("BOAMP-".length).replace(/"/g, "");
     params.set("where", `idweb="${idweb}"`);
   } else if (!isAll) {
@@ -394,6 +410,7 @@ async function fetchBoampNotices(
       datelimitereponse?: string | null;
       descripteur_libelle?: string[] | null;
       url_avis?: string | null;
+      donnees?: string | null;
     }>;
   };
 
@@ -417,6 +434,7 @@ async function fetchBoampNotices(
       official_url:
         rec.url_avis?.trim() ||
         `https://www.boamp.fr/pages/avis/?q=idweb:${encodeURIComponent(idweb)}`,
+      ...(byReference ? boampItemFacts(rec.donnees) : {}),
     };
   });
 
@@ -554,7 +572,8 @@ interface SamOpportunity {
     amount?: string | number | null;
     awardee?: { name?: string | null } | null;
   } | null;
-  placeOfPerformance?: { country?: { code?: string | null } | null } | null;
+  placeOfPerformance?: SamPlace | null;
+  typeOfSetAsideDescription?: string | null;
 }
 
 function samDate(d: Date): string {
@@ -632,6 +651,7 @@ async function querySamGov(
         published_on: r.postedDate?.slice(0, 10) ?? null,
         deadline: r.responseDeadLine ?? null,
         official_url: samUrl(r),
+        ...samItemFacts(r.placeOfPerformance, r.typeOfSetAsideDescription),
       };
     });
 
@@ -882,6 +902,16 @@ export function buildTrustedImportPayload(
   const sectorCode =
     notice.cpv_codes?.[0] || aiSignals?.proposedCpv || "UNCLASSIFIED";
 
+  // Eligibility text the official source publishes, kept word for word for a person to check.
+  const eligibility: TrustedImportClause[] = (notice.eligibility ?? []).map((text, i) => ({
+    clause_ref: `Eligibility ${i + 1}`,
+    page_number: 1,
+    category: "ELIGIBILITY",
+    requirement_text: text,
+    verbatim_quote: text.slice(0, 600),
+    verification_status: "NEEDS_REVIEW",
+  }));
+
   return {
     external_ref: notice.external_ref,
     source_portal: notice.portal,
@@ -897,7 +927,9 @@ export function buildTrustedImportPayload(
     closing_time_published: dl.closingTimePublished,
     timezone_published: dl.timezonePublished,
     official_source_url: notice.official_url,
-    clauses: aiSignals?.clauses ?? [],
+    clauses: [...(aiSignals?.clauses ?? []), ...eligibility],
+    items: notice.items ?? [],
+    delivery_place: notice.delivery_places?.length ? notice.delivery_places : null,
   };
 }
 
@@ -922,6 +954,8 @@ export interface ObservedNotice {
   official_url: string;
   raw_sha256: string;
   award?: ObservedAward;
+  items?: NoticeItem[];
+  delivery_place?: DeliveryPlace[];
 }
 
 const LOOKUP_LIMIT = 50;
@@ -933,7 +967,8 @@ export async function observe(
   ref: string,
   url: string,
   deadline: string | null,
-  award?: ObservedAward
+  award?: ObservedAward,
+  facts: { items?: NoticeItem[]; delivery_places?: DeliveryPlace[] } = {}
 ): Promise<ObservedNotice> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(raw)));
   const dl = parseDeadline(deadline);
@@ -946,6 +981,8 @@ export async function observe(
     official_url: url,
     raw_sha256: Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join(""),
     ...(award ? { award } : {}),
+    ...(facts.items?.length ? { items: facts.items } : {}),
+    ...(facts.delivery_places?.length ? { delivery_place: facts.delivery_places } : {}),
   };
 }
 
@@ -985,6 +1022,7 @@ async function searchTedLookup(query: string, limit: number): Promise<Array<Reco
         "tender-value",
         "tender-value-cur",
         "links",
+        ...TED_ITEM_FIELDS,
       ],
       page: 1,
       limit,
@@ -1039,13 +1077,18 @@ async function lookupTedUpdates(ref: string): Promise<ObservedNotice | null> {
   } else if (reasons.length > 0 && pubNum !== ref) {
     kind = "CORRIGENDUM";
   }
+  // The digest identifies a notice already applied, so it stays over the fields it was first built from.
+  const digested = Object.fromEntries(
+    Object.entries(newest).filter(([field]) => !TED_ITEM_FIELDS.includes(field))
+  );
   return observe(
-    newest,
+    digested,
     kind,
     pubNum,
     tedUrl(newest, pubNum),
     asList(newest["deadline-receipt-tender-date-lot"])[0] ?? null, // the same lot the import reads
-    kind === "AWARDED" ? tedAward(newest, pubNum) : undefined
+    kind === "AWARDED" ? tedAward(newest, pubNum) : undefined,
+    tedItemFacts(newest)
   );
 }
 
@@ -1115,7 +1158,8 @@ async function lookupBoampUpdates(ref: string): Promise<ObservedNotice | null> {
     // unverified: award amount and decision date are not dataset fields; not read.
     kind === "AWARDED"
       ? { winner_name: joinNames(holders), amount: null, currency: null, award_date: null, notice_ref: newest.idweb }
-      : undefined
+      : undefined,
+    boampItemFacts(newest.donnees)
   );
 }
 
@@ -1205,7 +1249,8 @@ async function lookupSamGovUpdates(ref: string): Promise<ObservedNotice | null> 
           award_date: isoDate(award.date),
           notice_ref: id,
         }
-      : undefined
+      : undefined,
+    samItemFacts(newest.placeOfPerformance, null)
   );
 }
 

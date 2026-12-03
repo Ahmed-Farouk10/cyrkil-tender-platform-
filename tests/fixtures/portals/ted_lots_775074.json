@@ -1,0 +1,99 @@
+{
+ "notices": [
+  {
+   "place-of-performance-subdiv-lot": [
+    "FR105"
+   ],
+   "publication-number": "775074-2026",
+   "main-classification-lot": [
+    "42961000"
+   ],
+   "quantity-unit-lot": [
+    "H87"
+   ],
+   "selection-criterion-description-lot": {
+    "fra": [
+     "Critères d'aptitude et de sélection : 1- Habilitation à exercer l'activité professionnelle : a. Imprimés DC1 et DC2 dûment complétés et signés. b. Candidats établis en France : numéro SIREN (INSEE) ou extrait K-Bis de moins de 3 mois. c. Candidats établis hors de France : extrait du registre professionnel équivalent de moins de 3 mois et attestation sur l'honneur de paiement des sommes dues pour travailleurs détachés (R.2143-8 CCP et R.1263-12 Code du travail). Pour tous les candidats : d. Respect des articles L.5212-1 à L.5212-11 du Code du travail (emploi des travailleurs handicapés). e. Ne pas être visé par l'art. 5 duodecies du règlement UE n°2022/576 (sanctions relatives à la Russie). f. Déclaration de tout lien capitalistique avec le groupe EDF ou CDC (art. L111-10 et suivants du Code de l'énergie). Documents en français exigés. 2- Capacité économique et financière : a. Trois derniers bilans annuels indiquant le chiffre d'affaires et la part réalisée avec RTE. b. Attestations d'assurance en cours de validité précisant les activités, montants et périodes garantis et couvrant les risques professionnels. c. Le cas échéant, liste des opérations de fusion ou d'acquisition des trois dernières années. d. Le cas échéant, constitution et composition du groupement d'entreprises. 3- Capacité technique et professionnelle : La sélection des entreprises qualifiées se fera sur la base des réponses apportées au « QTEF ACRSR Questionnaire technique Evaluation fournisseur » réf. RTE_2026_1046949. Les critères éliminatoires sont indiqués par la mention (E) dans le QTEF. Les questions avec réponse obligatoire sont identifiées par la mention (O). Le non-respect des critères éliminatoires et obligatoires, ainsi que la non-atteinte du seuil défini par RTE, entraînent l’élimination du candidat. Informations sur la seconde étape d’une procédure en deux étapes: Nombre minimal de candidats à convoquer pour la seconde étape de la procédure: 2 Nombre maximal de candidats à convoquer pour la seconde étape de la procédure: 7 La procédure se déroulera en plusieurs étapes, avec possibilité d'élimination de participants à chaque étape."
+    ]
+   },
+   "buyer-country": [
+    "FRA"
+   ],
+   "place-of-performance-country-proc": [
+    "FRA",
+    "FRA"
+   ],
+   "description-lot": {
+    "fra": [
+     "Développement, fourniture et maintenance d’un Automate de Commande de Réactance Shunt Réglable (ACRSR) destiné aux réseaux RTE 225 kV et 400 kV"
+    ]
+   },
+   "place-of-performance-country-lot": [
+    "FRA"
+   ],
+   "classification-cpv": [
+    "42961000",
+    "42961000"
+   ],
+   "buyer-name": {
+    "fra": [
+     "RTE"
+    ]
+   },
+   "publication-date": "2026-11-06+01:00",
+   "links": {
+    "html": {
+     "ENG": "https://ted.europa.eu/en/notice/-/detail/775074-2026",
+     "FRA": "https://ted.europa.eu/fr/notice/-/detail/775074-2026"
+    }
+   },
+   "identifier-lot": [
+    "LOT-0001"
+   ],
+   "place-of-performance-subdiv-proc": [
+    "FR105",
+    "FR105"
+   ],
+   "notice-title": {
+    "hun": "Franciaország – Irányító és ellenőrző rendszerek – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "lav": "Francija – Vadības un kontroles sistēma – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "swe": "Frankrike – Manöver- och styrsystem – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "gle": "An Fhrainc – Command and control system – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "ell": "Γαλλία – Σύστημα χειρισμού και ελέγχου – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "spa": "Francia – Sistema de mando y control – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "est": "Prantsusmaa – Käsu- ja juhtimissüsteemid – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "nld": "Frankrijk – Besturings- en controlesysteem – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "fin": "Ranska – Ohjaus- ja valvontajärjestelmä – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "pol": "Francja – System sterowania i kontroli – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "hrv": "Francuska – Upravljački i kontrolni sustav – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "ces": "Francie – Velící a řídící systémy – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "dan": "Frankrig – Overvågnings- og styresystem – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "ron": "Franţa – Sisteme de comandă şi control – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "por": "França – Sistema de controlo e comando – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "slk": "Francúzsko – Povelové a riadiace systémy – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "fra": "France – Système de commande et de contrôle – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "mlt": "Franza – Sistemi ta' l-ordnijiet u l-kontroll – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "deu": "Frankreich – Steuerungs- und Kontrollsystem – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "lit": "Prancūzija – Vadovavimo ir valdymo sistema – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "ita": "Francia – Sistemi di comando e controllo – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "bul": "Фpaнция – Система за управление и контрол – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "slv": "Francija – Sistem vodenja in kontrole – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)",
+    "eng": "France – Command and control system – Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)"
+   },
+   "quantity-lot": [
+    "41"
+   ],
+   "title-lot": {
+    "fra": [
+     "Marché d’acquisition d’un Automate de Commande de Réactance Shunt Réglable (ACRSR)"
+    ]
+   },
+   "description-proc": {
+    "fra": "Développement, fourniture et maintenance d’un Automate de Commande de Réactance Shunt Réglable (ACRSR) destiné aux réseaux RTE 225 kV et 400 kV"
+   }
+  }
+ ],
+ "totalNoticeCount": 1,
+ "iterationNextToken": null,
+ "timedOut": false
+}

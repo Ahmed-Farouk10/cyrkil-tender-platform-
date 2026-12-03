@@ -4,7 +4,7 @@ import re
 
 from prometheus_client import Counter
 
-from app.schemas import ExtractedClause, GroundedNoticeInput, HsMatchResponse
+from app.schemas import CitedField, ExtractedClause, ExtractedItem, GroundedNoticeInput, HsMatchResponse
 
 _BRACKET_REF_PATTERN = re.compile(r"\[([^\[\]]+)\]")
 
@@ -52,6 +52,79 @@ def verify_clause_citation(
         update={
             "verification_status": "VERIFIED",
             "guardrail_reason": None,
+        }
+    )
+
+
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _verify_field(field: CitedField, version_id: object, source_pages: dict[int, str], number: bool) -> CitedField:
+    cite = field.citation
+    reasons: list[str] = []
+    grounded = False
+    if cite is None:
+        reasons.append("no verbatim_quote")
+    else:
+        quote = normalize_whitespace(cite.verbatim_quote).lower()
+        page = normalize_whitespace(source_pages.get(cite.page, "")).lower()
+        if cite.document_version_id != version_id or not quote or quote not in page:
+            reasons.append(f"verbatim_quote not found on page {cite.page}")
+        elif number:
+            grounded = any(
+                float(n.replace(",", ".")) == float(field.value) for n in _NUMBER.findall(cite.verbatim_quote)
+            )
+        else:
+            grounded = normalize_whitespace(field.value).lower() in quote
+        if not grounded and not reasons:
+            reasons.append("value is not written in the quote")
+    if field.confidence < CONFIDENCE_THRESHOLD:
+        reasons.append(f"confidence {field.confidence:.2f} below threshold {CONFIDENCE_THRESHOLD:.2f}")
+    if reasons:
+        GUARDRAIL_REJECTIONS.labels("item_field").inc()
+    return field.model_copy(
+        update={
+            # An ungrounded citation is dropped rather than shown as if it supported the value.
+            "citation": cite if grounded else None,
+            "verification_status": "NEEDS_REVIEW" if reasons else "VERIFIED",
+            "guardrail_reason": "; ".join(reasons) or None,
+        }
+    )
+
+
+def verify_item(item: ExtractedItem, version_id: object, source_pages: dict[int, str]) -> ExtractedItem:
+    """Apply the citation rule to every field of one extracted item."""
+
+    def check(field: CitedField, number: bool = False) -> CitedField:
+        return _verify_field(field, version_id, source_pages, number)
+
+    return ExtractedItem(
+        description=check(item.description),
+        quantity=check(item.quantity, number=True) if item.quantity else None,
+        unit=check(item.unit) if item.unit else None,
+        specifications=[check(f) for f in item.specifications],
+        certificates=[check(f) for f in item.certificates],
+    )
+
+
+def ground_hs_evidence(
+    match: HsMatchResponse,
+    source_text: str | None,
+    requirements: list[str],
+    candidate_product: str | None,
+) -> HsMatchResponse:
+    """Keep only matching phrases found in the cited text; compute what the candidate does not evidence."""
+    cited = normalize_whitespace(f"{match.verbatim_quote} {source_text or ''}").lower()
+    candidate = normalize_whitespace(candidate_product or "").lower()
+    return match.model_copy(
+        update={
+            "matched_because": [
+                p for p in match.matched_because if p.strip() and normalize_whitespace(p).lower() in cited
+            ],
+            # Deterministic, never taken from the model: only a requirement written in the candidate counts.
+            "missing_for_compliance": [
+                r for r in requirements if normalize_whitespace(r).lower() not in candidate or not candidate
+            ],
         }
     )
 

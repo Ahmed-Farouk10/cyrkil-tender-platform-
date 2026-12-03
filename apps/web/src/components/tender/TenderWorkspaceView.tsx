@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, ArrowRight, Ban, CheckCircle2 } from "lucide-react";
 import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
+import { formatDeliveryPlaces, ItemsPanel } from "@/components/tender/ItemsPanel";
 import { AwardPanel, CheckedLine, ExternalTextLink, NoticeBadge } from "@/components/tender/NoticeFacts";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
 import { reimportedTenders } from "@/components/tender/reimported";
@@ -174,6 +175,14 @@ export function TenderWorkspaceView({
       note: dl.user_timezone,
     },
     {
+      term: fr ? "Lieu de livraison" : "Delivery place",
+      value: (
+        <span data-testid="delivery-place">
+          {formatDeliveryPlaces(tender.delivery_place, locale) ?? (fr ? "Non publié par la source" : "Not published by the source")}
+        </span>
+      ),
+    },
+    {
       term: t("readiness.sanctionsGate"),
       value:
         screened === 0 ? (
@@ -324,6 +333,8 @@ export function TenderWorkspaceView({
           </ul>
         </Panel>
       ) : null}
+
+      <ItemsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
 
       <PipelineStepper readiness={readiness} />
 

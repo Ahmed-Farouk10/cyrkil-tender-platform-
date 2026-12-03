@@ -1,0 +1,138 @@
+{
+ "notices": [
+  {
+   "place-of-performance-subdiv-lot": [
+    "FRY50",
+    "FRY50",
+    "FRY50",
+    "FRY50"
+   ],
+   "publication-number": "757569-2026",
+   "main-classification-lot": [
+    "34110000",
+    "34100000",
+    "34110000",
+    "34110000"
+   ],
+   "quantity-unit-lot": [
+    "H87",
+    "H87",
+    "H87",
+    "H87"
+   ],
+   "place-of-performance-city-lot": [
+    "MTSANGAMOUJI",
+    "MTSANGAMOUJI",
+    "MTSANGAMOUJI",
+    "MTSANGAMOUJI"
+   ],
+   "place-of-performance-city-proc": [
+    "MTSANGAMOUJI"
+   ],
+   "buyer-country": [
+    "FRA"
+   ],
+   "place-of-performance-country-proc": [
+    "FRA"
+   ],
+   "description-lot": {
+    "fra": [
+     "Véhicule de tourisme pour les déplaçements entre les différents chantiers et site de travail avec une capacité de 4 à 5 places",
+     "Mini-pelle pour effectuer des petits travaux de terrassement et de curage de caniveau principalement",
+     "Achat d'un camion plateau 3.5 tonnes",
+     "Véhicule de type van avec 9 places assises afin de pouvoir transporter des petits groupes de personnes"
+    ]
+   },
+   "place-of-performance-country-lot": [
+    "FRA",
+    "FRA",
+    "FRA",
+    "FRA"
+   ],
+   "place-of-performance-post-code-lot": [
+    "97650",
+    "97650",
+    "97650",
+    "97650"
+   ],
+   "place-of-performance-post-code-proc": [
+    "97650"
+   ],
+   "classification-cpv": [
+    "34100000",
+    "34110000",
+    "34110000",
+    "34100000",
+    "34110000",
+    "34110000"
+   ],
+   "buyer-name": {
+    "fra": [
+     "Ville de MTsangamouji (976)"
+    ]
+   },
+   "publication-date": "2026-11-02+01:00",
+   "links": {
+    "html": {
+     "ENG": "https://ted.europa.eu/en/notice/-/detail/757569-2026",
+     "FRA": "https://ted.europa.eu/fr/notice/-/detail/757569-2026"
+    }
+   },
+   "identifier-lot": [
+    "LOT-0001",
+    "LOT-0002",
+    "LOT-0003",
+    "LOT-0004"
+   ],
+   "place-of-performance-subdiv-proc": [
+    "FRY50"
+   ],
+   "notice-title": {
+    "hun": "Franciaország – Gépjárművek – Achat de véhicules pour la commune de M'tsangamouji",
+    "lav": "Francija – Mehāniskie transportlīdzekļi – Achat de véhicules pour la commune de M'tsangamouji",
+    "swe": "Frankrike – Motorfordon – Achat de véhicules pour la commune de M'tsangamouji",
+    "gle": "An Fhrainc – Motor vehicles – Achat de véhicules pour la commune de M'tsangamouji",
+    "ell": "Γαλλία – Αυτοκίνητα οχήματα – Achat de véhicules pour la commune de M'tsangamouji",
+    "spa": "Francia – Vehículos de motor – Achat de véhicules pour la commune de M'tsangamouji",
+    "est": "Prantsusmaa – Mootorsõidukid – Achat de véhicules pour la commune de M'tsangamouji",
+    "nld": "Frankrijk – Motorvoertuigen – Achat de véhicules pour la commune de M'tsangamouji",
+    "fin": "Ranska – Moottoriajoneuvot – Achat de véhicules pour la commune de M'tsangamouji",
+    "pol": "Francja – Pojazdy silnikowe – Achat de véhicules pour la commune de M'tsangamouji",
+    "hrv": "Francuska – Motorna vozila – Achat de véhicules pour la commune de M'tsangamouji",
+    "ces": "Francie – Motorová vozidla – Achat de véhicules pour la commune de M'tsangamouji",
+    "dan": "Frankrig – Motorkøretøjer – Achat de véhicules pour la commune de M'tsangamouji",
+    "ron": "Franţa – Autovehicule – Achat de véhicules pour la commune de M'tsangamouji",
+    "por": "França – Veículos a motor – Achat de véhicules pour la commune de M'tsangamouji",
+    "slk": "Francúzsko – Motorové vozidlá – Achat de véhicules pour la commune de M'tsangamouji",
+    "fra": "France – Véhicules à moteur – Achat de véhicules pour la commune de M'tsangamouji",
+    "mlt": "Franza – Vetturi bil-magna – Achat de véhicules pour la commune de M'tsangamouji",
+    "deu": "Frankreich – Kraftfahrzeuge – Achat de véhicules pour la commune de M'tsangamouji",
+    "lit": "Prancūzija – Motorinės transporto priemonės – Achat de véhicules pour la commune de M'tsangamouji",
+    "ita": "Francia – Veicoli a motore – Achat de véhicules pour la commune de M'tsangamouji",
+    "bul": "Фpaнция – Моторни превозни средства – Achat de véhicules pour la commune de M'tsangamouji",
+    "slv": "Francija – Motorna vozila – Achat de véhicules pour la commune de M'tsangamouji",
+    "eng": "France – Motor vehicles – Achat de véhicules pour la commune de M'tsangamouji"
+   },
+   "quantity-lot": [
+    "2",
+    "1",
+    "1",
+    "1"
+   ],
+   "title-lot": {
+    "fra": [
+     "LOT-Petit véhicule de tourisme éléctrique",
+     "LOT-Mini pelle",
+     "LOT-Camion plateau",
+     "LOT-Van de 9 places éléctriques"
+    ]
+   },
+   "description-proc": {
+    "fra": "Achat de véhicules pour la commune de M'tsangamouji suite à une consultation classer sans suite"
+   }
+  }
+ ],
+ "totalNoticeCount": 1,
+ "iterationNextToken": null,
+ "timedOut": false
+}

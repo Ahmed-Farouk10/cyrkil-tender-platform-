@@ -1,7 +1,6 @@
 """Data access repository for supplier comparison under tenant RLS."""
 
 from datetime import date, timedelta
-from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -19,6 +18,7 @@ from app.db.models import (
     TenderVersion,
 )
 from app.db.rls import set_tenant_context
+from app.modules.items.schemas import placeholder_item_row
 
 
 class SupplierRepository:
@@ -163,21 +163,13 @@ class SupplierRepository:
                 BoqItem.tenant_id == tenant_id,
                 BoqItem.tender_version_id == active_version.id,
             )
+            # The notice's own items come before items read from an uploaded document.
+            .order_by(BoqItem.source == "DOCUMENT", BoqItem.item_code, BoqItem.id)
             .limit(1)
         )
         boq_item = (await session.execute(boq_stmt)).scalar_one_or_none()
         if boq_item is None:
-            boq_item = BoqItem(
-                id=uuid4(),
-                tenant_id=tenant_id,
-                tender_version_id=active_version.id,
-                item_code="LOT-1",
-                description=tender.title[:300],
-                quantity=Decimal("1.0000"),
-                unit_of_measure="LOT",
-                required_certs_json=[],
-                match_status="NEEDS_REVIEW",
-            )
+            boq_item = placeholder_item_row(tenant_id, active_version.id, tender.title)
             session.add(boq_item)
             await session.flush()
 

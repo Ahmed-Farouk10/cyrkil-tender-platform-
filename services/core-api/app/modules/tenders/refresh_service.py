@@ -13,6 +13,7 @@ from app.db.models import MarketAwardRecord, OutboxEvent, Tender, TenderVersion
 from app.modules.audit.service import AuditService
 from app.modules.diff.repository import DiffRepository
 from app.modules.diff.service import AddendumIngestRequest, DiffService
+from app.modules.items.schemas import MAX_ITEMS, DeliveryPlace, OfficialItem
 from app.modules.tenders.refresh_repository import RefreshRepository
 
 # Audit actor of scheduled refreshes: no person made the change.
@@ -54,6 +55,8 @@ class ObservedNotice(BaseModel):
     official_url: str = Field(..., pattern=r"^https://", max_length=2000)
     raw_sha256: str = Field(..., pattern=r"^[0-9a-f]{64}$")
     award: ObservedAward | None = None
+    items: list[OfficialItem] | None = Field(default=None, max_length=MAX_ITEMS)
+    delivery_place: list[DeliveryPlace] | None = Field(default=None, max_length=MAX_ITEMS)
 
 
 class ObservedRequest(BaseModel):
@@ -157,6 +160,8 @@ class RefreshService:
                 changes_summary=[f"Official notice {observed.source_notice_ref}.", summary],
                 document_filename=filename,
                 document_sha256=observed.raw_sha256,
+                items=observed.items,
+                delivery_place=observed.delivery_place,
             ),
         )
         return ObservedResponse(

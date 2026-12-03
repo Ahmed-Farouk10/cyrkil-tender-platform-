@@ -12,8 +12,12 @@ from app.config import AiWorkerSettings
 from app.guardrails import normalize_whitespace
 from app.schemas import (
     AI_DISCLOSURE_TEXT,
+    CitedField,
     ExtractClausesRequest,
     ExtractedClause,
+    ExtractedItem,
+    ExtractItemsRequest,
+    ItemCitation,
     GroundedAskRequest,
     HsMatchRequest,
     HsMatchResponse,
@@ -45,6 +49,11 @@ def _extract_first_quote(page_text: str) -> str:
     return normalized[:200]
 
 
+def _phrases(raw: dict[str, Any]) -> list[str]:
+    value = raw.get("matched_because")
+    return [str(p) for p in value][:20] if isinstance(value, list) else []
+
+
 def _extract_json_object(raw_text: str) -> dict[str, Any]:
     cleaned = raw_text.strip()
     if cleaned.startswith("```"):
@@ -59,6 +68,110 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
         raise
 
 
+_ITEMS_PROMPT = (
+    "Break the tender document down into the items to be supplied. Output ONLY valid JSON: "
+    '{"items": [{"description": FIELD, "quantity": FIELD|null, "unit": FIELD|null, '
+    '"specifications": [FIELD], "certificates": [FIELD]}]} where FIELD is '
+    '{"value": str, "page": int, "clause_ref": str, "verbatim_quote": str, "confidence": float}. '
+    "value MUST be copied word for word and appear inside verbatim_quote; verbatim_quote MUST be an exact "
+    "substring of that page. quantity.value is a plain decimal number. certificates are conformity documents "
+    "or certificates the supplier must provide. Never invent a value: omit what the document does not state."
+)
+
+
+def _parse_items(raw: dict[str, Any], request: ExtractItemsRequest) -> list[ExtractedItem]:
+    """Model JSON to items; malformed fields are dropped, grounding is checked by the guardrail."""
+
+    def field(data: Any, number: bool = False) -> CitedField | None:
+        if not isinstance(data, dict):
+            return None
+        value = str(data.get("value") or "").strip()[:4000]
+        if number:
+            value = value.replace(",", ".")
+            if not re.fullmatch(r"\d{1,14}(\.\d+)?", value):
+                return None
+        if not value:
+            return None
+        quote = str(data.get("verbatim_quote") or "").strip()[:2000]
+        page = data.get("page")
+        citation = None
+        if quote and isinstance(page, int) and page >= 1:
+            citation = ItemCitation(
+                document_version_id=request.document_version_id,
+                page=page,
+                clause_ref=str(data.get("clause_ref") or f"Page {page}").strip()[:64] or f"Page {page}",
+                verbatim_quote=quote,
+            )
+        try:
+            confidence = max(0.0, min(1.0, float(data.get("confidence", 0.0))))
+        except (TypeError, ValueError):
+            confidence = 0.0
+        return CitedField(value=value, citation=citation, confidence=confidence)
+
+    def fields(data: Any) -> list[CitedField]:
+        return [f for f in map(field, data if isinstance(data, list) else []) if f][:100]
+
+    items: list[ExtractedItem] = []
+    for entry in raw.get("items") or []:
+        if not isinstance(entry, dict):
+            continue
+        description = field(entry.get("description"))
+        if description is None:
+            continue
+        items.append(
+            ExtractedItem(
+                description=description,
+                quantity=field(entry.get("quantity"), number=True),
+                unit=field(entry.get("unit")),
+                specifications=fields(entry.get("specifications")),
+                certificates=fields(entry.get("certificates")),
+            )
+        )
+    return items[:200]
+
+
+# Offline fixture: reads only lines written as "Item 1: pumps | 12 units | spec: ... | certificate: ..."
+_ITEM_LINE = re.compile(r"^\s*(?:Item|Lot|Article)\s+([\w.-]+)\s*[:\-]\s*(.+)$", re.IGNORECASE)
+_QUANTITY = re.compile(r"^(?:quantity\s*:\s*)?(\d+(?:[.,]\d+)?)\s+([^\W\d_][\w./-]*)$", re.IGNORECASE)
+_SPEC = re.compile(r"^spec(?:ification)?\s*:\s*(.+)$", re.IGNORECASE)
+_CERT = re.compile(r"^certificates?\s*:\s*(.+)$", re.IGNORECASE)
+
+
+def _fixture_items(request: ExtractItemsRequest) -> list[ExtractedItem]:
+    items: list[ExtractedItem] = []
+    for page in sorted(request.source_pages):
+        for line in request.source_pages[page].splitlines():
+            found = _ITEM_LINE.match(line)
+            if not found:
+                continue
+            quote = line.strip()[:2000]
+            citation = ItemCitation(
+                document_version_id=request.document_version_id,
+                page=page,
+                clause_ref=f"Item {found.group(1)}"[:64],
+                verbatim_quote=quote,
+            )
+
+            def cited(value: str) -> CitedField:
+                # confidence 0.0: a fixture read, not a model inference, so it can never verify itself.
+                return CitedField(value=value.strip(), citation=citation, confidence=0.0)
+
+            parts = [part.strip() for part in found.group(2).split("|") if part.strip()]
+            if not parts:
+                continue
+            item = ExtractedItem(description=cited(parts[0]))
+            for part in parts[1:]:
+                if amount := _QUANTITY.match(part):
+                    item.quantity = cited(amount.group(1).replace(",", "."))
+                    item.unit = cited(amount.group(2))
+                elif spec := _SPEC.match(part):
+                    item.specifications.append(cited(spec.group(1)))
+                elif cert := _CERT.match(part):
+                    item.certificates.append(cited(cert.group(1)))
+            items.append(item)
+    return items[:200]
+
+
 class LLMProvider(ABC):
     """Abstract interface for AI worker LLM backends."""
 
@@ -67,6 +180,10 @@ class LLMProvider(ABC):
     @abstractmethod
     async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
         """Extract structured tender clauses with verbatim citations."""
+
+    @abstractmethod
+    async def extract_items(self, request: ExtractItemsRequest) -> list[ExtractedItem]:
+        """Break a tender document into items with a citation per field."""
 
     @abstractmethod
     async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
@@ -107,6 +224,9 @@ class OfflineFixtureProvider(LLMProvider):
             )
         return clauses
 
+    async def extract_items(self, request: ExtractItemsRequest) -> list[ExtractedItem]:
+        return _fixture_items(request)
+
     async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
         combined_text = f"{request.verbatim_quote} {request.source_text or ''}".lower()
         is_pump = "pump" in combined_text
@@ -118,6 +238,7 @@ class OfflineFixtureProvider(LLMProvider):
             proposed_hs_code="8413.70" if is_pump else None,
             proposed_cpv_code="42122220-8" if is_pump else None,
             rationale="Offline demo fixture, not a model inference.",
+            matched_because=re.findall(r"\bpump\w*", combined_text)[:1],
             confidence=0.0,
             verification_status="NEEDS_REVIEW",
             guardrail_reason="offline_fixture: deterministic demo fixture, not a model inference",
@@ -186,10 +307,15 @@ class OllamaProvider(LLMProvider):
             )
         return clauses
 
+    async def extract_items(self, request: ExtractItemsRequest) -> list[ExtractedItem]:
+        raw = await self._generate_json(f"{_ITEMS_PROMPT} Pages: {json.dumps(request.source_pages)}")
+        return _parse_items(raw, request)
+
     async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
         prompt = (
-            "Return JSON with proposed_hs_code, proposed_cpv_code, rationale, confidence "
-            f"for quote: {request.verbatim_quote}"
+            "Return JSON with proposed_hs_code, proposed_cpv_code, rationale, confidence, matched_because "
+            "(list of exact phrases copied from the text that justify the codes) "
+            f"for quote: {request.verbatim_quote} Text: {request.source_text or ''}"
         )
         raw = await self._generate_json(prompt)
         return HsMatchResponse(
@@ -200,6 +326,7 @@ class OllamaProvider(LLMProvider):
             proposed_hs_code=raw["proposed_hs_code"],
             proposed_cpv_code=raw["proposed_cpv_code"],
             rationale=raw["rationale"],
+            matched_because=_phrases(raw),
             confidence=float(raw["confidence"]),
             verification_status="VERIFIED",
             ai_disclosure=AI_DISCLOSURE_TEXT,
@@ -307,10 +434,16 @@ class GeminiCloudProvider(LLMProvider):
             )
         return clauses
 
+    async def extract_items(self, request: ExtractItemsRequest) -> list[ExtractedItem]:
+        prompt = f"{_ITEMS_PROMPT} Pages: {json.dumps(request.source_pages)}"
+        raw = await self._call_gemini_json("extract_items", request.model_dump(mode="json"), prompt)
+        return _parse_items(raw, request)
+
     async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
         prompt = (
-            "Return JSON with proposed_hs_code, proposed_cpv_code, rationale, confidence "
-            f"for quote: {request.verbatim_quote}"
+            "Return JSON with proposed_hs_code, proposed_cpv_code, rationale, confidence, matched_because "
+            "(list of exact phrases copied from the text that justify the codes) "
+            f"for quote: {request.verbatim_quote} Text: {request.source_text or ''}"
         )
         raw = await self._call_gemini_json("match_hs_code", request.model_dump(mode="json"), prompt)
         return HsMatchResponse(
@@ -321,6 +454,7 @@ class GeminiCloudProvider(LLMProvider):
             proposed_hs_code=raw["proposed_hs_code"],
             proposed_cpv_code=raw["proposed_cpv_code"],
             rationale=raw["rationale"],
+            matched_because=_phrases(raw),
             confidence=float(raw["confidence"]),
             verification_status="VERIFIED",
             ai_disclosure=AI_DISCLOSURE_TEXT,
@@ -378,6 +512,7 @@ class CloudflareWorkersAIProvider(LLMProvider):
         payload: dict[str, Any],
         system_prompt: str,
         user_prompt: str,
+        max_tokens: int = 1024,
     ) -> dict[str, Any]:
         key = self._cache_key(operation, payload)
         if key in self._cache:
@@ -399,7 +534,7 @@ class CloudflareWorkersAIProvider(LLMProvider):
                         {"role": "user", "content": user_prompt},
                     ],
                     "temperature": 0.1,
-                    "max_tokens": 1024,
+                    "max_tokens": max_tokens,
                 },
             )
             response.raise_for_status()
@@ -458,14 +593,25 @@ class CloudflareWorkersAIProvider(LLMProvider):
             )
         return clauses
 
+    async def extract_items(self, request: ExtractItemsRequest) -> list[ExtractedItem]:
+        raw = await self._call_cloudflare_json(
+            "extract_items",
+            request.model_dump(mode="json"),
+            _ITEMS_PROMPT,
+            f"Pages JSON: {json.dumps(request.source_pages)}",
+            max_tokens=4096,
+        )
+        return _parse_items(raw, request)
+
     async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
         system_prompt = (
             "You are a customs & public procurement classifier. Output ONLY valid JSON: "
-            '{"proposed_hs_code": str, "proposed_cpv_code": str, "rationale": str, "confidence": float}.'
+            '{"proposed_hs_code": str, "proposed_cpv_code": str, "rationale": str, "confidence": float, '
+            '"matched_because": [str]}. matched_because holds exact phrases copied from the text.'
         )
         user_prompt = (
             f"Classify HS (6-digit e.g. 8413.70) and EU CPV (e.g. 42122220-8) for clause {request.clause_ref}: "
-            f"{request.verbatim_quote}"
+            f"{request.verbatim_quote}\nText: {request.source_text or ''}"
         )
         raw = await self._call_cloudflare_json(
             "match_hs_code", request.model_dump(mode="json"), system_prompt, user_prompt
@@ -476,9 +622,11 @@ class CloudflareWorkersAIProvider(LLMProvider):
             page_number=request.page_number,
             clause_ref=request.clause_ref,
             verbatim_quote=request.verbatim_quote,
-            proposed_hs_code=str(raw.get("proposed_hs_code") or "8413.70").strip(),
-            proposed_cpv_code=str(raw.get("proposed_cpv_code") or "42122220-8").strip(),
+            # A code the model did not give is left empty, never defaulted.
+            proposed_hs_code=str(raw.get("proposed_hs_code") or "").strip() or None,
+            proposed_cpv_code=str(raw.get("proposed_cpv_code") or "").strip() or None,
             rationale=str(raw.get("rationale") or "Matched via Cloudflare Workers AI.").strip(),
+            matched_because=_phrases(raw),
             confidence=conf,
             verification_status="VERIFIED",
             ai_disclosure=AI_DISCLOSURE_TEXT,

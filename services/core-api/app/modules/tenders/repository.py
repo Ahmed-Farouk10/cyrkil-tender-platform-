@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
 import hashlib
 from typing import Any
 from uuid import UUID, uuid4
@@ -25,6 +24,7 @@ from app.db.models import (
 )
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
+from app.modules.items.schemas import DeliveryPlace, OfficialItem, official_item_row, placeholder_item_row
 from app.modules.tenders.sectors import cpv_prefixes_for_sector, sector_title_regex
 
 _ALL_TENDERS_SENTINELS = {"all", "**", "tenders"}
@@ -314,6 +314,11 @@ class TenderRepository:
             .execution_options(synchronize_session=False)
         )
 
+    async def get_delivery_place(self, session: AsyncSession, tender: Tender) -> list[dict[str, Any]] | None:
+        """Delivery places of the active version; call under the tenant's RLS context."""
+        stmt = select(TenderVersion.delivery_place).where(TenderVersion.id == tender.current_version_id)
+        return (await session.execute(stmt)).scalar_one_or_none()
+
     async def get_award_notice_url(self, session: AsyncSession, tender_id: UUID) -> str | None:
         """Official URL of the newest observed award notice; call under the tenant's RLS context."""
         stmt = (
@@ -348,6 +353,8 @@ class TenderRepository:
         timezone_published: bool,
         official_source_url: str,
         clauses: list[dict[str, Any]],
+        items: list[OfficialItem],
+        delivery_place: list[DeliveryPlace],
     ) -> tuple[Tender, bool, int]:
         """Persist a live portal tender idempotently under tenant RLS."""
         await set_tenant_context(session, tenant_id)
@@ -399,6 +406,7 @@ class TenderRepository:
             bid_validity_days=120,
             deadline_status="ACTIVE",
             official_source_url=official_source_url,
+            delivery_place=[p.model_dump() for p in delivery_place] or None,
         )
         session.add(version)
         await session.flush()
@@ -442,21 +450,14 @@ class TenderRepository:
                 )
             )
 
-        session.add(
-            BoqItem(
-                id=uuid4(),
-                tenant_id=tenant_id,
-                tender_version_id=version_id,
-                item_code="LOT-1",
-                description=title[:300],
-                quantity=Decimal("1.0000"),
-                unit_of_measure="LOT",
-                hs_code=hs_code,
-                cpv_code=sector_code or None,
-                required_certs_json=[],
-                match_status=hs_verification_status if hs_code else "NEEDS_REVIEW",
+        # One row per published lot; a repeated code keeps its first row, as codes identify lots.
+        for item in {i.item_code: i for i in reversed(items)}.values():
+            session.add(official_item_row(tenant_id, version_id, item))
+        if not items:
+            # The title-level HS proposal belongs to the stand-in only; it describes no particular lot.
+            session.add(
+                placeholder_item_row(tenant_id, version_id, title, hs_code=hs_code, cpv_code=sector_code or None)
             )
-        )
 
         section_checklists = {
             "TECHNICAL_OFFER": ["Verify technical specs against official notice"],
@@ -507,6 +508,7 @@ class TenderRepository:
                 "external_ref": external_ref,
                 "source_portal": source_portal,
                 "clauses_imported": len(clause_rows),
+                "items_imported": len(items),
             },
         )
 
