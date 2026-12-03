@@ -52,6 +52,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/product-search": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/search": {
       "get": [
         "200",
@@ -966,6 +972,70 @@
         "delivery_reliability",
         "financial_capacity",
         "sector_execution"
+      ]
+    },
+    "ProductSearchResponse": {
+      "required": [
+        "as_of",
+        "query",
+        "suppliers",
+        "tenders"
+      ],
+      "properties": [
+        "as_of",
+        "hs_code",
+        "query",
+        "sector_id",
+        "suppliers",
+        "tenders"
+      ]
+    },
+    "ProductSupplierItem": {
+      "required": [
+        "hs_codes",
+        "id",
+        "is_simulated_seed",
+        "legal_name",
+        "origin_country",
+        "sanctions_screening_status",
+        "supplier_role"
+      ],
+      "properties": [
+        "hs_codes",
+        "id",
+        "is_simulated_seed",
+        "legal_name",
+        "origin_country",
+        "sanctions_screening_status",
+        "supplier_role"
+      ]
+    },
+    "ProductTenderItem": {
+      "required": [
+        "buyer_country",
+        "buyer_name",
+        "external_ref",
+        "hs_codes",
+        "id",
+        "is_simulated_seed",
+        "matched_on",
+        "notice_status",
+        "source_portal",
+        "title"
+      ],
+      "properties": [
+        "buyer_country",
+        "buyer_name",
+        "closing_at_utc",
+        "external_ref",
+        "hs_codes",
+        "id",
+        "is_simulated_seed",
+        "matched_on",
+        "notice_status",
+        "official_source_url",
+        "source_portal",
+        "title"
       ]
     },
     "RecordOutcomesRequest": {

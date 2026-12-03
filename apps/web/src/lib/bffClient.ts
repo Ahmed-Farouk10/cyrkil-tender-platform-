@@ -1,6 +1,8 @@
 "use client";
 
+import type { ImportMarketsResponse } from "@/lib/comtrade";
 import type {
+  ProductSearchResponse,
   AddendumIngestRequest,
   AddendumIngestResponse,
   AuditLogListResponse,
@@ -108,11 +110,32 @@ export async function getActiveActor(): Promise<DemoActor> {
   return requestBff<DemoActor>("/api/bff/actor");
 }
 
+export interface SearchFilters {
+  sector?: string;
+  buyer?: string;
+}
+
+function setFilters(params: URLSearchParams, filters: SearchFilters & { country?: string }): void {
+  for (const [name, value] of Object.entries(filters)) {
+    if (value && value !== "ALL") params.set(name, value);
+  }
+}
+
+export async function searchProduct(q: string): Promise<ProductSearchResponse> {
+  return requestBff<ProductSearchResponse>(`/api/bff/tenders/product?${new URLSearchParams({ q }).toString()}`);
+}
+
+export async function getImportMarkets(hs: string): Promise<ImportMarketsResponse> {
+  return requestBff<ImportMarketsResponse>(`/api/bff/market/imports?${new URLSearchParams({ hs }).toString()}`);
+}
+
 export async function searchTenders(
   query: string,
-  limit = 20
+  limit = 20,
+  filters: SearchFilters & { country?: string } = {}
 ): Promise<TenderSearchResponse> {
   const params = new URLSearchParams({ q: query, limit: String(limit) });
+  setFilters(params, filters);
   return requestBff<TenderSearchResponse>(`/api/bff/tenders/search?${params.toString()}`);
 }
 
@@ -310,13 +333,15 @@ export async function getMarketAwards(): Promise<MarketAwardsResponse> {
 export async function searchLivePortals(
   q: string,
   country = "ALL",
-  limit = 8
+  limit = 8,
+  filters: SearchFilters = {}
 ): Promise<LivePortalSearchResponse> {
   const params = new URLSearchParams({
     q,
     country,
     limit: String(limit),
   });
+  setFilters(params, filters);
   return requestBff<LivePortalSearchResponse>(
     `/api/bff/tenders/live-search?${params.toString()}`
   );

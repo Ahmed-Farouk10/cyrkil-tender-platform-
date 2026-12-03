@@ -1,12 +1,13 @@
 """Data access repository for tender full-text and multi-field search under tenant RLS."""
 
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 import hashlib
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -24,6 +25,7 @@ from app.db.models import (
 )
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
+from app.modules.tenders.sectors import cpv_prefixes_for_sector, sector_title_regex
 
 _ALL_TENDERS_SENTINELS = {"all", "**", "tenders"}
 _DEFAULT_BID_SECTIONS = (
@@ -49,6 +51,50 @@ PLACEHOLDER_BUYER_NAMES = frozenset(
         "U.S. Federal Agency",
     )
 )
+
+
+@dataclass(frozen=True)
+class TenderFilters:
+    """Optional narrowing of a tender list or search; unset fields filter nothing."""
+
+    sector: str | None = None
+    countries: tuple[str, ...] = ()
+    buyer: str | None = None
+    open_only: bool = False
+
+
+_FULL_CPV = r"^\d{8}"
+
+
+def cpv_condition(column: ColumnElement[str], sector: str) -> ColumnElement[bool]:
+    return and_(column.op("~")(_FULL_CPV), or_(*(column.like(f"{p}%") for p in cpv_prefixes_for_sector(sector))))
+
+
+def filter_conditions(filters: TenderFilters) -> list[ColumnElement[bool]]:
+    """SQL conditions on `Tender`; BoQ lines and deadlines are read from the active version."""
+    conditions: list[ColumnElement[bool]] = []
+    if filters.sector:
+        boq_cpv = exists().where(
+            BoqItem.tender_version_id == Tender.current_version_id,
+            cpv_condition(BoqItem.cpv_code, filters.sector),
+        )
+        # Notices without a CPV code (BOAMP, World Bank, SAM.gov) are matched on the sector's words.
+        no_cpv_words = and_(
+            Tender.sector_code.op("!~")(_FULL_CPV),
+            Tender.title.op("~*")(sector_title_regex(filters.sector)),
+        )
+        conditions.append(or_(cpv_condition(Tender.sector_code, filters.sector), boq_cpv, no_cpv_words))
+    if filters.countries:
+        conditions.append(Tender.buyer_country.in_(filters.countries))
+    if filters.buyer:
+        name = func.lower(func.regexp_replace(Tender.buyer_name, r"\s+", " ", "g"))
+        conditions.append(name.contains(" ".join(filters.buyer.split()).lower(), autoescape=True))
+    if filters.open_only:
+        conditions.append(Tender.notice_status == "OPEN")
+        conditions.append(
+            exists().where(TenderVersion.id == Tender.current_version_id, TenderVersion.closing_at_utc > func.now())
+        )
+    return conditions
 
 
 class TenderRepository:
@@ -93,6 +139,7 @@ class TenderRepository:
         tenant_id: UUID,
         query: str,
         limit: int = 20,
+        filters: TenderFilters = TenderFilters(),
     ) -> list[dict[str, Any]]:
         """Search tenders, clauses, and BOQ items via FTS + multi-field ILIKE under RLS."""
         await set_tenant_context(session, tenant_id)
@@ -108,6 +155,10 @@ class TenderRepository:
             .outerjoin(BoqItem, BoqItem.tender_version_id == TenderVersion.id)
             .where(Tender.tenant_id == tenant_id)
         )
+        conditions = filter_conditions(filters)
+        if conditions:
+            # `exists` correlates on the outer tender, not on the joined versions and BoQ lines.
+            stmt = stmt.where(Tender.id.in_(select(Tender.id).where(Tender.tenant_id == tenant_id, *conditions)))
 
         if not is_all:
             ts_query = func.plainto_tsquery("simple", clean)
@@ -213,6 +264,7 @@ class TenderRepository:
         limit: int = 50,
         tender_id: UUID | None = None,
         archived: bool = False,
+        filters: TenderFilters = TenderFilters(),
     ) -> list[tuple[Tender, datetime | None, bool, str | None, str | None, MarketAwardRecord | None]]:
         """Listed (or only the `archived`) tenders of the tenant, live imports first; or only `tender_id`.
 
@@ -231,6 +283,7 @@ class TenderRepository:
             .outerjoin(TenderVersion, Tender.current_version_id == TenderVersion.id)
             .outerjoin(MarketAwardRecord, MarketAwardRecord.tender_id == Tender.id)
             .where(Tender.tenant_id == tenant_id)
+            .where(Tender.id.in_(select(Tender.id).where(Tender.tenant_id == tenant_id, *filter_conditions(filters))))
             .order_by(Tender.is_simulated_seed.asc(), Tender.updated_at.desc())
             .limit(limit)
         )

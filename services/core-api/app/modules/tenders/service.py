@@ -13,7 +13,8 @@ from app.db.models import MarketAwardRecord, OutboxEvent, Tender
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
 from app.modules.governance.repository import GovernanceRepository
-from app.modules.tenders.repository import TenderRepository
+from app.modules.tenders.repository import TenderFilters, TenderRepository
+from app.modules.tenders.sectors import SECTORS
 
 
 class TenderClauseItem(BaseModel):
@@ -214,6 +215,22 @@ def _summary_fields(
     }
 
 
+def build_filters(
+    sector: str | None = None,
+    country: str | None = None,
+    buyer: str | None = None,
+    open_only: bool = False,
+) -> TenderFilters:
+    """Validate the filter query parameters; `country` is one ISO2 code or a comma-separated list."""
+    sector = (sector or "").strip() or None
+    if sector and sector not in SECTORS:
+        raise HTTPException(status_code=422, detail="Unknown sector.")
+    codes = tuple(c.strip().upper() for c in (country or "").split(",") if c.strip() and c.strip().upper() != "ALL")
+    if any(len(c) != 2 or not c.isalpha() for c in codes):
+        raise HTTPException(status_code=422, detail="'country' takes ISO 3166 two-letter codes.")
+    return TenderFilters(sector=sector, countries=codes, buyer=(buyer or "").strip() or None, open_only=open_only)
+
+
 class TenderService:
     """Service layer validating inputs and delegating to TenderRepository."""
 
@@ -233,6 +250,7 @@ class TenderService:
         tenant_id: UUID,
         query: str,
         limit: int = 20,
+        filters: TenderFilters = TenderFilters(),
     ) -> TenderSearchResponse:
         """Validate search query and return matching tenders for the tenant."""
         clean_query = query.strip()
@@ -248,6 +266,7 @@ class TenderService:
             tenant_id=tenant_id,
             query=clean_query,
             limit=safe_limit,
+            filters=filters,
         )
         items = [TenderSearchItem.model_validate(row) for row in rows]
         return TenderSearchResponse(query=clean_query, total=len(items), items=items)
@@ -258,6 +277,7 @@ class TenderService:
         tenant_id: UUID,
         limit: int = 50,
         archived: bool = False,
+        filters: TenderFilters = TenderFilters(),
     ) -> TenderListResponse:
         """List the tenant's tenders; `archived` lists only the removed ones."""
         rows = await self._repository.list_tenders(
@@ -265,6 +285,7 @@ class TenderService:
             tenant_id=tenant_id,
             limit=max(1, min(limit, 100)),
             archived=archived,
+            filters=filters,
         )
         items = [TenderSummaryItem(**_summary_fields(*row)) for row in rows]
         return TenderListResponse(total=len(items), items=items)

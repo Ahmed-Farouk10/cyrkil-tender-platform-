@@ -35,6 +35,14 @@ const ISO3_TO_ISO2 = new Map(
     .map((pair) => pair.split(":") as [string, string])
 );
 
+export const ISO2_CODES: string[] = [...ISO3_TO_ISO2.values()];
+
+const ISO2_TO_ISO3_ALL = new Map([...ISO3_TO_ISO2].map(([iso3, iso2]) => [iso2, iso3]));
+
+export function iso2ToIso3(code: string): string | null {
+  return ISO2_TO_ISO3_ALL.get(code) ?? null;
+}
+
 export function iso3ToIso2(code: string): string | null {
   return ISO3_TO_ISO2.get(code.trim().toUpperCase()) ?? null;
 }

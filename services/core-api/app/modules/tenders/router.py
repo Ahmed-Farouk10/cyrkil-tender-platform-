@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
 from app.modules.alerts.router import require_dispatch_token
+from app.modules.tenders.product_service import ProductSearchResponse, ProductService
+from app.modules.tenders.repository import TenderFilters
 from app.modules.tenders.refresh_service import (
     DueRefreshResponse,
     ObservedRequest,
@@ -23,11 +25,22 @@ from app.modules.tenders.service import (
     TenderListResponse,
     TenderSearchResponse,
     TenderService,
+    build_filters,
 )
 
 router = APIRouter(prefix="/api/v1/tenders", tags=["tenders"])
 _service = TenderService()
 _refresh_service = RefreshService()
+_product_service = ProductService()
+
+
+def tender_filters(
+    sector: str | None = Query(None, max_length=64, description="Sector id (see sectors.py)"),
+    country: str | None = Query(None, max_length=700, description="ISO2 code, or several separated by commas"),
+    buyer: str | None = Query(None, max_length=120, description="Part of the buyer name"),
+    open_only: bool = Query(False, description="Only open notices whose deadline is still ahead"),
+) -> TenderFilters:
+    return build_filters(sector, country, buyer, open_only)
 internal_router = APIRouter(
     prefix="/api/v1/internal/tenders",
     tags=["tender-refresh"],
@@ -58,6 +71,7 @@ async def record_observed_notice(
 async def list_tenders(
     limit: int = Query(50, ge=1, le=100),
     archived: bool = Query(False, description="List only the tenders removed from the list"),
+    filters: TenderFilters = Depends(tender_filters),
     x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
     session: AsyncSession = Depends(get_db_session),
 ) -> TenderListResponse:
@@ -67,6 +81,7 @@ async def list_tenders(
         tenant_id=x_tenant_id,
         limit=limit,
         archived=archived,
+        filters=filters,
     )
 
 
@@ -92,6 +107,7 @@ async def import_live_tender(
 async def search_tenders(
     q: str = Query(..., min_length=1, description="Full-text search query"),
     limit: int = Query(20, ge=1, le=100),
+    filters: TenderFilters = Depends(tender_filters),
     x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
     session: AsyncSession = Depends(get_db_session),
 ) -> TenderSearchResponse:
@@ -101,7 +117,18 @@ async def search_tenders(
         tenant_id=x_tenant_id,
         query=q,
         limit=limit,
+        filters=filters,
     )
+
+
+@router.get("/product-search", response_model=ProductSearchResponse)
+async def search_by_product(
+    q: str = Query(..., min_length=2, max_length=80, description="Product name or HS code"),
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> ProductSearchResponse:
+    """Imported tenders asking for a product and suppliers recorded against it."""
+    return await _product_service.search(session=session, tenant_id=x_tenant_id, query=q)
 
 
 @router.get("/{tender_id}", response_model=TenderDetailResponse)

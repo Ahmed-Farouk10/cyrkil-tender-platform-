@@ -1,4 +1,6 @@
-import { countryToIso2, iso3ToIso2, parseDeadline } from "./portalNormalize";
+import { countryToIso2, iso2ToIso3, iso3ToIso2, parseDeadline } from "./portalNormalize";
+import { countryFromName } from "./regions";
+import { cpvPrefixesForSector, foldText, noticeMatchesSector, sectorById } from "./sectors";
 import { fetchProzorroNotice, lookupProzorroUpdates, searchProzorro } from "./portals/prozorro";
 import { fetchSecopNotice, lookupSecopUpdates, searchSecop } from "./portals/secop";
 import {
@@ -173,6 +175,18 @@ export const ISO2_TO_ISO3: Record<string, string> = {
   DK: "DNK",
   CZ: "CZE",
   GR: "GRC",
+  BG: "BGR",
+  CY: "CYP",
+  EE: "EST",
+  HR: "HRV",
+  HU: "HUN",
+  LT: "LTU",
+  LU: "LUX",
+  LV: "LVA",
+  MT: "MLT",
+  RO: "ROU",
+  SI: "SVN",
+  SK: "SVK",
 };
 
 export function sanitizePortalQuery(raw: string): string {
@@ -218,7 +232,9 @@ function tedUrl(notice: Record<string, unknown>, pubNum: string): string {
 async function fetchTedNotices(
   q: string,
   countryIso2: string,
-  limit: number
+  limit: number,
+  sector = "",
+  countries: string[] = []
 ): Promise<{ total: number; items: LivePortalNotice[] }> {
   const yearStart = `${new Date().getUTCFullYear()}0101`;
   const iso3 = ISO2_TO_ISO3[countryIso2];
@@ -271,6 +287,10 @@ async function fetchTedNotices(
         clauses.push(`${mode} ~ "${q}"`);
       }
     }
+    // A prefix shorter than a full code takes TED's wildcard: 2444 -> 2444*.
+    const cpv = cpvPrefixesForSector(sector).map((prefix) => `classification-cpv = ${prefix}*`);
+    if (cpv.length > 0) clauses.push(`(${cpv.join(" OR ")})`);
+    if (countries.length > 0) clauses.push(`buyer-country IN (${countries.map(iso2ToIso3).filter(Boolean).join(" ")})`);
     clauses.push(`PD >= ${yearStart}`);
     if (iso3) clauses.push(`buyer-country = ${iso3}`);
     return `${clauses.join(" AND ")} SORT BY PD DESC`;
@@ -437,7 +457,8 @@ function worldBankUrl(id: string): string {
 async function fetchWorldBankNotices(
   q: string,
   countryIso2: string,
-  limit: number
+  limit: number,
+  countries: string[] = []
 ): Promise<{ total: number; items: LivePortalNotice[] }> {
   const isAll = !q || q.toLowerCase() === "all";
 
@@ -454,8 +475,8 @@ async function fetchWorldBankNotices(
     if (!isAll) {
       params.set("qterm", q);
     }
-    if (countryIso2 !== "ALL") {
-      params.set("project_ctry_code", countryIso2);
+    if (countryIso2 !== "ALL" || countries.length > 0) {
+      params.set("project_ctry_code", countries.length > 0 ? countries.join("^") : countryIso2);
     }
 
     const res = await portalFetch(
@@ -637,30 +658,51 @@ async function lookupSamGovNotice(ref: string, limit: number): Promise<PortalPag
 export async function searchAllLivePortals(options: {
   q: string;
   country?: string;
+  /** Several countries at once (a region); `country` is then ignored. */
+  countries?: string[];
+  sector?: string;
+  /** Part of the buyer name; applied to the results. */
+  buyer?: string;
   limit?: number;
 }): Promise<LivePortalSearchResult> {
   const q = sanitizePortalQuery(options.q) || "all";
-  const country = (options.country || "ALL").toUpperCase();
+  const countries = options.countries ?? [];
+  const country = countries.length > 0 ? "ALL" : (options.country || "ALL").toUpperCase();
   const limit = Math.max(1, Math.min(options.limit ?? 10, 20));
+  const sector = sectorById(options.sector ?? "");
+  const buyer = foldText(options.buyer ?? "");
 
-  const isGlobal = country === "ALL";
-  const isUs = country === "US";
-  const isFr = country === "FR";
-  const isEu = Boolean(ISO2_TO_ISO3[country]);
+  const isGlobal = country === "ALL" && countries.length === 0;
+  const wanted = countries.length > 0 ? countries : [country];
+  const euWanted = wanted.filter((c) => ISO2_TO_ISO3[c]);
 
-  const includeTed = isGlobal || isEu;
-  const includeBoamp = isGlobal || isFr;
-  const includeSam = isGlobal || isUs;
-  const includeWb = isGlobal || (!isUs && !isEu);
-  const includeUkcf = isGlobal || country === "GB";
+  const includeTed = isGlobal || euWanted.length > 0;
+  const includeBoamp = isGlobal || wanted.includes("FR");
+  const includeSam = isGlobal || wanted.includes("US");
+  const includeWb = isGlobal || wanted.some((c) => c !== "US" && !ISO2_TO_ISO3[c]);
+  const includeUkcf = isGlobal || wanted.includes("GB");
   // Prozorro has no keyword search, so it is only read when Ukraine is asked for.
-  const includeProzorro = country === "UA";
-  const includeSecop = isGlobal || country === "CO";
+  const includeProzorro = wanted.includes("UA");
+  const includeSecop = isGlobal || wanted.includes("CO");
 
   const activeCount = [includeTed, includeBoamp, includeSam, includeWb, includeUkcf, includeProzorro, includeSecop].filter(
     Boolean
   ).length;
-  const perPortal = Math.max(2, Math.ceil(limit / Math.max(1, activeCount)));
+  // Results filtered after the fetch need the widest page the portals are asked for.
+  const perPortal = sector || buyer ? 20 : Math.max(2, Math.ceil(limit / Math.max(1, activeCount)));
+  // shortcut: BOAMP, World Bank and SAM.gov take one keyword parameter, so a sector alone is searched by
+  // its first word only; send every synonym once those fetchers can OR them.
+  const keyword = (lang: "en" | "fr") => (q === "all" && sector ? sector.synonyms[lang][0] : q);
+  // A page filtered here counts only what matched: the portal's own total is for the unfiltered query.
+  const narrow = (page: PortalPage, bySector = true): PortalPage => {
+    if (!buyer && !(bySector && sector)) return page;
+    const items = page.items.filter(
+      (n) =>
+        (!buyer || foldText(n.buyer_name).includes(buyer)) &&
+        (!bySector || !sector || noticeMatchesSector(n.cpv_codes, `${n.title} ${n.description}`, sector.id))
+    );
+    return { total: items.length, items };
+  };
 
   const fetchedAt: number[] = [];
   const run = async (
@@ -669,7 +711,7 @@ export async function searchAllLivePortals(options: {
     load: () => Promise<PortalPage>
   ): Promise<PortalPage> => {
     if (!include) return { total: 0, items: [] };
-    const key = JSON.stringify([portal, q.toLowerCase(), country, perPortal]);
+    const key = JSON.stringify([portal, q.toLowerCase(), country, countries, sector?.id ?? "", perPortal]);
     const entry = cachedSearch(key, load);
     const page = await entry.page;
     fetchedAt.push(entry.at);
@@ -678,15 +720,24 @@ export async function searchAllLivePortals(options: {
   const samUnconfigured = includeSam && !process.env.SAM_GOV_API_KEY?.trim();
 
   const [tedRes, boampRes, wbRes, samRes, ukcfRes, prozorroRes, secopRes] = await Promise.allSettled([
-    run("TED_EU", includeTed, () => fetchTedNotices(q, country, perPortal)),
-    run("BOAMP_FR", includeBoamp, () => fetchBoampNotices(q, perPortal)),
-    run("WORLD_BANK", includeWb, () => fetchWorldBankNotices(q, country, perPortal)),
+    run("TED_EU", includeTed, () =>
+      fetchTedNotices(q, country, perPortal, sector?.id, countries.length > 0 ? euWanted : [])
+    ).then((page) => narrow(page, false)), // TED has already filtered by CPV
+    run("BOAMP_FR", includeBoamp, () => fetchBoampNotices(keyword("fr"), perPortal)).then((page) => narrow(page)),
+    run("WORLD_BANK", includeWb, () => fetchWorldBankNotices(keyword("en"), country, perPortal, countries))
+      .then((page) =>
+        // A country list leaves the portal's country names on the notices; read them back as codes.
+        countries.length > 0
+          ? { ...page, items: page.items.map((n) => ({ ...n, country: countryFromName(n.country) ?? n.country })) }
+          : page
+      )
+      .then((page) => narrow(page)),
     samUnconfigured
       ? Promise.reject(new Error(SAM_KEY_MISSING))
-      : run("SAM_GOV", includeSam, () => fetchSamGovNotices(q, perPortal)),
-    run("UK_CONTRACTS_FINDER", includeUkcf, () => searchUkContractsFinder(q, perPortal)),
-    run("PROZORRO_UA", includeProzorro, () => searchProzorro(q, perPortal)),
-    run("SECOP_CO", includeSecop, () => searchSecop(q, perPortal)),
+      : run("SAM_GOV", includeSam, () => fetchSamGovNotices(keyword("en"), perPortal)).then((page) => narrow(page)),
+    run("UK_CONTRACTS_FINDER", includeUkcf, () => searchUkContractsFinder(keyword("en"), perPortal)).then((page) => narrow(page)),
+    run("PROZORRO_UA", includeProzorro, () => searchProzorro(q, Math.min(perPortal, 8))).then((page) => narrow(page)),
+    run("SECOP_CO", includeSecop, () => searchSecop(q, perPortal)).then((page) => narrow(page)),
   ]);
   const pageOf = (res: PromiseSettledResult<PortalPage>): PortalPage =>
     res.status === "fulfilled" ? res.value : { total: 0, items: [] };

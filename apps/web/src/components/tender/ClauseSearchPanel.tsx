@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, ChevronDown, Copy, Download, MessageSquareText, Search } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Copy, Download, MessageSquareText, Package, Search } from "lucide-react";
 import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
 import { ExternalTextLink } from "@/components/tender/NoticeFacts";
+import { ProductSearchPanel } from "@/components/tender/ProductSearchPanel";
 import { calendarDay, portalName, portalSearchUrl, relativeDay, SOURCE_PORTALS, type SourceKey } from "@/components/tender/lifecycle";
 import { reimportedTenders } from "@/components/tender/reimported";
 import { Button, EmptyState, Input, PageHeader, Panel, Select, Skeleton, StatusBadge } from "@/components/ui";
@@ -17,6 +18,8 @@ import {
 } from "@/lib/bffClient";
 import { formatMoney, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { ISO2_CODES } from "@/lib/portalNormalize";
+import { foldText, noticeMatchesSector, SECTORS } from "@/lib/sectors";
 import type {
   AskGroundedResponse,
   LivePortalNotice,
@@ -29,6 +32,7 @@ import type {
 // Last complete search, so coming Back shows it at once. A page reload searches again.
 let lastSearch: {
   key: string;
+  filters: { sector: string; buyer: string };
   results: TenderSearchItem[];
   live: LivePortalSearchResponse;
 } | null = null;
@@ -53,14 +57,14 @@ const EXAMPLE_QUERIES = {
   fr: ["pompes à eau", "solaire", "équipement hospitalier"],
 };
 
-// The question parser reads English.
 const QUESTION_CHIPS = [
   "Which water tenders are open in Egypt?",
   "What electronics tenders are open in the US?",
   "What solar tenders are open in France?",
+  "Which fertiliser tenders are open in Africa this month?",
 ];
 
-const COUNTRIES = ["FR", "DE", "ES", "IT", "US", "EG", "MA", "KE", "NG", "IN", "BR", "PL", "NL", "SA"];
+const COUNTRIES = ISO2_CODES;
 
 const SOURCE_KEYS = Object.keys(SOURCE_PORTALS) as SourceKey[];
 
@@ -88,15 +92,17 @@ function highlightMatch(text: string, query: string) {
   );
 }
 
-function renderBracketCitations(text: string) {
+/** A cited reference links to its official notice when that notice is among the results. */
+function renderBracketCitations(text: string, links: Map<string, string>) {
   return text
     .replace(/\*\*/g, "")
+    .replace(/\s*\|\s*https?:\/\/\S+/g, "")
     .replace(/\b(TED_EU|BOAMP_FR|WORLD_BANK|SAM_GOV)\b/g, portalName)
     .split(/(\[[A-Za-z0-9._/-]+\])/g)
     .map((part, idx) =>
       /^\[[A-Za-z0-9._/-]+\]$/.test(part) ? (
         <span key={idx} className="font-mono text-xs font-medium text-accent-text">
-          {part}
+          {links.has(part.slice(1, -1)) ? <ExternalTextLink href={links.get(part.slice(1, -1))!}>{part}</ExternalTextLink> : part}
         </span>
       ) : (
         part
@@ -109,7 +115,8 @@ const isModelAnswer = (res: AskGroundedResponse) =>
   !["deterministic", "offline_fixture"].includes(res.provider) &&
   !["DETERMINISTIC_FALLBACK", "NO_MATCHING_NOTICES"].includes(res.grounding_status);
 
-function GroundedAnswerLines({ answer }: { answer: string }) {
+function GroundedAnswerLines({ answer, notices }: { answer: string; notices: LivePortalNotice[] }) {
+  const links = new Map(notices.map((n) => [n.external_ref, n.official_url]));
   const lines = answer
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -120,11 +127,11 @@ function GroundedAnswerLines({ answer }: { answer: string }) {
       {lines.map((line, idx) =>
         /^[-•*]\s+/.test(line) ? (
           <p key={idx} className="border-t border-border pt-2">
-            {renderBracketCitations(line.replace(/^[-•*]\s+/, ""))}
+            {renderBracketCitations(line.replace(/^[-•*]\s+/, ""), links)}
           </p>
         ) : (
           <p key={idx} className="font-medium text-foreground">
-            {renderBracketCitations(line)}
+            {renderBracketCitations(line, links)}
           </p>
         )
       )}
@@ -154,7 +161,7 @@ export function ClauseSearchPanel({
   onTenderImported,
 }: ClauseSearchPanelProps) {
   const { locale, t } = useI18n();
-  const [mode, setMode] = useState<"search" | "ask">("search");
+  const [mode, setMode] = useState<"search" | "ask" | "product">("search");
   const startQuery = initialQuery.trim();
   const startCountry = COUNTRIES.includes(initialCountry)
     ? initialCountry
@@ -168,6 +175,8 @@ export function ClauseSearchPanel({
   const searchSeq = useRef(0);
   const [question, setQuestion] = useState(QUESTION_CHIPS[0]);
   const [countryFilter, setCountryFilter] = useState<string>(startCountry);
+  const [sectorFilter, setSectorFilter] = useState(restored?.filters.sector ?? "");
+  const [buyerFilter, setBuyerFilter] = useState(restored?.filters.buyer ?? "");
   const [results, setResults] = useState<TenderSearchItem[]>(restored?.results ?? []);
   const [liveData, setLiveData] = useState<LivePortalSearchResponse | null>(
     restored?.live ?? null
@@ -180,17 +189,20 @@ export function ClauseSearchPanel({
   const [failed, setFailed] = useState<{ portals: boolean; list: boolean }>({ portals: false, list: false });
   const [importFailed, setImportFailed] = useState<{ id: string; status: number } | null>(null);
 
+  const filters = { sector: sectorFilter, buyer: buyerFilter };
+
   const runSearch = useCallback(
-    async (q: string, country: string) => {
-      const trimmed = q.trim();
+    async (q: string, country: string, filters: { sector: string; buyer: string }) => {
+      const narrowed = { sector: filters.sector, buyer: filters.buyer.trim() };
+      const trimmed = q.trim() || (narrowed.sector || narrowed.buyer ? "all" : "");
       if (!trimmed) return;
       const seq = ++searchSeq.current;
       onSearch(trimmed, country);
       setLoading(true);
       setFailed({ portals: false, list: false });
       const [localRes, liveRes] = await Promise.allSettled([
-        searchTenders(trimmed, 15),
-        searchLivePortals(trimmed, country, 12),
+        searchTenders(trimmed, 15, { ...narrowed, country }),
+        searchLivePortals(trimmed, country, 12, narrowed),
       ]);
       if (seq !== searchSeq.current) return; // a newer search replaced this one
 
@@ -200,6 +212,7 @@ export function ClauseSearchPanel({
       if (localRes.status === "fulfilled" && liveRes.status === "fulfilled") {
         lastSearch = {
           key: searchKey(trimmed, country),
+          filters: narrowed,
           results: localRes.value.items,
           live: liveRes.value,
         };
@@ -233,7 +246,7 @@ export function ClauseSearchPanel({
   );
 
   useEffect(() => {
-    if (!restored) void runSearch(startQuery, startCountry); // no-op without a query
+    if (!restored) void runSearch(startQuery, startCountry, { sector: "", buyer: "" }); // no-op without a query
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -250,7 +263,7 @@ export function ClauseSearchPanel({
       setMode("search");
       setCountryFilter(externalCountry);
       const nextQ = query.trim() || "all";
-      void runSearch(nextQ, externalCountry);
+      void runSearch(nextQ, externalCountry, filters);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [externalCountry]);
@@ -278,13 +291,13 @@ export function ClauseSearchPanel({
     if (mode === "ask") {
       void runAsk(question);
     } else {
-      void runSearch(query, countryFilter);
+      void runSearch(query, countryFilter, filters);
     }
   };
 
   const handleCountryClick = (code: string) => {
     setCountryFilter(code);
-    void runSearch(query, code);
+    void runSearch(query, code, filters);
   };
 
   const filteredTenders = useMemo(() => {
@@ -301,6 +314,8 @@ export function ClauseSearchPanel({
       if (countryFilter !== "ALL" && aw.buyer_country !== countryFilter) {
         return false;
       }
+      if (sectorFilter && !noticeMatchesSector([aw.cpv_code], aw.title, sectorFilter)) return false;
+      if (!foldText(aw.buyer_name).includes(foldText(buyerFilter))) return false;
       if (isAll) return true;
       const haystack = [
         aw.notice_ref,
@@ -317,7 +332,7 @@ export function ClauseSearchPanel({
         .toLowerCase();
       return tokens.every((tok) => haystack.includes(tok));
     });
-  }, [awards, searched, countryFilter]);
+  }, [awards, searched, countryFilter, sectorFilter, buyerFilter]);
 
   const liveItems: LivePortalNotice[] =
     mode === "ask" && askResult ? askResult.notices : (liveData?.items ?? []);
@@ -325,6 +340,9 @@ export function ClauseSearchPanel({
   const stale = loading && hasResults;
   const fr = locale === "fr";
   const regions = new Intl.DisplayNames([locale], { type: "region" });
+  const countryOptions = COUNTRIES.map((code) => ({ code, name: regions.of(code) ?? code })).sort((a, b) =>
+    a.name.localeCompare(b.name, locale)
+  );
   const highlight = mode === "ask" ? (askResult?.extracted_query ?? "") : (searched ?? "");
   const count = (value: number) => value.toLocaleString(fr ? "fr-FR" : "en-GB");
   const shownLive = mode === "search" ? liveData : null;
@@ -334,7 +352,7 @@ export function ClauseSearchPanel({
     hasResults && !loading && !failed.portals && !failed.list &&
     liveItems.length === 0 && filteredTenders.length === 0 && filteredAwards.length === 0;
   const retry = (
-    <Button onClick={() => void (mode === "ask" ? runAsk(question) : runSearch(query, countryFilter))}>
+    <Button onClick={() => void (mode === "ask" ? runAsk(question) : runSearch(query, countryFilter, filters))}>
       {fr ? "Réessayer" : "Retry"}
     </Button>
   );
@@ -361,6 +379,15 @@ export function ClauseSearchPanel({
             : "Search public notices and your own list, then import the ones worth a bid."
         }
         actions={
+          <>
+          <Button variant="ghost" data-testid="product-mode-btn" onClick={() => setMode(mode === "product" ? "search" : "product")}>
+            {mode === "product" ? (
+              <Search className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Package className="h-4 w-4" aria-hidden="true" />
+            )}
+            {mode === "product" ? (fr ? "Recherche par mots-clés" : "Search by keyword") : fr ? "Recherche par produit" : "Search by product"}
+          </Button>
           <Button variant="ghost" data-testid="ask-mode-btn" onClick={() => setMode(mode === "ask" ? "search" : "ask")}>
             {mode === "ask" ? (
               <Search className="h-4 w-4" aria-hidden="true" />
@@ -369,16 +396,19 @@ export function ClauseSearchPanel({
             )}
             {mode === "ask" ? (fr ? "Recherche par mots-clés" : "Search by keyword") : fr ? "Poser une question" : "Ask a question"}
           </Button>
+          </>
         }
       />
 
+      {mode === "product" ? <ProductSearchPanel /> : (
+      <>
       <Panel>
         <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
           <div className="min-w-0 flex-1">
             {mode === "ask" ? (
               <Input
                 type="text"
-                aria-label={fr ? "Votre question (en anglais)" : "Your question"}
+                aria-label={fr ? "Votre question" : "Your question"}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 data-testid="ask-question-input"
@@ -403,9 +433,9 @@ export function ClauseSearchPanel({
                 onChange={(e) => handleCountryClick(e.target.value)}
               >
                 <option value="ALL">{fr ? "Tous les pays" : "All countries"}</option>
-                {COUNTRIES.map((code) => (
+                {countryOptions.map(({ code, name }) => (
                   <option key={code} value={code}>
-                    {regions.of(code)}
+                    {name}
                   </option>
                 ))}
               </Select>
@@ -415,6 +445,38 @@ export function ClauseSearchPanel({
             {mode === "ask" ? (fr ? "Demander" : "Ask") : fr ? "Rechercher" : "Search"}
           </Button>
         </form>
+        {mode === "search" ? (
+          <form onSubmit={handleSubmit} className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <div className="min-w-0 sm:w-72">
+              <Select
+                aria-label={fr ? "Secteur" : "Sector"}
+                data-testid="search-sector-filter"
+                value={sectorFilter}
+                onChange={(e) => {
+                  setSectorFilter(e.target.value);
+                  void runSearch(query, countryFilter, { ...filters, sector: e.target.value });
+                }}
+              >
+                <option value="">{fr ? "Tous les secteurs" : "All sectors"}</option>
+                {SECTORS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s[locale]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="min-w-0 flex-1">
+              <Input
+                type="text"
+                aria-label={fr ? "Acheteur" : "Buyer"}
+                placeholder={fr ? "Acheteur (une partie du nom), puis Entrée" : "Buyer (part of the name), then Enter"}
+                value={buyerFilter}
+                onChange={(e) => setBuyerFilter(e.target.value)}
+                data-testid="search-buyer-filter"
+              />
+            </div>
+          </form>
+        ) : null}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted">{fr ? "Exemples :" : "Examples:"}</span>
           {(mode === "ask" ? QUESTION_CHIPS : EXAMPLE_QUERIES[locale]).map((term) => (
@@ -428,7 +490,7 @@ export function ClauseSearchPanel({
                   void runAsk(term);
                 } else {
                   setQuery(term);
-                  void runSearch(term, countryFilter);
+                  void runSearch(term, countryFilter, filters);
                 }
               }}
             >
@@ -496,7 +558,13 @@ export function ClauseSearchPanel({
               </>
             }
           >
-            <GroundedAnswerLines answer={askResult.answer} />
+            {askResult.applied_filters ? (
+              <p className="mb-3 text-sm text-secondary" data-testid="ask-applied-filters">
+                {fr ? "Filtres appliqués : " : "Filters applied: "}
+                {askResult.applied_filters}
+              </p>
+            ) : null}
+            <GroundedAnswerLines answer={askResult.answer} notices={askResult.notices} />
           </Panel>
         ) : null}
 
@@ -675,6 +743,8 @@ export function ClauseSearchPanel({
           </Panel>
         ) : null}
       </div>
+      </>
+      )}
     </div>
   );
 }
