@@ -44,6 +44,7 @@ import type {
   TransitionSectionRequest,
   TransitionSectionResponse,
   TenderArchiveResponse,
+  TenderRemindersResponse,
   DocumentUploadResult,
   TenderItem,
   TenderItemsResponse,
@@ -427,6 +428,22 @@ export async function archiveTender(tenderId: string, reason?: string): Promise<
   return requestBff<TenderArchiveResponse>(`/api/bff/tenders/${encodeURIComponent(tenderId)}/archive`, {
     method: "POST",
     body: JSON.stringify({ reason }),
+  });
+}
+
+export async function getTenderReminders(tenderId: string): Promise<TenderRemindersResponse> {
+  return requestBff<TenderRemindersResponse>(`${tenderPath(tenderId)}/reminders`);
+}
+
+export async function saveTenderReminders(
+  tenderId: string,
+  leadDays: number[],
+  idempotencyKey: string
+): Promise<TenderRemindersResponse> {
+  return requestBff<TenderRemindersResponse>(`${tenderPath(tenderId)}/reminders`, {
+    method: "PUT",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ lead_days: leadDays }),
   });
 }
 

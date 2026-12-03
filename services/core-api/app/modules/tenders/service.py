@@ -5,13 +5,15 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
 from app.db.models import MarketAwardRecord, OutboxEvent, Tender
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
+from app.modules.deadlines.service import reminder_events
+from app.modules.diff.repository import DiffRepository
 from app.modules.governance.repository import GovernanceRepository
 from app.modules.items.schemas import MAX_ITEMS, DeliveryPlace, OfficialItem
 from app.modules.tenders.repository import TenderFilters, TenderRepository
@@ -120,6 +122,45 @@ class TenderArchiveResponse(BaseModel):
 
     tender_id: UUID
     archived_at: datetime | None = None
+
+
+class ReminderLeadDaysRequest(BaseModel):
+    """Days before a deadline at which to remind: 1 to 5 distinct values, each 1 to 90."""
+
+    lead_days: list[int] = Field(min_length=1, max_length=5)
+
+    @field_validator("lead_days")
+    @classmethod
+    def _valid_days(cls, days: list[int]) -> list[int]:
+        if any(d < 1 or d > 90 for d in days):
+            raise ValueError("each lead day must be between 1 and 90")
+        if len(set(days)) != len(days):
+            raise ValueError("lead days must be unique")
+        return sorted(days, reverse=True)
+
+
+class ScheduledReminder(BaseModel):
+    kind: Literal["CLOSING", "ENQUIRY"]
+    scheduled_for_utc: datetime
+
+
+class RemindersResponse(BaseModel):
+    """Reminder lead days of the tender and the reminders still pending for its current version."""
+
+    lead_days: list[int]
+    scheduled: list[ScheduledReminder]
+
+
+def _reminders_response(lead_days: list[int], events: list[OutboxEvent]) -> RemindersResponse:
+    scheduled = [
+        ScheduledReminder(
+            kind="ENQUIRY" if "_ENQUIRY_" in event.event_type else "CLOSING",
+            scheduled_for_utc=event.scheduled_for_utc,
+        )
+        for event in sorted(events, key=lambda e: e.scheduled_for_utc or datetime.max.replace(tzinfo=UTC))
+        if event.scheduled_for_utc is not None
+    ]
+    return RemindersResponse(lead_days=list(lead_days), scheduled=scheduled)
 
 
 class TenderDetailResponse(TenderSummaryItem):
@@ -247,6 +288,7 @@ class TenderService:
         self._idempotency = idempotency_service or IdempotencyService()
         self._audit = AuditService()
         self._users = GovernanceRepository()
+        self._diff = DiffRepository()
 
     async def search_tenders(
         self,
@@ -318,6 +360,83 @@ class TenderService:
             award_notice_url=award_url,
             delivery_place=await self._repository.get_delivery_place(session, rows[0][0]),
         )
+
+    async def get_reminders(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> RemindersResponse:
+        tender = await self._repository.get_tender(session, tenant_id, tender_id)
+        if tender is None:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+        pending = await self._repository.list_pending_reminders(session, tenant_id, tender_id)
+        return _reminders_response(tender.reminder_lead_days, pending)
+
+    async def set_reminders(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        idempotency_key: str,
+        lead_days: list[int],
+    ) -> RemindersResponse:
+        """Replace the lead days and the pending reminders of the current version; any user of the tenant may."""
+        await set_tenant_context(session, tenant_id)
+        endpoint = f"PUT:/api/v1/tenders/{tender_id}/reminders"
+        request_hash = self._idempotency.compute_request_hash({"lead_days": lead_days})
+
+        # Authorize before returning a replay: cached responses are not keyed by actor.
+        if await self._users.get_user_role(session, tenant_id, actor_id) is None:
+            raise HTTPException(status_code=403, detail={"code": "UNKNOWN_ACTOR"})
+        tender = await self._repository.lock_tender(session, tenant_id, tender_id)
+        if tender is None:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+        cached = await self._idempotency.get_cached_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+        )
+        if cached is not None:
+            return RemindersResponse.model_validate(cached["body"])
+
+        version = await self._repository.get_current_version(session, tender)
+        tender.reminder_lead_days = lead_days
+        cancelled = await self._diff.cancel_pending_deadline_reminders(session, tenant_id, tender_id)
+        events = reminder_events(tender, version, lead_days, datetime.now(UTC)) if version is not None else []
+        session.add_all(events)
+        details = {"lead_days": lead_days, "cancelled": cancelled, "scheduled": len(events)}
+        session.add(
+            OutboxEvent(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                tender_id=tender_id,
+                event_type="REMINDERS_UPDATED",
+                status="PENDING",
+                payload_json=details,
+            )
+        )
+        await self._audit.append_audit_event(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=tender_id,
+            actor_id=actor_id,
+            action="REMINDERS_UPDATED",
+            entity_type="tender",
+            entity_id=tender_id,
+            payload=details,
+        )
+
+        result = _reminders_response(lead_days, events)
+        await self._idempotency.save_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+            response_status=200,
+            response_body_json=result.model_dump(mode="json"),
+        )
+        await session.commit()
+        return result
 
     async def set_archived(
         self,

@@ -6,6 +6,7 @@ import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
 import { formatDeliveryPlaces, ItemsPanel } from "@/components/tender/ItemsPanel";
 import { AwardPanel, CheckedLine, ExternalTextLink, NoticeBadge } from "@/components/tender/NoticeFacts";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
+import { RemindersPanel } from "@/components/tender/RemindersPanel";
 import { reimportedTenders } from "@/components/tender/reimported";
 import { RemoveTenderDialog } from "@/components/tender/RemoveTenderDialog";
 import { Button, EmptyState, PageHeader, Panel, Skeleton, StatusBadge } from "@/components/ui";
@@ -333,6 +334,8 @@ export function TenderWorkspaceView({
           </ul>
         </Panel>
       ) : null}
+
+      {closed || archived ? null : <RemindersPanel tenderId={tenderId} refreshKey={refreshKey} />}
 
       <ItemsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
 

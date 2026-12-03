@@ -198,6 +198,16 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/reminders": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "put": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/restore": {
       "post": [
         "200",
@@ -1254,6 +1264,24 @@
         "recorded"
       ]
     },
+    "ReminderLeadDaysRequest": {
+      "required": [
+        "lead_days"
+      ],
+      "properties": [
+        "lead_days"
+      ]
+    },
+    "RemindersResponse": {
+      "required": [
+        "lead_days",
+        "scheduled"
+      ],
+      "properties": [
+        "lead_days",
+        "scheduled"
+      ]
+    },
     "SanctionsGateSummaryDTO": {
       "required": [
         "blocked_count",
@@ -1268,6 +1296,16 @@
         "flagged_count",
         "needs_review_count",
         "status"
+      ]
+    },
+    "ScheduledReminder": {
+      "required": [
+        "kind",
+        "scheduled_for_utc"
+      ],
+      "properties": [
+        "kind",
+        "scheduled_for_utc"
       ]
     },
     "SectionReapprovalItem": {

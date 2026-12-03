@@ -19,6 +19,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     BID_SECTION_TRANSITIONED: "Bid section status changed",
     TENDER_IMPORTED_LIVE: "Live tender imported",
     TENDER_ARCHIVED: "Tender removed from the list",
+    REMINDERS_UPDATED: "Reminders changed",
     TENDER_RESTORED: "Tender restored to the list",
     PENDING: "Pending",
     CANCELLED: "Cancelled",
@@ -84,6 +85,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     BID_SECTION_TRANSITIONED: "Statut d'une section modifié",
     TENDER_IMPORTED_LIVE: "Appel d'offres importé",
     TENDER_ARCHIVED: "Appel d'offres retiré de la liste",
+    REMINDERS_UPDATED: "Rappels modifiés",
     TENDER_RESTORED: "Appel d'offres restauré dans la liste",
     PENDING: "En attente",
     CANCELLED: "Annulé",
@@ -137,7 +139,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
 
 /** Unknown codes are returned unchanged. */
 export function codeLabel(code: string, locale: Locale): string {
-  const key = code.toUpperCase().replace(/^DEADLINE_REMINDER_V\d+$/, "DEADLINE_REMINDER");
+  const key = code.toUpperCase().replace(/^DEADLINE_REMINDER(_ENQUIRY)?_V\d+$/, "DEADLINE_REMINDER");
   return LABELS[locale][key] ?? code;
 }
 
