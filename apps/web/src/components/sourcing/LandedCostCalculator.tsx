@@ -1,18 +1,22 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Calculator, Info } from "lucide-react";
+import { Info } from "lucide-react";
+import { Button, Drawer, Field, Input, Select, StatusBadge } from "@/components/ui";
 import { BffHttpError, calculateLandedCost } from "@/lib/bffClient";
+import { formatMoney } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { percentToDecimalFraction, isPercentageInRange } from "@/lib/percent";
 import type {
   IncotermType,
   LandedCostCalculateResponse,
   PricingBasisType,
 } from "@/lib/types";
-import { isPercentageInRange, percentToDecimalFraction } from "@/lib/percent";
 
 interface LandedCostCalculatorProps {
   tenderId: string;
+  open: boolean;
+  onClose: () => void;
 }
 
 const INCOTERMS: IncotermType[] = ["EXW", "FOB", "CIF", "CIP", "DAP", "DDP"];
@@ -23,8 +27,11 @@ function isValidNonNegativeDecimal(raw: string): boolean {
   return DECIMAL_RE.test(raw.trim());
 }
 
-
-export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
+export function LandedCostCalculator({
+  tenderId,
+  open,
+  onClose,
+}: LandedCostCalculatorProps) {
   const { locale, t } = useI18n();
   const isFr = locale === "fr";
 
@@ -46,6 +53,15 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function clearFieldError(key: string) {
+    if (!fieldErrors[key]) return;
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }
 
   function validateInputs(): Record<string, string> {
     const errs: Record<string, string> = {};
@@ -126,310 +142,304 @@ export function LandedCostCalculator({ tenderId }: LandedCostCalculatorProps) {
     }
   }
 
-  const pricingBasisLabel = (basis: PricingBasisType): string => {
-    if (basis === "CONFIRMED_QUOTE") {
-      return isFr ? "Devis confirmé" : "Confirmed Quote";
-    }
-    return isFr ? "Estimation initiale" : "Initial Estimate";
-  };
-
-  const moneyFields = [
-    {
-      key: "goodsValue",
-      label: isFr ? "Valeur des marchandises *" : "Goods Value *",
-      placeholder: isFr ? "ex. 100000.0000" : "e.g. 100000.0000",
-      val: goodsValue,
-      set: setGoodsValue,
-    },
-    {
-      key: "exportFreight",
-      label: isFr ? "Fret export" : "Export Freight",
-      placeholder: "0.0000",
-      val: exportFreight,
-      set: setExportFreight,
-    },
-    {
-      key: "marineInsurance",
-      label: isFr ? "Assurance maritime" : "Marine Insurance",
-      placeholder: "0.0000",
-      val: marineInsurance,
-      set: setMarineInsurance,
-    },
-    {
-      key: "customsDutyPercent",
-      label: isFr ? "Taux de droits de douane (%)" : "Customs Duty Rate (%)",
-      placeholder: isFr ? "ex. 5 (pour 5 %)" : "e.g. 5 (for 5%)",
-      val: customsDutyPercent,
-      set: setCustomsDutyPercent,
-    },
-    {
-      key: "portHandling",
-      label: isFr ? "Manutention portuaire" : "Port Handling",
-      placeholder: "0.0000",
-      val: portHandling,
-      set: setPortHandling,
-    },
-    {
-      key: "inlandTransport",
-      label: isFr ? "Transport intérieur" : "Inland Transport",
-      placeholder: "0.0000",
-      val: inlandTransport,
-      set: setInlandTransport,
-    },
-    {
-      key: "bankGuaranteeFee",
-      label: isFr ? "Frais de garantie bancaire" : "Bank Guarantee Fee",
-      placeholder: "0.0000",
-      val: bankGuaranteeFee,
-      set: setBankGuaranteeFee,
-    },
-  ];
+  const pricingBasisLabel = (basis: PricingBasisType): string =>
+    basis === "CONFIRMED_QUOTE"
+      ? isFr
+        ? "Devis confirmé"
+        : "Confirmed quote"
+      : isFr
+        ? "Estimation initiale"
+        : "Initial estimate";
 
   return (
-    <section
-      className="glass-panel rounded-xl p-6"
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={t("suppliers.landedCostTitle")}
+      description={
+        isFr
+          ? "Calcul Incoterms 2020 exact à partir de la valeur des marchandises."
+          : "Incoterms 2020 calculation with exact decimal arithmetic."
+      }
       data-testid="landed-cost-calculator"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-        <div className="flex items-center gap-2.5">
-          <Calculator className="h-4 w-4 text-primary" />
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-              {t("suppliers.landedCostTitle")}
-            </h2>
-            <p className="text-xs text-muted">
-              {isFr
-                ? "Incoterms 2020 · Calcul exact à 4 décimales"
-                : "Incoterms 2020 · Exact 4-decimal arithmetic"}
-            </p>
-          </div>
-        </div>
-        <span
-          className={`rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${
-            pricingBasis === "CONFIRMED_QUOTE"
-              ? "border-success/30 bg-success/10 text-success"
-              : "border-caution/30 bg-caution/10 text-caution"
-          }`}
-        >
-          {pricingBasisLabel(pricingBasis)}
-        </span>
-      </div>
-
-      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-5 space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="space-y-1 text-xs">
-            <span className="font-medium text-[var(--text-secondary)]">
-              Incoterm 2020
-            </span>
-            <select
-              value={incoterm}
-              onChange={(e) => setIncoterm(e.target.value as IncotermType)}
-              className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
-            >
-              {INCOTERMS.map((term) => (
-                <option key={term} value={term}>
-                  {term}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="space-y-1 text-xs">
-            <span className="font-medium text-[var(--text-secondary)]">
-              {isFr ? "Base tarifaire" : "Pricing Basis"}
-            </span>
-            <select
-              value={pricingBasis}
-              onChange={(e) => setPricingBasis(e.target.value as PricingBasisType)}
-              className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
-            >
-              <option value="CONFIRMED_QUOTE">
-                {pricingBasisLabel("CONFIRMED_QUOTE")}
-              </option>
-              <option value="INITIAL_ESTIMATE">
-                {pricingBasisLabel("INITIAL_ESTIMATE")}
-              </option>
-            </select>
-          </label>
-
-          <label className="space-y-1 text-xs">
-            <span className="font-medium text-[var(--text-secondary)]">
-              {isFr ? "Devise" : "Currency"}
-            </span>
-            <input
-              type="text"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-              maxLength={10}
-              placeholder="EUR"
-              className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
-            />
-          </label>
-
-          <label className="space-y-1 text-xs">
-            <span className="font-medium text-[var(--text-secondary)]">
-              {isFr ? "Délai de transit (jours)" : "Transit Days"}
-            </span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={transitDays}
-              onChange={(e) => {
-                setTransitDays(e.target.value);
-                if (fieldErrors.transitDays) {
-                  setFieldErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.transitDays;
-                    return next;
-                  });
-                }
-              }}
-              placeholder={isFr ? "ex. 18" : "e.g. 18"}
-              className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
-            />
-            {fieldErrors.transitDays && (
-              <p className="text-[11px] text-critical">{fieldErrors.transitDays}</p>
-            )}
-          </label>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {moneyFields.map((field) => (
-            <label key={field.key} className="space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">
-                {field.label}
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={field.val}
-                placeholder={field.placeholder}
-                onChange={(e) => {
-                  field.set(e.target.value);
-                  if (fieldErrors[field.key]) {
-                    setFieldErrors((prev) => {
-                      const next = { ...prev };
-                      delete next[field.key];
-                      return next;
-                    });
-                  }
-                }}
-                className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-primary)] focus:border-[var(--accent-highlight)] focus:outline-none"
-              />
-              {fieldErrors[field.key] && (
-                <p className="text-[11px] text-critical">{fieldErrors[field.key]}</p>
-              )}
-            </label>
-          ))}
-
-          <label className="flex items-center gap-2 self-end rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-            <input
-              type="checkbox"
-              checked={dutyExempt}
-              onChange={(e) => setDutyExempt(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent-primary)]"
-            />
-            <span>{isFr ? "Exonéré de droits" : "Duty Exempt"}</span>
-          </label>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <button
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t("common.close")}
+          </Button>
+          <Button
             type="submit"
-            disabled={loading}
+            form="landed-cost-form"
+            variant="primary"
+            loading={loading}
             data-testid="calculate-landed-cost-btn"
-            className="btn-cta px-5 py-2 text-xs"
           >
-            {loading ? t("common.loading") : t("suppliers.calculate")}
-          </button>
-          {error && (
-            <span className="text-xs text-critical">
-              {t("common.error")}: {error}
-            </span>
-          )}
-        </div>
-      </form>
-
-      {result && (
-        <div
-          className="mt-5 rounded-lg border border-border bg-surface-raised/40 p-4"
-          data-testid="landed-cost-result"
+            {t("suppliers.calculate")}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-6">
+        <form
+          id="landed-cost-form"
+          onSubmit={(e) => void handleSubmit(e)}
+          noValidate
+          className="space-y-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <span
-                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                  result.pricing_basis === "CONFIRMED_QUOTE"
-                    ? "border-success/30 bg-success/10 text-success"
-                    : "border-caution/30 bg-caution/10 text-caution"
-                }`}
+          {/* Goods */}
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold text-foreground">
+              {isFr ? "Marchandises" : "Goods"}
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label={isFr ? "Valeur des marchandises *" : "Goods value *"}
+                id="lc-goods-value"
+                error={fieldErrors.goodsValue}
               >
-                {pricingBasisLabel(result.pricing_basis)}
-              </span>
-              <span className="font-mono text-xs text-secondary">
-                {result.incoterm} · {result.transit_days}
-                {isFr ? " j" : "d"} · {isFr ? "Taux" : "Rate"}{" "}
-                {result.customs_duty_rate}
-              </span>
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={goodsValue}
+                  placeholder={isFr ? "ex. 100000.00" : "e.g. 100000.00"}
+                  onChange={(e) => {
+                    setGoodsValue(e.target.value);
+                    clearFieldError("goodsValue");
+                  }}
+                />
+              </Field>
+              <Field label={isFr ? "Devise" : "Currency"} id="lc-currency">
+                <Input
+                  type="text"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+                  maxLength={10}
+                  placeholder="EUR"
+                />
+              </Field>
+              <Field label="Incoterm 2020" id="lc-incoterm">
+                <Select
+                  value={incoterm}
+                  onChange={(e) => setIncoterm(e.target.value as IncotermType)}
+                >
+                  {INCOTERMS.map((term) => (
+                    <option key={term} value={term}>
+                      {term}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={isFr ? "Base tarifaire" : "Pricing basis"} id="lc-basis">
+                <Select
+                  value={pricingBasis}
+                  onChange={(e) => setPricingBasis(e.target.value as PricingBasisType)}
+                >
+                  <option value="CONFIRMED_QUOTE">{pricingBasisLabel("CONFIRMED_QUOTE")}</option>
+                  <option value="INITIAL_ESTIMATE">{pricingBasisLabel("INITIAL_ESTIMATE")}</option>
+                </Select>
+              </Field>
             </div>
-            <div className="font-mono text-lg font-bold tabular-nums text-primary">
-              {result.breakdown.total_landed_cost} {result.currency}
-            </div>
-          </div>
+          </fieldset>
 
-          {result.normalized_legs.length > 0 && (
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 text-xs text-primary">
-              <Info className="h-4 w-4 shrink-0 text-primary" />
-              <span>
-                {t("suppliers.normalizedNotice")}: {result.normalized_legs.join(", ")}
-              </span>
-            </div>
-          )}
-
-          <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-xs sm:grid-cols-4">
-            {[
-              [
-                isFr ? "Valeur marchandises" : "Goods Value",
-                result.breakdown.goods_value,
-              ],
-              [isFr ? "Fret export" : "Export Freight", result.breakdown.export_freight],
-              [
-                isFr ? "Assurance maritime" : "Marine Insurance",
-                result.breakdown.marine_insurance,
-              ],
-              [isFr ? "Droits de douane" : "Customs Duty", result.breakdown.customs_duty],
-              [
-                isFr ? "Manutention portuaire" : "Port Handling",
-                result.breakdown.port_handling,
-              ],
-              [
-                isFr ? "Transport intérieur" : "Inland Transport",
-                result.breakdown.inland_transport,
-              ],
-              [
-                isFr ? "Garantie bancaire" : "Bank Guarantee Fee",
-                result.breakdown.bank_guarantee_fee,
-              ],
-              [
-                isFr ? "Coût rendu total" : "Total Landed Cost",
-                result.breakdown.total_landed_cost,
-              ],
-            ].map(([label, val]) => (
-              <div
-                key={label}
-                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-raised)] p-2.5"
+          {/* Transport */}
+          <fieldset className="space-y-3 border-t border-border pt-4">
+            <legend className="text-sm font-semibold text-foreground">
+              {isFr ? "Transport" : "Transport"}
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label={isFr ? "Fret export" : "Export freight"}
+                id="lc-export-freight"
+                error={fieldErrors.exportFreight}
               >
-                <div className="text-[10px] uppercase text-[var(--text-muted)]">
-                  {label}
-                </div>
-                <div className="mt-1 font-semibold tabular-nums text-[var(--text-primary)]">
-                  {val}
-                </div>
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={exportFreight}
+                  placeholder="0.00"
+                  onChange={(e) => {
+                    setExportFreight(e.target.value);
+                    clearFieldError("exportFreight");
+                  }}
+                />
+              </Field>
+              <Field
+                label={isFr ? "Assurance maritime" : "Marine insurance"}
+                id="lc-marine-insurance"
+                error={fieldErrors.marineInsurance}
+              >
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={marineInsurance}
+                  placeholder="0.00"
+                  onChange={(e) => {
+                    setMarineInsurance(e.target.value);
+                    clearFieldError("marineInsurance");
+                  }}
+                />
+              </Field>
+              <Field
+                label={isFr ? "Manutention portuaire" : "Port handling"}
+                id="lc-port-handling"
+                error={fieldErrors.portHandling}
+              >
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={portHandling}
+                  placeholder="0.00"
+                  onChange={(e) => {
+                    setPortHandling(e.target.value);
+                    clearFieldError("portHandling");
+                  }}
+                />
+              </Field>
+              <Field
+                label={isFr ? "Transport intérieur" : "Inland transport"}
+                id="lc-inland-transport"
+                error={fieldErrors.inlandTransport}
+              >
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={inlandTransport}
+                  placeholder="0.00"
+                  onChange={(e) => {
+                    setInlandTransport(e.target.value);
+                    clearFieldError("inlandTransport");
+                  }}
+                />
+              </Field>
+              <Field
+                label={isFr ? "Délai de transit (jours)" : "Transit days"}
+                id="lc-transit-days"
+                error={fieldErrors.transitDays}
+              >
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={transitDays}
+                  placeholder={isFr ? "ex. 18" : "e.g. 18"}
+                  onChange={(e) => {
+                    setTransitDays(e.target.value);
+                    clearFieldError("transitDays");
+                  }}
+                />
+              </Field>
+            </div>
+          </fieldset>
+
+          {/* Duty & finance */}
+          <fieldset className="space-y-3 border-t border-border pt-4">
+            <legend className="text-sm font-semibold text-foreground">
+              {isFr ? "Droits & garanties" : "Duty & finance"}
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label={isFr ? "Taux de droits de douane (%)" : "Customs duty rate (%)"}
+                id="lc-duty-rate"
+                error={fieldErrors.customsDutyPercent}
+              >
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={customsDutyPercent}
+                  placeholder={isFr ? "ex. 5 (pour 5 %)" : "e.g. 5 (for 5%)"}
+                  onChange={(e) => {
+                    setCustomsDutyPercent(e.target.value);
+                    clearFieldError("customsDutyPercent");
+                  }}
+                />
+              </Field>
+              <Field
+                label={isFr ? "Frais de garantie bancaire" : "Bank guarantee fee"}
+                id="lc-bank-fee"
+                error={fieldErrors.bankGuaranteeFee}
+              >
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={bankGuaranteeFee}
+                  placeholder="0.00"
+                  onChange={(e) => {
+                    setBankGuaranteeFee(e.target.value);
+                    clearFieldError("bankGuaranteeFee");
+                  }}
+                />
+              </Field>
+            </div>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-foreground sm:min-h-9">
+              <input
+                type="checkbox"
+                checked={dutyExempt}
+                onChange={(e) => setDutyExempt(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>{isFr ? "Exonéré de droits de douane" : "Duty exempt"}</span>
+            </label>
+          </fieldset>
+
+          {error ? (
+            <p role="alert" className="text-sm text-critical">
+              {t("common.error")}: {error}
+            </p>
+          ) : null}
+        </form>
+
+        {result ? (
+          <div
+            data-testid="landed-cost-result"
+            className="space-y-4 border-t border-border pt-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge
+                  code={result.pricing_basis}
+                  label={pricingBasisLabel(result.pricing_basis)}
+                  tone={result.pricing_basis === "CONFIRMED_QUOTE" ? "success" : "caution"}
+                />
+                <span className="text-xs tabular-nums text-secondary">
+                  {result.incoterm} · {result.transit_days}
+                  {isFr ? " j" : "d"}
+                </span>
               </div>
-            ))}
+              <div className="text-lg font-semibold tabular-nums text-foreground">
+                {formatMoney(result.breakdown.total_landed_cost, result.currency, locale)}
+              </div>
+            </div>
+
+            {result.normalized_legs.length > 0 ? (
+              <div className="flex items-start gap-2 rounded-md border border-border bg-surface-raised p-3 text-xs text-secondary">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
+                <span>
+                  {t("suppliers.normalizedNotice")}: {result.normalized_legs.join(", ")}
+                </span>
+              </div>
+            ) : null}
+
+            <dl className="divide-y divide-border rounded-md border border-border text-sm">
+              {[
+                [isFr ? "Valeur marchandises" : "Goods value", result.breakdown.goods_value],
+                [isFr ? "Fret export" : "Export freight", result.breakdown.export_freight],
+                [isFr ? "Assurance maritime" : "Marine insurance", result.breakdown.marine_insurance],
+                [isFr ? "Droits de douane" : "Customs duty", result.breakdown.customs_duty],
+                [isFr ? "Manutention portuaire" : "Port handling", result.breakdown.port_handling],
+                [isFr ? "Transport intérieur" : "Inland transport", result.breakdown.inland_transport],
+                [isFr ? "Garantie bancaire" : "Bank guarantee fee", result.breakdown.bank_guarantee_fee],
+                [isFr ? "Coût rendu total" : "Total landed cost", result.breakdown.total_landed_cost],
+              ].map(([label, val]) => (
+                <div key={label} className="flex items-center justify-between gap-4 px-3 py-2">
+                  <dt className="text-secondary">{label}</dt>
+                  <dd className="font-medium tabular-nums text-foreground">
+                    {formatMoney(val, result.currency, locale)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        </div>
-      )}
-    </section>
+        ) : null}
+      </div>
+    </Drawer>
   );
 }
