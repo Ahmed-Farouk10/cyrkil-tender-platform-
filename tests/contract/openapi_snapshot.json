@@ -186,6 +186,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/bid-sections/{section_key}/reviewer": {
+      "put": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/bids/export": {
       "post": [
         "200",
@@ -206,6 +212,28 @@
     },
     "/api/v1/tenders/{tender_id}/diff": {
       "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/document-versions": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/document-versions/compare": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/document-versions/{version_id}/make-current": {
+      "post": [
         "200",
         "422"
       ]
@@ -471,6 +499,21 @@
         "supplier_id"
       ]
     },
+    "AddVersionRequest": {
+      "required": [
+        "change_note",
+        "document_name",
+        "sha256",
+        "source"
+      ],
+      "properties": [
+        "change_note",
+        "document_name",
+        "extracted_text",
+        "sha256",
+        "source"
+      ]
+    },
     "AddendumIngestRequest": {
       "required": [
         "addendum_ref",
@@ -518,6 +561,24 @@
       "required": [],
       "properties": [
         "reason"
+      ]
+    },
+    "AssignReviewerRequest": {
+      "required": [
+        "reviewer_id"
+      ],
+      "properties": [
+        "reviewer_id"
+      ]
+    },
+    "AssignReviewerResponse": {
+      "required": [
+        "assigned_reviewer_id",
+        "section_key"
+      ],
+      "properties": [
+        "assigned_reviewer_id",
+        "section_key"
       ]
     },
     "AuditLogItem": {
@@ -818,6 +879,28 @@
         "tender_id"
       ]
     },
+    "CompareVersionsResponse": {
+      "required": [
+        "added",
+        "content_changed",
+        "document_name",
+        "from_version",
+        "lines",
+        "removed",
+        "tender_id",
+        "to_version"
+      ],
+      "properties": [
+        "added",
+        "content_changed",
+        "document_name",
+        "from_version",
+        "lines",
+        "removed",
+        "tender_id",
+        "to_version"
+      ]
+    },
     "ConfirmItemRequest": {
       "required": [],
       "properties": [
@@ -1032,6 +1115,16 @@
         "country",
         "nuts",
         "postal_code"
+      ]
+    },
+    "DiffLineItem": {
+      "required": [
+        "op",
+        "text"
+      ],
+      "properties": [
+        "op",
+        "text"
       ]
     },
     "DocumentDTO": {
@@ -1457,6 +1550,16 @@
         "pricing_basis",
         "total_landed_cost",
         "transit_days",
+        "version"
+      ]
+    },
+    "MakeCurrentResponse": {
+      "required": [
+        "reapproval_required_sections",
+        "version"
+      ],
+      "properties": [
+        "reapproval_required_sections",
         "version"
       ]
     },
@@ -2616,6 +2719,40 @@
       "properties": [
         "password",
         "username"
+      ]
+    },
+    "VersionItem": {
+      "required": [
+        "change_note",
+        "document_name",
+        "has_text",
+        "id",
+        "is_current",
+        "recorded_at",
+        "sha256",
+        "source",
+        "version_number"
+      ],
+      "properties": [
+        "change_note",
+        "document_name",
+        "has_text",
+        "id",
+        "is_current",
+        "recorded_at",
+        "sha256",
+        "source",
+        "version_number"
+      ]
+    },
+    "VersionListResponse": {
+      "required": [
+        "tender_id",
+        "versions"
+      ],
+      "properties": [
+        "tender_id",
+        "versions"
       ]
     },
     "WinnerRecord": {
