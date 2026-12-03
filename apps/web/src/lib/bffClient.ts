@@ -36,6 +36,7 @@ import type {
   TenderAlertsResponse,
   MarketAwardsResponse,
   MarketDemandResponse,
+  TenderDetail,
   TenderDiffEnvelope,
   TenderSearchResponse,
   TransitionSectionRequest,
@@ -112,6 +113,10 @@ export async function searchTenders(
 ): Promise<TenderSearchResponse> {
   const params = new URLSearchParams({ q: query, limit: String(limit) });
   return requestBff<TenderSearchResponse>(`/api/bff/tenders/search?${params.toString()}`);
+}
+
+export async function getTender(tenderId: string): Promise<TenderDetail> {
+  return requestBff<TenderDetail>(`/api/bff/tenders/${encodeURIComponent(tenderId)}`);
 }
 
 export async function getBidReadiness(

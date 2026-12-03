@@ -19,7 +19,7 @@ export function SearchView({
 }) {
   const [country, setCountry] = useState<string | undefined>(undefined);
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <ClauseSearchPanel
         initialQuery={initialQuery}
         initialCountry={initialCountry}
@@ -31,7 +31,7 @@ export function SearchView({
       <ConnectorRegistryPanel
         onSelectCountry={(code) => {
           setCountry(code);
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          window.scrollTo({ top: 0 });
         }}
       />
     </div>

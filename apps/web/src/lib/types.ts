@@ -764,6 +764,26 @@ export interface TenderSummaryItem {
   closing_at_utc?: string | null;
   closing_time_published?: boolean;
   buyer_timezone?: string | null;
+  notice_status: NoticeStatus;
+  /** Last successful check against the official source; null means never checked. */
+  last_checked_at: string | null;
+  award: TenderAwardSummary | null;
+}
+
+export type NoticeStatus = "OPEN" | "CANCELLED" | "AWARDED" | "CLOSED";
+
+/** Award facts linked to a tender, as published; absent facts stay null. */
+export interface TenderAwardSummary {
+  notice_ref: string;
+  winner_name: string | null;
+  awarded_value: string | null;
+  currency: string | null;
+  awarded_on: string | null;
+}
+
+export interface TenderDetail extends TenderSummaryItem {
+  official_source_url: string | null;
+  award_notice_url: string | null;
 }
 
 export interface TenderListResponse {
@@ -777,6 +797,8 @@ export interface ImportLiveTenderResponse {
   created: boolean;
   clauses_imported: number;
   is_simulated_seed: boolean;
+  /** The tender was already in the list; it is re-checked against the official source. */
+  already_imported: boolean;
   ai_provider?: string;
 }
 

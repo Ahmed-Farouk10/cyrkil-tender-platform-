@@ -47,6 +47,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/addenda/ingest": {
       "post": [
         "200",
@@ -1080,6 +1086,18 @@
         "total"
       ]
     },
+    "TenderAwardSummary": {
+      "required": [
+        "notice_ref"
+      ],
+      "properties": [
+        "awarded_on",
+        "awarded_value",
+        "currency",
+        "notice_ref",
+        "winner_name"
+      ]
+    },
     "TenderClauseItem": {
       "required": [
         "category",
@@ -1128,6 +1146,39 @@
         "items",
         "tender_id",
         "total"
+      ]
+    },
+    "TenderDetailResponse": {
+      "required": [
+        "buyer_country",
+        "buyer_name",
+        "external_ref",
+        "id",
+        "is_simulated_seed",
+        "sector_code",
+        "source_portal",
+        "status",
+        "title"
+      ],
+      "properties": [
+        "award",
+        "award_notice_url",
+        "buyer_country",
+        "buyer_name",
+        "buyer_timezone",
+        "closing_at_utc",
+        "closing_time_published",
+        "external_ref",
+        "id",
+        "is_simulated_seed",
+        "last_checked_at",
+        "notice_status",
+        "official_source_url",
+        "sector_code",
+        "seed_badge",
+        "source_portal",
+        "status",
+        "title"
       ]
     },
     "TenderDiffResponse": {
@@ -1214,6 +1265,7 @@
         "title"
       ],
       "properties": [
+        "award",
         "buyer_country",
         "buyer_name",
         "buyer_timezone",
@@ -1222,6 +1274,8 @@
         "external_ref",
         "id",
         "is_simulated_seed",
+        "last_checked_at",
+        "notice_status",
         "sector_code",
         "seed_badge",
         "source_portal",

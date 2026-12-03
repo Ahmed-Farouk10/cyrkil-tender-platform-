@@ -15,6 +15,7 @@ from app.db.models import (
     BidSection,
     BoqItem,
     Buyer,
+    MarketAwardRecord,
     OutboxEvent,
     Tender,
     TenderClause,
@@ -210,8 +211,12 @@ class TenderRepository:
         session: AsyncSession,
         tenant_id: UUID,
         limit: int = 50,
-    ) -> list[tuple[Tender, datetime | None, bool, str | None]]:
-        """List all tenders for the tenant (live imported first, then seed)."""
+        tender_id: UUID | None = None,
+    ) -> list[tuple[Tender, datetime | None, bool, str | None, str | None, MarketAwardRecord | None]]:
+        """Tenders of the tenant (live imported first, then seed), or only `tender_id`.
+
+        Each row: tender, active-version deadline fields and source URL, linked award record.
+        """
         await set_tenant_context(session, tenant_id)
         stmt = (
             select(
@@ -219,22 +224,35 @@ class TenderRepository:
                 TenderVersion.closing_at_utc,
                 TenderVersion.closing_time_published,
                 TenderVersion.buyer_timezone,
+                TenderVersion.official_source_url,
+                MarketAwardRecord,
             )
             .outerjoin(TenderVersion, Tender.current_version_id == TenderVersion.id)
+            .outerjoin(MarketAwardRecord, MarketAwardRecord.tender_id == Tender.id)
             .where(Tender.tenant_id == tenant_id)
             .order_by(Tender.is_simulated_seed.asc(), Tender.updated_at.desc())
             .limit(limit)
         )
+        if tender_id is not None:
+            stmt = stmt.where(Tender.id == tender_id)
         rows = (await session.execute(stmt)).all()
         return [
-            (
-                tender,
-                closing_at_utc,
-                bool(closing_time_published) if closing_time_published is not None else False,
-                buyer_timezone,
-            )
-            for tender, closing_at_utc, closing_time_published, buyer_timezone in rows
+            (tender, closing_at_utc, bool(time_published), buyer_timezone, source_url, award)
+            for tender, closing_at_utc, time_published, buyer_timezone, source_url, award in rows
         ]
+
+    async def get_award_notice_url(self, session: AsyncSession, tender_id: UUID) -> str | None:
+        """Official URL of the newest observed award notice; call under the tenant's RLS context."""
+        stmt = (
+            select(OutboxEvent.payload_json["official_url"].astext)
+            .where(
+                OutboxEvent.tender_id == tender_id,
+                OutboxEvent.event_type.in_(("TENDER_NOTICE_AWARDED", "TENDER_AWARD_UPDATED")),
+            )
+            .order_by(OutboxEvent.created_at.desc())
+            .limit(1)
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
 
     async def import_live_tender(
         self,
