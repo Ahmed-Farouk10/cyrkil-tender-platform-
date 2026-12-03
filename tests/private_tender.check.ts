@@ -58,4 +58,33 @@ assert.equal(full.payload.closing_at_utc, "2026-07-01T10:00:00.000Z");
 assert.equal(full.payload.closing_time_published, true);
 assert.ok(full.payload.buyer_timezone);
 
+// Items: blank rows are dropped; quantity and unit are sent only as typed; nothing is estimated.
+const withItems = buildPrivateTenderPayload({
+  ...base,
+  items: [
+    { description: "  Pump, 2-stage  ", quantity: "40", unit: " UNIT " },
+    { description: "", quantity: "", unit: "" },
+    { description: "Spare seal kit", quantity: "", unit: "" },
+  ],
+});
+assert.ok(withItems.ok);
+assert.deepEqual(withItems.payload.items, [
+  { description: "Pump, 2-stage", quantity: "40", unit: "UNIT" },
+  { description: "Spare seal kit", quantity: null, unit: null },
+]);
+
+// A quantity with no description, a zero quantity or too many decimals is refused, not repaired.
+assert.deepEqual(buildPrivateTenderPayload({ ...base, items: [{ description: "", quantity: "5", unit: "" }] }), {
+  ok: false,
+  error: "ITEM_INVALID",
+});
+assert.deepEqual(buildPrivateTenderPayload({ ...base, items: [{ description: "Motor", quantity: "0", unit: "" }] }), {
+  ok: false,
+  error: "ITEM_INVALID",
+});
+assert.deepEqual(buildPrivateTenderPayload({ ...base, items: [{ description: "Motor", quantity: "1.00001", unit: "" }] }), {
+  ok: false,
+  error: "ITEM_INVALID",
+});
+
 console.log("private tender check OK");

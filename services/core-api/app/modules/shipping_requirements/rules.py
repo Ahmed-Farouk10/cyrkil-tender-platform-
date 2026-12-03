@@ -18,6 +18,8 @@ OriginStatus = Literal["ELIGIBLE", "NOT_ELIGIBLE", "NOT_PUBLISHED"]
 class CostLineFacts:
     kind: str
     amount: Decimal
+    # None means the line is in its option's currency, which is how lines are stored today.
+    currency: str | None = None
 
 
 @dataclass(frozen=True)
@@ -29,12 +31,24 @@ class OptionFacts:
     ship_on: date | None
     transit_days: int | None
     arrival_on: date | None
+    currency: str = ""
+
+
+@dataclass(frozen=True)
+class LandedFigure:
+    """Landed total in one currency, or None with the reason it was not summed."""
+
+    amount: Decimal | None
+    currency: str | None
+    reason: str | None
 
 
 @dataclass(frozen=True)
 class RankedOption:
     option_id: str
-    landed_total: Decimal
+    landed_total: Decimal | None
+    landed_total_currency: str | None
+    landed_total_reason: str | None
     origin_status: OriginStatus
     arrival_on: date | None
     arrives_before_required: bool | None
@@ -45,6 +59,18 @@ def landed_total(lines: Sequence[CostLineFacts]) -> Decimal:
     """Sum of the entered cost lines, rounded half-up to four places."""
     total = sum((line.amount for line in lines), Decimal("0"))
     return total.quantize(_QUANT_4, rounding=ROUND_HALF_UP)
+
+
+def landed_figure(lines: Sequence[CostLineFacts], option_currency: str) -> LandedFigure:
+    """Landed total in the option's currency. Lines in another currency are never added in: no rate is entered here."""
+    foreign = sorted({line.currency for line in lines if line.currency not in (None, option_currency)})
+    if foreign:
+        return LandedFigure(
+            None,
+            None,
+            f"Cost lines are in {option_currency} and {', '.join(foreign)}. No rate is entered, so they are not summed.",
+        )
+    return LandedFigure(landed_total(lines), option_currency, None)
 
 
 def origin_status(country: str, eligibility: Mapping[str, bool]) -> OriginStatus:
@@ -79,21 +105,33 @@ def rank_options(
     arrives after the required date is still ranked; the flag is shown beside it, not used to drop it.
     """
     figures = [
-        (option.option_id, landed_total(option.lines), origin_status(option.origin_country, eligibility), arrival_on(option))
+        (option, landed_figure(option.lines, option.currency), origin_status(option.origin_country, eligibility), arrival_on(option))
         for option in options
     ]
-    eligible = sorted((total, option_id) for option_id, total, status, _ in figures if status == "ELIGIBLE")
-    rank_of = {option_id: position for position, (_, option_id) in enumerate(eligible, start=1)}
+    # Ranked only among eligible options with a total, and only within one currency: totals in different
+    # currencies are never compared with each other.
+    eligible = sorted(
+        (figure.currency or "", figure.amount, option.option_id)
+        for option, figure, status, _ in figures
+        if status == "ELIGIBLE" and figure.amount is not None
+    )
+    rank_of: dict[str, int] = {}
+    position_in_currency: dict[str, int] = {}
+    for currency, _, option_id in eligible:
+        position_in_currency[currency] = position_in_currency.get(currency, 0) + 1
+        rank_of[option_id] = position_in_currency[currency]
     return [
         RankedOption(
-            option_id=option_id,
-            landed_total=total,
+            option_id=option.option_id,
+            landed_total=figure.amount,
+            landed_total_currency=figure.currency,
+            landed_total_reason=figure.reason,
             origin_status=status,
             arrival_on=arrival,
             arrives_before_required=arrives_before(arrival, required_by),
-            rank=rank_of.get(option_id),
+            rank=rank_of.get(option.option_id),
         )
-        for option_id, total, status, arrival in figures
+        for option, figure, status, arrival in figures
     ]
 
 

@@ -126,6 +126,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/addenda": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/addenda/ingest": {
       "post": [
         "200",
@@ -262,6 +268,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/documents/{document_id}/versions": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/enquiries": {
       "get": [
         "200",
@@ -331,6 +343,10 @@
       ]
     },
     "/api/v1/tenders/{tender_id}/quotes": {
+      "get": [
+        "200",
+        "422"
+      ],
       "post": [
         "200",
         "422"
@@ -553,6 +569,22 @@
         "version_number"
       ]
     },
+    "AddendumItem": {
+      "required": [
+        "addendum_ref",
+        "change_summary",
+        "published_at",
+        "version_id",
+        "version_number"
+      ],
+      "properties": [
+        "addendum_ref",
+        "change_summary",
+        "published_at",
+        "version_id",
+        "version_number"
+      ]
+    },
     "AnalyticsScope": {
       "required": [
         "award_count",
@@ -662,8 +694,12 @@
         "checklist",
         "clauses_unverified",
         "decision_required",
+        "evaluation_criteria",
         "latest_decision",
+        "mandatory_conditions",
+        "other_requirements",
         "quotes_recorded",
+        "required_forms",
         "sections_total",
         "sections_unapproved",
         "tender_id"
@@ -839,6 +875,20 @@
         "verification_status"
       ]
     },
+    "ClauseCardItem": {
+      "required": [
+        "clause_ref",
+        "page",
+        "text",
+        "verification_status"
+      ],
+      "properties": [
+        "clause_ref",
+        "page",
+        "text",
+        "verification_status"
+      ]
+    },
     "ClauseDiffItem": {
       "required": [
         "category",
@@ -882,11 +932,13 @@
       "required": [
         "base_currency",
         "quotes",
+        "rates_used",
         "tender_id"
       ],
       "properties": [
         "base_currency",
         "quotes",
+        "rates_used",
         "scope",
         "tender_id"
       ]
@@ -1026,6 +1078,7 @@
         "buyer_timezone",
         "closing_at_utc",
         "closing_time_published",
+        "items",
         "sector_code",
         "title"
       ]
@@ -1071,6 +1124,7 @@
         "currency",
         "label",
         "origin_country",
+        "quote_ref",
         "ship_on",
         "transit_days"
       ]
@@ -1845,6 +1899,16 @@
         "sector_execution"
       ]
     },
+    "PrivateItemInput": {
+      "required": [
+        "description"
+      ],
+      "properties": [
+        "description",
+        "quantity",
+        "unit"
+      ]
+    },
     "PrivateTenderItem": {
       "required": [
         "created_at",
@@ -1961,18 +2025,47 @@
         "valid_until"
       ],
       "properties": [
+        "basis",
         "currency",
         "id",
         "incoterm",
         "quantity",
+        "quote_ref",
         "received_at",
         "rfq_id",
         "unit_price",
         "valid_until"
       ]
     },
+    "QuoteListItem": {
+      "required": [
+        "currency",
+        "id",
+        "incoterm",
+        "quantity",
+        "received_at",
+        "rfq_id",
+        "supplier_name",
+        "unit_price",
+        "valid_until"
+      ],
+      "properties": [
+        "basis",
+        "currency",
+        "id",
+        "incoterm",
+        "quantity",
+        "quote_ref",
+        "received_at",
+        "rfq_id",
+        "supplier_name",
+        "unit_price",
+        "valid_until"
+      ]
+    },
     "RankedQuoteItem": {
       "required": [
+        "basis",
         "currency",
         "expired",
         "goods_value_base",
@@ -1982,6 +2075,7 @@
         "rank"
       ],
       "properties": [
+        "basis",
         "currency",
         "expired",
         "goods_value_base",
@@ -1996,6 +2090,8 @@
         "arrival_on",
         "arrives_before_required",
         "landed_total",
+        "landed_total_currency",
+        "landed_total_reason",
         "option",
         "origin_status",
         "rank"
@@ -2004,9 +2100,23 @@
         "arrival_on",
         "arrives_before_required",
         "landed_total",
+        "landed_total_currency",
+        "landed_total_reason",
         "option",
         "origin_status",
         "rank"
+      ]
+    },
+    "RateUsedItem": {
+      "required": [
+        "currency",
+        "rate_to_base",
+        "source"
+      ],
+      "properties": [
+        "currency",
+        "rate_to_base",
+        "source"
       ]
     },
     "RecordMatchesRequest": {
@@ -2057,9 +2167,11 @@
         "valid_until"
       ],
       "properties": [
+        "basis",
         "currency",
         "incoterm",
         "quantity",
+        "quote_ref",
         "rfq_id",
         "unit_price",
         "valid_until"
@@ -2400,6 +2512,7 @@
         "id",
         "label",
         "origin_country",
+        "quote_ref",
         "ship_on",
         "transit_days"
       ]
@@ -2783,6 +2896,7 @@
       "properties": [
         "change_note",
         "document_name",
+        "file_document_id",
         "has_text",
         "id",
         "is_current",

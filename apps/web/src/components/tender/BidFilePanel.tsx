@@ -2,31 +2,39 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useTenderSuppliers } from "@/components/sourcing/useTenderSuppliers";
-import { Button, Dialog, EmptyState, Field, Input, Panel, Select, StatusBadge, Textarea } from "@/components/ui";
+import { Button, Dialog, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge, Textarea } from "@/components/ui";
 import {
   BffHttpError,
   compareQuotes,
   createRfq,
   getBidCard,
   getBidDraft,
+  listAddenda,
   listEnquiryDrafts,
+  listQuotes,
   listRfqs,
   recordBidDecision,
   recordQuote,
   replyToEnquiry,
 } from "@/lib/bffClient";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatQty, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type {
+  AddendumItem,
   BidCardResponse,
   BidDecisionValue,
+  ClauseCardItem,
   CompareQuotesResponse,
   EnquiryDraftItem,
   Incoterm,
+  QuoteBasis,
+  QuoteListItem,
   RfqItem,
 } from "@/lib/types";
 
 const INCOTERMS: Incoterm[] = ["EXW", "FOB", "CIF", "CIP", "DAP", "DDP"];
+const BASES: QuoteBasis[] = ["ESTIMATE", "CONFIRMED"];
 const CURRENCY = /^[A-Z]{3}$/;
 const DECIMAL = /^\d+(\.\d{1,4})?$/;
 
@@ -35,6 +43,16 @@ function errorText(err: unknown, fr: boolean): string {
     return fr ? "Seul le signataire autorisé peut effectuer cette action." : "Only the authorised signatory can do this.";
   }
   return fr ? "Enregistrement impossible. Réessayez." : "Could not save. Try again.";
+}
+
+/** The message the API gave, when it gave one in words; otherwise the fallback. */
+function apiMessage(err: unknown, fallback: string): string {
+  if (err instanceof BffHttpError) {
+    if (typeof err.detail === "string") return err.detail;
+    const message = (err.detail as { message?: unknown } | null)?.message;
+    if (typeof message === "string") return message;
+  }
+  return fallback;
 }
 
 /** Facts, the checklist and the recorded bid / no-bid decision. The card states no recommendation. */
@@ -82,11 +100,7 @@ function DecisionCard({
           <dd className="mt-1 text-sm font-medium text-foreground" data-testid="bid-latest-decision">
             {latest ? (
               <>
-                <StatusBadge
-                  code={latest.decision}
-                  tone="neutral"
-                  label={latest.decision === "BID" ? (fr ? "Offre" : "Bid") : fr ? "Pas d'offre" : "No bid"}
-                />
+                <StatusBadge code={latest.decision} tone="neutral" />
                 <span className="mt-1 block text-xs text-muted [overflow-wrap:anywhere]">{latest.rationale}</span>
               </>
             ) : (
@@ -96,11 +110,11 @@ function DecisionCard({
         </div>
         <div>
           <dt className="text-xs text-muted">{fr ? "Sections non approuvées" : "Sections not approved"}</dt>
-          <dd className="mt-1 text-sm font-medium tabular-nums">{`${card.sections_unapproved} / ${card.sections_total}`}</dd>
+          <dd className="mt-1 text-sm font-medium tabular-nums text-right sm:text-left">{`${card.sections_unapproved} / ${card.sections_total}`}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted">{fr ? "Clauses non vérifiées" : "Unverified clauses"}</dt>
-          <dd className="mt-1 text-sm font-medium tabular-nums">{card.clauses_unverified}</dd>
+          <dd className="mt-1 text-sm font-medium tabular-nums text-right sm:text-left">{card.clauses_unverified}</dd>
         </div>
       </dl>
 
@@ -109,9 +123,9 @@ function DecisionCard({
           <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
             <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
             {item.done ? (
-              <StatusBadge code="VERIFIED" label={fr ? "Fait" : "Done"} />
+              <StatusBadge code="DONE" tone="success" />
             ) : (
-              <StatusBadge code="NEEDS_REVIEW" label={fr ? "À revoir" : "Needs review"} />
+              <StatusBadge code="OPEN" tone="caution" />
             )}
           </li>
         ))}
@@ -146,6 +160,50 @@ function DecisionCard({
   );
 }
 
+/** One titled list of clauses from the card. Each clause shows its citation and its stored verification status. */
+function ClauseList({
+  testId,
+  title,
+  purpose,
+  clauses,
+}: {
+  testId: string;
+  title: string;
+  purpose: string;
+  clauses: ClauseCardItem[];
+}) {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
+  return (
+    <section aria-labelledby={`${testId}-heading`} className="space-y-2" data-testid={testId}>
+      <div>
+        <h3 id={`${testId}-heading`} className="text-sm font-semibold">{title}</h3>
+        <p className="text-xs text-muted">{purpose}</p>
+      </div>
+      {clauses.length === 0 ? (
+        <EmptyState
+          title={fr ? "Aucune clause dans cette liste" : "No clauses in this list"}
+          description={fr ? "Les clauses apparaissent une fois le document d'appel d'offres lu." : "Clauses appear once the tender document has been read."}
+        />
+      ) : (
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {clauses.map((clause, index) => (
+            <li key={`${index}-${clause.clause_ref}`} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2 text-sm">
+              <div className="min-w-0 space-y-1">
+                <span className="inline-block rounded-sm border border-border px-1.5 py-0.5 font-mono text-xs tabular-nums text-secondary">
+                  {`${clause.clause_ref} · p.${clause.page}`}
+                </span>
+                <p className="[overflow-wrap:anywhere]">{clause.text}</p>
+              </div>
+              <StatusBadge code={clause.verification_status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function RfqSection({ tenderId, onQuoteRecorded }: { tenderId: string; onQuoteRecorded: () => void }) {
   const { locale } = useI18n();
   const fr = locale === "fr";
@@ -153,7 +211,15 @@ function RfqSection({ tenderId, onQuoteRecorded }: { tenderId: string; onQuoteRe
   const [rfqs, setRfqs] = useState<RfqItem[] | null>(null);
   const [supplierId, setSupplierId] = useState("");
   const [recordFor, setRecordFor] = useState<RfqItem | null>(null);
-  const [form, setForm] = useState({ unit: "", qty: "", currency: "", incoterm: "FOB" as Incoterm, validUntil: "" });
+  const [form, setForm] = useState({
+    unit: "",
+    qty: "",
+    currency: "",
+    incoterm: "FOB" as Incoterm,
+    validUntil: "",
+    basis: "ESTIMATE" as QuoteBasis,
+    quoteRef: "",
+  });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -191,6 +257,11 @@ function RfqSection({ tenderId, onQuoteRecorded }: { tenderId: string; onQuoteRe
       setError(fr ? "Vérifiez le prix, la quantité, la devise (3 lettres) et la validité." : "Check the price, quantity, currency (3 letters) and validity.");
       return;
     }
+    const quoteRef = form.quoteRef.trim();
+    if (form.basis === "CONFIRMED" && !quoteRef) {
+      setError(fr ? "Une offre confirmée exige la référence de l'offre écrite du fournisseur." : "A confirmed quote needs the reference of the supplier's written quote.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -203,13 +274,16 @@ function RfqSection({ tenderId, onQuoteRecorded }: { tenderId: string; onQuoteRe
           currency: form.currency,
           incoterm: form.incoterm,
           valid_until: form.validUntil,
+          basis: form.basis,
+          quote_ref: quoteRef || null,
         },
         crypto.randomUUID()
       );
       setRecordFor(null);
+      setForm({ unit: "", qty: "", currency: "", incoterm: "FOB", validUntil: "", basis: "ESTIMATE", quoteRef: "" });
       onQuoteRecorded();
     } catch (err: unknown) {
-      setError(errorText(err, fr));
+      setError(apiMessage(err, errorText(err, fr)));
     } finally {
       setSaving(false);
     }
@@ -238,8 +312,13 @@ function RfqSection({ tenderId, onQuoteRecorded }: { tenderId: string; onQuoteRe
         </Button>
       </div>
 
-      {rfqs === null ? null : rfqs.length === 0 ? (
-        <EmptyState title={fr ? "Aucune demande de prix" : "No requests for quotation"} />
+      {rfqs === null ? (
+        <Skeleton lines={2} className="h-10 w-full" />
+      ) : rfqs.length === 0 ? (
+        <EmptyState
+          title={fr ? "Aucune demande de prix" : "No requests for quotation"}
+          description={fr ? "Choisissez un fournisseur ci-dessus pour enregistrer une demande." : "Choose a supplier above to record a request."}
+        />
       ) : (
         <ul className="divide-y divide-border rounded-md border border-border" data-testid="rfq-list">
           {rfqs.map((rfq) => (
@@ -288,6 +367,19 @@ function RfqSection({ tenderId, onQuoteRecorded }: { tenderId: string; onQuoteRe
           <Field label={fr ? "Valable jusqu'au" : "Valid until"}>
             <Input data-testid="quote-valid-until" type="date" value={form.validUntil} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} />
           </Field>
+          <Field label={fr ? "Base de l'offre" : "Basis"} hint={fr ? "Estimation tant que l'offre écrite n'est pas vérifiée." : "An estimate until the written quote is checked."}>
+            <Select data-testid="quote-basis" value={form.basis} onChange={(e) => setForm({ ...form, basis: e.target.value as QuoteBasis })}>
+              {BASES.map((basis) => (
+                <option key={basis} value={basis}>{codeLabel(basis, locale)}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field
+            label={fr ? "Référence de l'offre" : "Quote reference"}
+            hint={form.basis === "CONFIRMED" ? (fr ? "Obligatoire pour une offre confirmée." : "Required for a confirmed quote.") : (fr ? "Facultatif." : "Optional.")}
+          >
+            <Input data-testid="quote-ref" maxLength={120} value={form.quoteRef} onChange={(e) => setForm({ ...form, quoteRef: e.target.value })} />
+          </Field>
           {error && recordFor ? (
             <p role="alert" className="text-sm font-medium text-critical sm:col-span-2">{error}</p>
           ) : null}
@@ -297,7 +389,74 @@ function RfqSection({ tenderId, onQuoteRecorded }: { tenderId: string; onQuoteRe
   );
 }
 
-/** Quotes ranked as the API returns them, in one base currency. Rates are the user's own. */
+/** Every quote recorded on the tender, newest first, with its basis and written reference. */
+function QuoteRecords({ tenderId, refreshKey }: { tenderId: string; refreshKey: number }) {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
+  const [quotes, setQuotes] = useState<QuoteListItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    listQuotes(tenderId)
+      .then((rows) => {
+        if (active) {
+          setQuotes(rows);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) setError(apiMessage(err, fr ? "Impossible de charger les offres." : "Could not load the quotes."));
+      });
+    return () => {
+      active = false;
+    };
+  }, [tenderId, refreshKey, fr]);
+
+  if (error) return <p role="alert" className="text-sm font-medium text-critical">{error}</p>;
+  if (quotes === null) return <Skeleton lines={3} />;
+  if (quotes.length === 0) {
+    return (
+      <EmptyState
+        title={fr ? "Aucune offre enregistrée" : "No quotes recorded yet"}
+        description={fr ? "Enregistrez une offre à partir d'une demande de prix ci-dessus." : "Record a quote from a request for quotation above."}
+      />
+    );
+  }
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm" data-testid="quote-records-table">
+        <caption className="sr-only">{fr ? "Offres enregistrées" : "Recorded quotes"}</caption>
+        <thead className="text-left text-xs text-muted">
+          <tr>
+            <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Fournisseur" : "Supplier"}</th>
+            <th scope="col" className="py-2 pr-3 text-right font-medium">{fr ? "Prix unitaire" : "Unit price"}</th>
+            <th scope="col" className="py-2 pr-3 text-right font-medium">{fr ? "Quantité" : "Quantity"}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Incoterm</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Valable jusqu'au" : "Valid until"}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Base" : "Basis"}</th>
+            <th scope="col" className="py-2 font-medium">{fr ? "Réf. offre" : "Quote ref"}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {quotes.map((quote) => (
+            <tr key={quote.id} data-testid="quote-record-row">
+              <td className="py-2 pr-3 [overflow-wrap:anywhere]">{quote.supplier_name}</td>
+              <td className="py-2 pr-3 text-right tabular-nums">{formatMoney(quote.unit_price, quote.currency, locale, { exact: true })}</td>
+              <td className="py-2 pr-3 text-right tabular-nums">{formatQty(quote.quantity, locale)}</td>
+              <td className="py-2 pr-3 font-mono text-xs">{quote.incoterm}</td>
+              <td className="py-2 pr-3 tabular-nums">{formatReadableDate(quote.valid_until, { dateOnly: true, timeZone: "UTC", locale })}</td>
+              <td className="py-2 pr-3"><StatusBadge code={quote.basis} /></td>
+              <td className="py-2 font-mono text-xs [overflow-wrap:anywhere]">{quote.quote_ref ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Quotes ranked as the API returns them, in one base currency. Rates are the user's own and are echoed back. */
 function QuoteComparison({ tenderId }: { tenderId: string }) {
   const { locale } = useI18n();
   const fr = locale === "fr";
@@ -320,8 +479,8 @@ function QuoteComparison({ tenderId }: { tenderId: string }) {
     setError(null);
     try {
       setResult(await compareQuotes(tenderId, base, cleaned));
-    } catch {
-      setError(fr ? "Comparaison impossible." : "Could not compare the quotes.");
+    } catch (err: unknown) {
+      setError(apiMessage(err, fr ? "Comparaison impossible." : "Could not compare the quotes."));
     } finally {
       setLoading(false);
     }
@@ -331,6 +490,11 @@ function QuoteComparison({ tenderId }: { tenderId: string }) {
   const currenciesNeedingRate = Array.from(
     new Set((result?.quotes ?? []).filter((q) => q.currency !== base && q.goods_value_base === null).map((q) => q.currency))
   );
+  const rateFor = (currency: string): string | null => {
+    if (currency === base) return "1";
+    return result?.rates_used.find((r) => r.currency === currency)?.rate_to_base ?? null;
+  };
+  const userRates = (result?.rates_used ?? []).filter((r) => r.source === "USER_ENTERED");
 
   return (
     <div className="space-y-3" data-testid="quote-comparison">
@@ -358,36 +522,57 @@ function QuoteComparison({ tenderId }: { tenderId: string }) {
       ) : null}
       {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
       {result ? (
-        <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="quote-compare-table">
-              <caption className="sr-only">{fr ? "Offres comparées" : "Compared quotes"}</caption>
-              <thead className="text-left text-xs text-muted">
-                <tr>
-                  <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Rang" : "Rank"}</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Fournisseur" : "Supplier"}</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Devise d'offre" : "Quote currency"}</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Taux utilisé" : "Rate used"}</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Valeur des biens" : "Goods value"}</th>
-                  <th scope="col" className="py-2 font-medium">{fr ? "Note" : "Note"}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {result.quotes.map((q) => (
-                  <tr key={q.quote_id} data-testid="quote-compare-row">
-                    <td className="py-2 pr-3 tabular-nums">{q.rank ?? "—"}</td>
-                    <td className="py-2 pr-3 [overflow-wrap:anywhere]">{q.legal_name}</td>
-                    <td className="py-2 pr-3 font-mono">{q.currency}</td>
-                    <td className="py-2 pr-3 tabular-nums">{q.currency === base ? "1" : rates[q.currency] || "—"}</td>
-                    <td className="py-2 pr-3 tabular-nums">{q.goods_value_base ? formatMoney(q.goods_value_base, base, locale, { exact: true }) : "—"}</td>
-                    <td className="py-2 text-xs text-muted">{q.expired ? (fr ? "Offre expirée" : "Quote expired") : q.note}</td>
+        result.quotes.length === 0 ? (
+          <EmptyState
+            title={fr ? "Rien à comparer" : "Nothing to compare"}
+            description={fr ? "Enregistrez au moins une offre pour la comparer." : "Record at least one quote to compare."}
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm" data-testid="quote-compare-table">
+                <caption className="sr-only">{fr ? "Offres comparées" : "Compared quotes"}</caption>
+                <thead className="text-left text-xs text-muted">
+                  <tr>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">{fr ? "Rang" : "Rank"}</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Fournisseur" : "Supplier"}</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Devise d'offre" : "Quote currency"}</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Base" : "Basis"}</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">{fr ? "Taux utilisé" : "Rate used"}</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">{fr ? "Valeur des biens" : "Goods value"}</th>
+                    <th scope="col" className="py-2 font-medium">{fr ? "Note" : "Note"}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-xs text-muted">{result.scope}</p>
-        </>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {result.quotes.map((q) => {
+                    const rate = rateFor(q.currency);
+                    return (
+                      <tr key={q.quote_id} data-testid="quote-compare-row">
+                        <td className="py-2 pr-3 text-right tabular-nums">{q.rank ?? "—"}</td>
+                        <td className="py-2 pr-3 [overflow-wrap:anywhere]">{q.legal_name}</td>
+                        <td className="py-2 pr-3 font-mono text-xs">{q.currency}</td>
+                        <td className="py-2 pr-3"><StatusBadge code={q.basis} /></td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{rate === null ? "—" : formatQty(rate, locale)}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{q.goods_value_base ? formatMoney(q.goods_value_base, base, locale, { exact: true }) : "—"}</td>
+                        <td className="py-2 text-xs text-muted">{q.expired ? (fr ? "Offre expirée" : "Quote expired") : q.note}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-muted" data-testid="compare-rates-used">
+              {userRates.length === 0
+                ? fr
+                  ? "Taux utilisés : aucun."
+                  : "Rates used: none."
+                : `${fr ? "Taux utilisés : " : "Rates used: "}${userRates
+                    .map((r) => `1 ${r.currency} = ${formatQty(r.rate_to_base, locale)} ${base} (${fr ? "saisi par vous" : "entered by you"})`)
+                    .join(" ; ")}`}
+            </p>
+            <p className="text-xs text-muted">{result.scope}</p>
+          </>
+        )
       ) : null}
     </div>
   );
@@ -397,9 +582,10 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
   const { locale } = useI18n();
   const fr = locale === "fr";
   const [items, setItems] = useState<EnquiryDraftItem[] | null>(null);
+  const [addenda, setAddenda] = useState<AddendumItem[]>([]);
   const [enquiryId, setEnquiryId] = useState("");
   const [reply, setReply] = useState("");
-  const [addendumId, setAddendumId] = useState("");
+  const [addendumVersionId, setAddendumVersionId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -407,6 +593,9 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
     listEnquiryDrafts(tenderId)
       .then((res) => setItems(res.items))
       .catch(() => setItems([]));
+    listAddenda(tenderId)
+      .then(setAddenda)
+      .catch(() => setAddenda([]));
   }, [tenderId]);
 
   const submit = async (event: FormEvent) => {
@@ -415,29 +604,33 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
       setError(fr ? "Choisissez une question et saisissez la réponse." : "Choose an enquiry and enter the reply.");
       return;
     }
-    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (addendumId && !uuid.test(addendumId.trim())) {
-      setError(fr ? "Identifiant d'addendum invalide." : "Invalid addendum identifier.");
-      return;
-    }
     setSaving(true);
     setError(null);
     try {
       await replyToEnquiry(
         tenderId,
         enquiryId,
-        { official_reply: reply.trim(), addendum_version_id: addendumId.trim() || null },
+        { official_reply: reply.trim(), addendum_version_id: addendumVersionId || null },
         crypto.randomUUID()
       );
       setReply("");
-      setAddendumId("");
+      setAddendumVersionId("");
       onSaved();
-    } catch {
-      setError(fr ? "Enregistrement impossible. Réessayez." : "Could not save. Try again.");
+    } catch (err: unknown) {
+      setError(apiMessage(err, fr ? "Enregistrement impossible. Réessayez." : "Could not save. Try again."));
     } finally {
       setSaving(false);
     }
   };
+
+  if (items !== null && items.length === 0) {
+    return (
+      <EmptyState
+        title={fr ? "Aucune question de l'acheteur" : "No buyer enquiries"}
+        description={fr ? "Les questions à l'acheteur apparaissent ici une fois préparées." : "Buyer enquiries appear here once they are drafted."}
+      />
+    );
+  }
 
   return (
     <form className="space-y-3" data-testid="enquiry-reply-form" onSubmit={(e) => void submit(e)}>
@@ -454,8 +647,21 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
       <Field label={fr ? "Réponse officielle" : "Official reply"}>
         <Textarea data-testid="enquiry-reply-text" rows={3} maxLength={4000} value={reply} onChange={(e) => setReply(e.target.value)} />
       </Field>
-      <Field label={fr ? "Addendum lié (facultatif)" : "Linked addendum (optional)"} hint={fr ? "Identifiant de version d'addendum." : "Addendum version identifier."}>
-        <Input data-testid="enquiry-addendum" value={addendumId} onChange={(e) => setAddendumId(e.target.value)} />
+      <Field label={fr ? "Additif lié (facultatif)" : "Linked addendum (optional)"}>
+        <Select data-testid="enquiry-addendum" value={addendumVersionId} onChange={(e) => setAddendumVersionId(e.target.value)}>
+          <option value="">{fr ? "Aucun" : "None"}</option>
+          {addenda.map((addendum) => (
+            <option key={addendum.version_id} value={addendum.version_id}>
+              {[
+                `${fr ? "Additif" : "Addendum"} ${addendum.version_number}`,
+                addendum.addendum_ref,
+                formatReadableDate(addendum.published_at, { dateOnly: true, locale }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </option>
+          ))}
+        </Select>
       </Field>
       {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
       <Button type="submit" variant="secondary" data-testid="enquiry-reply-submit" loading={saving}>
@@ -465,7 +671,7 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
   );
 }
 
-/** Bid file for one tender: decision card, RFQs, quote comparison, enquiry replies, draft skeleton. */
+/** Bid file for one tender: clauses, decision card, RFQs, quotes, comparison, enquiry replies, draft skeleton. */
 export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refreshKey: number }) {
   const { locale } = useI18n();
   const fr = locale === "fr";
@@ -506,16 +712,43 @@ export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refre
       title={fr ? "Dossier d'offre" : "Bid file"}
       description={
         fr
-          ? "Décision humaine, demandes de prix, comparaison et brouillon. Aucune recommandation n'est donnée."
-          : "Human decision, requests for quotation, comparison and draft. No recommendation is given."
+          ? "Exigences de l'appel d'offres, décision humaine, demandes de prix, comparaison et brouillon. Aucune recommandation n'est donnée."
+          : "Tender requirements, human decision, requests for quotation, comparison and draft. No recommendation is given."
       }
     >
       {!card ? (
-        <p className="text-sm text-muted">
-          {loadFailed ? (fr ? "Impossible de charger le dossier d'offre." : "Could not load the bid file.") : fr ? "Chargement…" : "Loading…"}
-        </p>
+        loadFailed ? (
+          <EmptyState tone="error" title={fr ? "Impossible de charger le dossier d'offre." : "Could not load the bid file."} />
+        ) : (
+          <Skeleton lines={4} />
+        )
       ) : (
         <div className="space-y-6">
+          <ClauseList
+            testId="clauses-mandatory"
+            title={fr ? "Conditions obligatoires" : "Mandatory conditions"}
+            purpose={fr ? "Clauses où l'acheteur écrit « doit », « obligatoire » ou « exigé »." : "Clauses where the buyer writes shall, must, mandatory or required."}
+            clauses={card.mandatory_conditions}
+          />
+          <ClauseList
+            testId="clauses-evaluation"
+            title={fr ? "Critères d'évaluation" : "Evaluation criteria"}
+            purpose={fr ? "Clauses qui parlent de critères, de points ou de notation." : "Clauses that mention criteria, points or scoring."}
+            clauses={card.evaluation_criteria}
+          />
+          <ClauseList
+            testId="clauses-forms"
+            title={fr ? "Formulaires requis" : "Required forms"}
+            purpose={fr ? "Clauses qui citent un formulaire, une annexe ou une déclaration." : "Clauses that name a form, annex or declaration."}
+            clauses={card.required_forms}
+          />
+          <ClauseList
+            testId="clauses-other"
+            title={fr ? "Autres exigences" : "Other requirements"}
+            purpose={fr ? "Clauses sans mot-clé de rôle : à classer par vous." : "Clauses with no role wording: yours to classify."}
+            clauses={card.other_requirements}
+          />
+
           <section aria-labelledby="bid-decision-heading" className="space-y-3">
             <h3 id="bid-decision-heading" className="text-sm font-semibold">{fr ? "Offre ou pas d'offre" : "Bid or no bid"}</h3>
             <DecisionCard tenderId={tenderId} card={card} onChanged={() => void load()} />
@@ -524,6 +757,11 @@ export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refre
           <section aria-labelledby="rfq-heading" className="space-y-3">
             <h3 id="rfq-heading" className="text-sm font-semibold">{fr ? "Demandes de prix" : "Requests for quotation"}</h3>
             <RfqSection tenderId={tenderId} onQuoteRecorded={() => setQuoteKey((n) => n + 1)} />
+          </section>
+
+          <section aria-labelledby="quotes-heading" className="space-y-3">
+            <h3 id="quotes-heading" className="text-sm font-semibold">{fr ? "Offres enregistrées" : "Recorded quotes"}</h3>
+            <QuoteRecords tenderId={tenderId} refreshKey={quoteKey} />
           </section>
 
           <section aria-labelledby="compare-heading" className="space-y-3">

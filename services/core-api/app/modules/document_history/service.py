@@ -5,6 +5,7 @@ Nothing is deleted. Making a version current flips the previous current version 
 sent for re-approval when the file's sha256 changes, and never when a document has no earlier current version.
 """
 
+import hashlib
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -29,6 +30,11 @@ from app.modules.document_history.schemas import (
     VersionListResponse,
 )
 from app.modules.governance.repository import GovernanceRepository
+from app.modules.items.documents import extract_text
+from app.modules.items.service import ItemService
+
+# Source recorded on a version whose file was uploaded rather than copied from an official source.
+UPLOAD_SOURCE = "UPLOAD"
 
 
 def _version_item(row: DocumentVersion) -> VersionItem:
@@ -42,6 +48,7 @@ def _version_item(row: DocumentVersion) -> VersionItem:
         has_text=row.extracted_text is not None,
         is_current=row.is_current,
         recorded_at=row.recorded_at,
+        file_document_id=row.tender_document_id,
     )
 
 
@@ -50,11 +57,83 @@ class DocumentHistoryService:
         self,
         repository: DocumentHistoryRepository | None = None,
         idempotency_service: IdempotencyService | None = None,
+        items: ItemService | None = None,
     ) -> None:
         self._repository = repository or DocumentHistoryRepository()
         self._idempotency = idempotency_service or IdempotencyService()
         self._audit = AuditService()
         self._users = GovernanceRepository()
+        self._items = items or ItemService()
+
+    async def add_version_from_upload(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        document_id: UUID,
+        idempotency_key: str,
+        filename: str,
+        data: bytes,
+        change_note: str,
+    ) -> VersionItem:
+        """Record a new version of the document that `document_id` belongs to, from an uploaded file.
+
+        `document_id` is any version of that document. The sha256 and the text are computed here; the file is kept
+        through the same store as tender document uploads, and the new version is not current until made so.
+        """
+        change_note = change_note.strip()
+        if not change_note or len(change_note) > 500:
+            raise HTTPException(status_code=422, detail="The change note must be between 1 and 500 characters.")
+        filename = filename.replace("\\", "/").rsplit("/", 1)[-1].strip()[:200]
+        text = extract_text(filename, data)
+        sha256 = hashlib.sha256(data).hexdigest()
+        endpoint = f"POST:/api/v1/tenders/{tender_id}/documents/{document_id}/versions"
+        body = {"filename": filename, "sha256": sha256, "change_note": change_note}
+        request_hash = self._idempotency.compute_request_hash(body)
+        await set_tenant_context(session, tenant_id)
+        await self._authorize(session, tenant_id, actor_id)
+        cached = await self._cached(session, tenant_id, idempotency_key, endpoint, request_hash)
+        if cached is not None:
+            return VersionItem.model_validate(cached)
+
+        await self._require_tender(session, tenant_id, tender_id)
+        chosen = await self._repository.get_version(session, tenant_id, tender_id, document_id)
+        if chosen is None:
+            raise HTTPException(status_code=404, detail="Document not found on this tender.")
+        stored, _, _ = await self._items.store_document_file(
+            session, tenant_id, actor_id, tender_id, filename, data, text, sha256
+        )
+        number = await self._repository.next_version_number(session, tenant_id, tender_id, chosen.document_name)
+        row = await self._repository.add_version(
+            session,
+            tenant_id,
+            tender_id,
+            actor_id,
+            {
+                "document_name": chosen.document_name,
+                "version_number": number,
+                "sha256": sha256,
+                "source": UPLOAD_SOURCE,
+                "change_note": change_note,
+                "extracted_text": text,
+                "tender_document_id": stored.id,
+            },
+        )
+        result = _version_item(row)
+        await self._record(
+            session,
+            tenant_id,
+            actor_id,
+            tender_id,
+            "DOCUMENT_VERSION_RECORDED",
+            "document_version",
+            row.id,
+            {"document_name": chosen.document_name, "version_number": number, "sha256": sha256, "file": "UPLOAD"},
+        )
+        await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
+        await session.commit()
+        return result
 
     async def add_version(
         self,

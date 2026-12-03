@@ -1085,6 +1085,16 @@ export interface ChecklistItem {
   done: boolean;
 }
 
+/** Stored clause status, straight from extraction: VERIFIED only when its quote was found in the document. */
+export type ClauseVerificationStatus = "VERIFIED" | "NEEDS_REVIEW";
+
+export interface ClauseCardItem {
+  clause_ref: string;
+  page: number;
+  text: string;
+  verification_status: ClauseVerificationStatus;
+}
+
 export interface BidCardResponse {
   tender_id: string;
   latest_decision: BidDecisionItem | null;
@@ -1094,7 +1104,14 @@ export interface BidCardResponse {
   sections_unapproved: number;
   clauses_unverified: number;
   quotes_recorded: number;
+  mandatory_conditions: ClauseCardItem[];
+  evaluation_criteria: ClauseCardItem[];
+  required_forms: ClauseCardItem[];
+  other_requirements: ClauseCardItem[];
 }
+
+/** A quote is an ESTIMATE until the supplier's written quote is checked and named by quote_ref. */
+export type QuoteBasis = "ESTIMATE" | "CONFIRMED";
 
 export interface RfqItem {
   id: string;
@@ -1113,23 +1130,45 @@ export interface QuoteItem {
   incoterm: Incoterm;
   valid_until: string;
   received_at: string;
+  basis: QuoteBasis;
+  quote_ref: string | null;
+}
+
+export interface QuoteListItem extends QuoteItem {
+  supplier_name: string;
 }
 
 export interface RankedQuoteItem {
   quote_id: string;
   legal_name: string;
   currency: string;
+  basis: QuoteBasis;
   goods_value_base: string | null;
   expired: boolean;
   rank: number | null;
   note: string;
 }
 
+export interface RateUsedItem {
+  currency: string;
+  rate_to_base: string;
+  source: "BASE" | "USER_ENTERED";
+}
+
 export interface CompareQuotesResponse {
   tender_id: string;
   base_currency: string;
+  rates_used: RateUsedItem[];
   quotes: RankedQuoteItem[];
   scope: string;
+}
+
+export interface AddendumItem {
+  version_id: string;
+  version_number: number;
+  addendum_ref: string | null;
+  published_at: string;
+  change_summary: string[];
 }
 
 export interface BidDraftResponse {
@@ -1180,6 +1219,7 @@ export interface SupplyOptionItem {
   origin_country: string;
   currency: string;
   basis: SupplyBasis;
+  quote_ref: string | null;
   ship_on: string | null;
   transit_days: number | null;
   arrival_on: string | null;
@@ -1189,7 +1229,10 @@ export interface SupplyOptionItem {
 
 export interface RankedSupplyOptionItem {
   option: SupplyOptionItem;
-  landed_total: string;
+  /** Null when the cost lines cannot be summed in one currency; landed_total_reason then says why. */
+  landed_total: string | null;
+  landed_total_currency: string | null;
+  landed_total_reason: string | null;
   origin_status: OriginStatus;
   arrival_on: string | null;
   arrives_before_required: boolean | null;
@@ -1236,6 +1279,8 @@ export interface DocumentVersionItem {
   has_text: boolean;
   is_current: boolean;
   recorded_at: string;
+  /** The uploaded file this version came from; null for a version recorded without a file. */
+  file_document_id: string | null;
 }
 
 export interface DocumentVersionListResponse {
@@ -1271,6 +1316,12 @@ export interface AssignReviewerResponse {
 
 // ---- Private tenders (private_requests/schemas.py) ----
 
+export interface PrivateItemInput {
+  description: string;
+  quantity: string | null;
+  unit: string | null;
+}
+
 export interface CreatePrivateTenderRequest {
   title: string;
   buyer_name: string;
@@ -1279,6 +1330,7 @@ export interface CreatePrivateTenderRequest {
   closing_at_utc?: string | null;
   closing_time_published?: boolean;
   buyer_timezone?: string | null;
+  items?: PrivateItemInput[];
 }
 
 export interface PrivateTenderItem {

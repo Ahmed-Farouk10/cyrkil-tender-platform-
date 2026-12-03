@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Incoterm = Literal["EXW", "FOB", "CIF", "CIP", "DAP", "DDP"]
 BidDecisionValue = Literal["BID", "NO_BID"]
@@ -39,6 +39,15 @@ class ChecklistItem(BaseModel):
     done: bool
 
 
+class ClauseCardItem(BaseModel):
+    """One extracted clause on the card, with its citation and the status it was stored with."""
+
+    clause_ref: str
+    page: int
+    text: str
+    verification_status: str
+
+
 class BidCardResponse(BaseModel):
     """Facts and checklist for the bid decision. It states no recommendation."""
 
@@ -50,6 +59,10 @@ class BidCardResponse(BaseModel):
     sections_unapproved: int
     clauses_unverified: int
     quotes_recorded: int
+    mandatory_conditions: list[ClauseCardItem] = Field(default_factory=list)
+    evaluation_criteria: list[ClauseCardItem] = Field(default_factory=list)
+    required_forms: list[ClauseCardItem] = Field(default_factory=list)
+    other_requirements: list[ClauseCardItem] = Field(default_factory=list)
 
 
 class CreateRfqRequest(BaseModel):
@@ -64,6 +77,9 @@ class RfqItem(BaseModel):
     created_at: datetime
 
 
+QuoteBasis = Literal["ESTIMATE", "CONFIRMED"]
+
+
 class RecordQuoteRequest(BaseModel):
     rfq_id: UUID
     unit_price: Decimal = Field(gt=Decimal("0"), max_digits=18, decimal_places=4)
@@ -71,6 +87,21 @@ class RecordQuoteRequest(BaseModel):
     currency: str = Field(pattern=_CURRENCY_PATTERN)
     incoterm: Incoterm
     valid_until: date
+    # ESTIMATE until the supplier's written quote is checked; a CONFIRMED quote must name that quote.
+    basis: QuoteBasis = "ESTIMATE"
+    quote_ref: str | None = Field(default=None, max_length=120)
+
+    @field_validator("quote_ref")
+    @classmethod
+    def _ref_blank_is_none(cls, value: str | None) -> str | None:
+        stripped = value.strip() if value is not None else None
+        return stripped or None
+
+    @model_validator(mode="after")
+    def _confirmed_needs_ref(self) -> "RecordQuoteRequest":
+        if self.basis == "CONFIRMED" and self.quote_ref is None:
+            raise ValueError("a CONFIRMED quote needs the quote_ref of the supplier's written quote")
+        return self
 
 
 class QuoteItem(BaseModel):
@@ -82,6 +113,13 @@ class QuoteItem(BaseModel):
     incoterm: Incoterm
     valid_until: date
     received_at: datetime
+    # Defaults keep replayed responses stored before basis existed valid.
+    basis: QuoteBasis = "ESTIMATE"
+    quote_ref: str | None = None
+
+
+class QuoteListItem(QuoteItem):
+    supplier_name: str
 
 
 class CompareQuotesRequest(BaseModel):
@@ -104,20 +142,39 @@ class RankedQuoteItem(BaseModel):
     quote_id: UUID
     legal_name: str
     currency: str
+    basis: QuoteBasis
     goods_value_base: Decimal | None
     expired: bool
     rank: int | None
     note: str
 
 
+class RateUsedItem(BaseModel):
+    currency: str
+    # Units of the base currency per one unit of this currency. Entered by the user, never fetched.
+    rate_to_base: Decimal
+    source: Literal["BASE", "USER_ENTERED"]
+
+
 class CompareQuotesResponse(BaseModel):
     tender_id: UUID
     base_currency: str
+    rates_used: list[RateUsedItem]
     quotes: list[RankedQuoteItem]
     scope: str = Field(
         default="Goods value only: unit price times quantity at the rates you entered. Freight, duty and other "
         "landed costs are in the landed-cost calculator."
     )
+
+
+class AddendumItem(BaseModel):
+    """A tender version that came from an official addendum, for linking an enquiry reply to it."""
+
+    version_id: UUID
+    version_number: int
+    addendum_ref: str | None
+    published_at: datetime
+    change_summary: list[str]
 
 
 class EnquiryReplyRequest(BaseModel):

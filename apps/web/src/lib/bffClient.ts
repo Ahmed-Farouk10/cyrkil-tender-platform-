@@ -2,6 +2,7 @@
 
 import type { ImportMarketsResponse } from "@/lib/comtrade";
 import type {
+  AddendumItem,
   BidCardResponse,
   BidDecisionItem,
   BidDecisionValue,
@@ -9,6 +10,7 @@ import type {
   CompareDocumentVersionsResponse,
   CompareQuotesResponse,
   CreatePrivateTenderRequest,
+  DocumentVersionItem,
   DocumentVersionListResponse,
   EnquiryDraftItem,
   EnquiryReplyItem,
@@ -17,7 +19,9 @@ import type {
   MakeCurrentResponse,
   OriginEligibilityItem,
   PrivateTenderItem,
+  QuoteBasis,
   QuoteItem,
+  QuoteListItem,
   RequirementItem,
   RequirementStatus,
   RequirementsResponse,
@@ -655,9 +659,22 @@ export async function createRfq(tenderId: string, supplierId: string, idempotenc
   });
 }
 
+export async function listQuotes(tenderId: string): Promise<QuoteListItem[]> {
+  return requestBff<QuoteListItem[]>(`${tenderPath(tenderId)}/quotes`);
+}
+
 export async function recordQuote(
   tenderId: string,
-  payload: { rfq_id: string; unit_price: string; quantity: string; currency: string; incoterm: Incoterm; valid_until: string },
+  payload: {
+    rfq_id: string;
+    unit_price: string;
+    quantity: string;
+    currency: string;
+    incoterm: Incoterm;
+    valid_until: string;
+    basis: QuoteBasis;
+    quote_ref: string | null;
+  },
   idempotencyKey: string
 ): Promise<QuoteItem> {
   return requestBff<QuoteItem>(`${tenderPath(tenderId)}/quotes`, {
@@ -665,6 +682,27 @@ export async function recordQuote(
     headers: idempotent(idempotencyKey),
     body: JSON.stringify(payload),
   });
+}
+
+export async function listAddenda(tenderId: string): Promise<AddendumItem[]> {
+  return requestBff<AddendumItem[]>(`${tenderPath(tenderId)}/addenda`);
+}
+
+/** Records an uploaded file as the next version of the document. The server computes the sha256. */
+export async function uploadDocumentVersion(
+  tenderId: string,
+  documentId: string,
+  file: File,
+  changeNote: string,
+  idempotencyKey: string
+): Promise<DocumentVersionItem> {
+  const body = new FormData();
+  body.set("file", file);
+  body.set("change_note", changeNote);
+  return requestBff<DocumentVersionItem>(
+    `${tenderPath(tenderId)}/documents/${encodeURIComponent(documentId)}/versions`,
+    { method: "POST", headers: idempotent(idempotencyKey), body }
+  );
 }
 
 /** Rates are units of base currency per one unit of each other currency, typed in by the user. */

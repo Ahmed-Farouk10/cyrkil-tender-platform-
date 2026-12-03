@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 Basis = Literal["ESTIMATE", "CONFIRMED"]
 CostKind = Literal["FREIGHT", "INSURANCE", "DUTY", "HANDLING", "INLAND", "BANK_FEE", "OTHER"]
@@ -35,6 +35,8 @@ class CreateSupplyOptionRequest(BaseModel):
     transit_days: int | None = Field(default=None, ge=0, le=365)
     arrival_on: date | None = None
     cost_lines: list[CostLineInput] = Field(default_factory=list, max_length=20)
+    # The supplier's written quote this option rests on. Required when basis is CONFIRMED.
+    quote_ref: str | None = Field(default=None, max_length=120)
 
     @field_validator("label")
     @classmethod
@@ -43,6 +45,18 @@ class CreateSupplyOptionRequest(BaseModel):
         if not stripped:
             raise ValueError("label must not be blank")
         return stripped
+
+    @field_validator("quote_ref")
+    @classmethod
+    def _ref_blank_is_none(cls, value: str | None) -> str | None:
+        stripped = value.strip() if value is not None else None
+        return stripped or None
+
+    @model_validator(mode="after")
+    def _confirmed_needs_ref(self) -> "CreateSupplyOptionRequest":
+        if self.basis == "CONFIRMED" and self.quote_ref is None:
+            raise ValueError("a CONFIRMED option needs the quote_ref of the supplier's written quote")
+        return self
 
 
 class CostLineItem(BaseModel):
@@ -58,6 +72,7 @@ class SupplyOptionItem(BaseModel):
     origin_country: str
     currency: str
     basis: Basis
+    quote_ref: str | None = None
     ship_on: date | None
     transit_days: int | None
     arrival_on: date | None
@@ -67,7 +82,10 @@ class SupplyOptionItem(BaseModel):
 
 class RankedSupplyOptionItem(BaseModel):
     option: SupplyOptionItem
-    landed_total: str
+    # Null when the lines cannot be summed in one currency; landed_total_reason then says why.
+    landed_total: str | None
+    landed_total_currency: str | None
+    landed_total_reason: str | None
     origin_status: OriginStatusValue
     arrival_on: date | None
     arrives_before_required: bool | None

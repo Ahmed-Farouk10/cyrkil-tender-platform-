@@ -554,6 +554,9 @@ class SupplierQuote(Base):
     incoterm: Mapped[str] = mapped_column(Text, nullable=False)
     valid_until: Mapped[date] = mapped_column(Date, nullable=False)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # ESTIMATE unless the supplier's written quote was checked; quote_ref names that quote.
+    basis: Mapped[str] = mapped_column(Text, nullable=False, default="ESTIMATE", server_default="ESTIMATE")
+    quote_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class SupplyOption(Base):
@@ -571,6 +574,7 @@ class SupplyOption(Base):
     ship_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     transit_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     arrival_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    quote_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -635,6 +639,10 @@ class DocumentVersion(Base):
     source: Mapped[str] = mapped_column(Text, nullable=False)
     change_note: Mapped[str] = mapped_column(Text, nullable=False)
     extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The uploaded file this version was recorded from, when it came from an upload.
+    tender_document_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tender_documents.id"), nullable=True
+    )
     is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     recorded_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

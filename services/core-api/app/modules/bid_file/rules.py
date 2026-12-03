@@ -4,6 +4,7 @@ Pure functions over facts the caller has already loaded. Nothing here calls a mo
 decides bid or no-bid: the checklist reports what is in place, and a person records the decision.
 """
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -92,6 +93,60 @@ def rank_quotes(
         RankedQuote(row.quote_id, row.goods_value_base, row.expired, rank_of.get(row.quote_id))
         for row in rows
     ]
+
+
+@dataclass(frozen=True)
+class ClauseFacts:
+    clause_ref: str
+    page_number: int
+    category: str
+    requirement_text: str
+    verbatim_quote: str
+    verification_status: str
+
+
+# Role cues in the buyer's own wording (EN/FR), checked most specific first. The extractor's category is a topic
+# (TECHNICAL, FINANCIAL...), not a role, so it is not used here; a clause with no cue goes to other_requirements.
+ROLE_CUES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("required_forms", re.compile(r"\b(form|annex|appendix|template|declaration|formulaire|annexe|attestation|modèle)\b", re.I)),
+    (
+        "evaluation_criteria",
+        re.compile(r"\b(criteri\w*|weight\w*|points?|scor\w*|evaluat\w*|award criteri\w*|critères?|pondération|notation|évaluation)\b", re.I),
+    ),
+    (
+        "mandatory_conditions",
+        re.compile(r"\b(shall|must|mandatory|required|compulsory|obligatoire|doit|doivent|exigée?s?|requise?s?)\b", re.I),
+    ),
+)
+
+
+@dataclass(frozen=True)
+class ClauseSplit:
+    mandatory_conditions: tuple[ClauseFacts, ...]
+    evaluation_criteria: tuple[ClauseFacts, ...]
+    required_forms: tuple[ClauseFacts, ...]
+    other_requirements: tuple[ClauseFacts, ...]
+
+
+def clause_role(clause: ClauseFacts) -> str:
+    """The card list for a clause, from cue words in its verbatim source quote; other_requirements when none match."""
+    for role, pattern in ROLE_CUES:
+        if pattern.search(clause.verbatim_quote):
+            return role
+    return "other_requirements"
+
+
+def split_clauses(clauses: Sequence[ClauseFacts]) -> ClauseSplit:
+    """Group clauses into the card lists by the buyer's wording, keeping page then clause order. Status passes through."""
+    buckets: dict[str, list[ClauseFacts]] = {
+        "mandatory_conditions": [],
+        "evaluation_criteria": [],
+        "required_forms": [],
+        "other_requirements": [],
+    }
+    for clause in sorted(clauses, key=lambda c: (c.page_number, c.clause_ref)):
+        buckets[clause_role(clause)].append(clause)
+    return ClauseSplit(**{name: tuple(items) for name, items in buckets.items()})
 
 
 @dataclass(frozen=True)

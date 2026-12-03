@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Dialog, EmptyState, Field, Panel, Select, StatusBadge } from "@/components/ui";
+import { ExternalTextLink } from "@/components/tender/NoticeFacts";
+import { Button, Dialog, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge, Textarea } from "@/components/ui";
 import {
   assignSectionReviewer,
   BffHttpError,
@@ -10,6 +11,7 @@ import {
   listDocumentVersions,
   listTenantUsers,
   makeDocumentVersionCurrent,
+  uploadDocumentVersion,
 } from "@/lib/bffClient";
 import { formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -21,13 +23,25 @@ import type {
   TenantUserSummary,
 } from "@/lib/types";
 
+/** Short digest for the table; the full value is in the cell's title. */
 const shortHash = (sha: string) => sha.slice(0, 12);
+const UPLOAD_ACCEPT = ".pdf,.docx,.txt";
 
 function errorText(err: unknown, fr: boolean): string {
   if (err instanceof BffHttpError && err.status === 403) {
     return fr ? "Action non autorisée pour votre compte." : "Your account cannot do this.";
   }
   return fr ? "Enregistrement impossible. Réessayez." : "Could not save. Try again.";
+}
+
+/** The message the API gave, when it gave one in words; otherwise the fallback. */
+function apiMessage(err: unknown, fallback: string): string {
+  if (err instanceof BffHttpError) {
+    if (typeof err.detail === "string") return err.detail;
+    const message = (err.detail as { message?: unknown } | null)?.message;
+    if (typeof message === "string") return message;
+  }
+  return fallback;
 }
 
 /** Version history per document, with a deterministic diff, make-current and section reviewers. */
@@ -53,6 +67,10 @@ export function DocumentHistoryPanel({
   const [confirmCurrent, setConfirmCurrent] = useState<DocumentVersionItem | null>(null);
   const [reapproval, setReapproval] = useState<string[] | null>(null);
   const [reviewerDraft, setReviewerDraft] = useState<Record<string, string>>({});
+  // The document an upload adds a version to, named by its latest version.
+  const [uploadFor, setUploadFor] = useState<DocumentVersionItem | null>(null);
+  const [upload, setUpload] = useState<{ file: File | null; note: string }>({ file: null, note: "" });
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -100,6 +118,32 @@ export function DocumentHistoryPanel({
           ? fr ? "Ces versions ne peuvent pas être comparées." : "These versions cannot be compared."
           : fr ? "Comparaison impossible." : "Could not compare."
       );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitUpload = async () => {
+    if (!uploadFor) return;
+    const note = upload.note.trim();
+    if (!upload.file) {
+      setUploadError(fr ? "Choisissez un fichier PDF, DOCX ou TXT." : "Choose a PDF, DOCX or TXT file.");
+      return;
+    }
+    if (!note) {
+      setUploadError(fr ? "Décrivez la modification." : "Describe the change.");
+      return;
+    }
+    setBusy(true);
+    setUploadError(null);
+    try {
+      await uploadDocumentVersion(tenderId, uploadFor.id, upload.file, note, crypto.randomUUID());
+      setUploadFor(null);
+      setUpload({ file: null, note: "" });
+      await load();
+      onDataChanged();
+    } catch (err: unknown) {
+      setUploadError(apiMessage(err, errorText(err, fr)));
     } finally {
       setBusy(false);
     }
@@ -153,9 +197,12 @@ export function DocumentHistoryPanel({
       {loadFailed && versions === null ? (
         <EmptyState tone="error" title={fr ? "Impossible de charger l'historique" : "Could not load the history"} action={<Button onClick={() => void load()}>{fr ? "Réessayer" : "Retry"}</Button>} />
       ) : versions === null ? (
-        <p className="text-sm text-muted">{fr ? "Chargement…" : "Loading…"}</p>
+        <Skeleton lines={4} />
       ) : versions.length === 0 ? (
-        <EmptyState title={fr ? "Aucune version de document" : "No document versions yet"} />
+        <EmptyState
+          title={fr ? "Aucune version de document" : "No document versions yet"}
+          description={fr ? "Les versions apparaissent ici une fois un document d'appel d'offres lu ou téléversé." : "Versions appear here once a tender document is read or uploaded."}
+        />
       ) : (
         <div className="space-y-6">
           {reapproval && reapproval.length > 0 ? (
@@ -168,7 +215,20 @@ export function DocumentHistoryPanel({
 
           {byDocument.map(([name, list]) => (
             <section key={name} className="space-y-2" aria-label={name} data-testid="document-group">
-              <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">{name}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">{name}</h3>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  data-testid={`upload-version-${list[0].id}`}
+                  onClick={() => {
+                    setUploadFor(list[0]);
+                    setUploadError(null);
+                  }}
+                >
+                  {fr ? "Téléverser une nouvelle version" : "Upload new version"}
+                </Button>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <caption className="sr-only">{fr ? `Versions de ${name}` : `Versions of ${name}`}</caption>
@@ -186,10 +246,20 @@ export function DocumentHistoryPanel({
                     {list.map((version) => (
                       <tr key={version.id} data-testid="document-version-row">
                         <td className="py-2 pr-3 tabular-nums">
-                          v{version.version_number} {version.is_current ? <StatusBadge code="APPROVED" label={fr ? "Courante" : "Current"} /> : null}
+                          <span className="block">{`v${version.version_number}`}</span>
+                          {version.is_current ? <StatusBadge code="CURRENT" tone="info" label={fr ? "Courante" : "Current"} /> : null}
                         </td>
-                        <td className="py-2 pr-3 text-xs">{formatReadableDate(version.recorded_at, { locale })}</td>
-                        <td className="py-2 pr-3 text-xs [overflow-wrap:anywhere]">{version.source}</td>
+                        <td className="py-2 pr-3 text-xs tabular-nums">{formatReadableDate(version.recorded_at, { locale })}</td>
+                        <td className="py-2 pr-3 text-xs [overflow-wrap:anywhere]">
+                          {version.source === "UPLOAD" ? codeLabel("UPLOAD", locale) : version.source}
+                          {version.file_document_id ? (
+                            <span className="block">
+                              <ExternalTextLink href={`/api/bff/tenders/${encodeURIComponent(tenderId)}/documents/${encodeURIComponent(version.file_document_id)}/file`}>
+                                {fr ? "Fichier original" : "Original file"}
+                              </ExternalTextLink>
+                            </span>
+                          ) : null}
+                        </td>
                         <td className="py-2 pr-3 text-xs [overflow-wrap:anywhere]">{version.change_note}</td>
                         <td className="py-2 pr-3 font-mono text-xs" title={version.sha256}>{shortHash(version.sha256)}</td>
                         <td className="py-2 text-right">
@@ -314,6 +384,46 @@ export function DocumentHistoryPanel({
         <p className="text-sm text-secondary">
           {fr ? "La version précédente est conservée et reste consultable." : "The previous version is kept and stays viewable."}
         </p>
+      </Dialog>
+
+      <Dialog
+        open={uploadFor !== null}
+        onClose={() => setUploadFor(null)}
+        title={fr ? "Téléverser une nouvelle version" : "Upload new version"}
+        description={
+          uploadFor
+            ? fr
+              ? `${uploadFor.document_name}. Le sha256 est calculé par le serveur ; la version n'est pas courante tant que vous ne la rendez pas courante.`
+              : `${uploadFor.document_name}. The server computes the sha256; the version is not current until you make it current.`
+            : undefined
+        }
+        data-testid="upload-version-dialog"
+        footer={
+          <Button variant="primary" data-testid="upload-version-submit" loading={busy} onClick={() => void submitUpload()}>
+            {fr ? "Téléverser une nouvelle version" : "Upload new version"}
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          <Field label={fr ? "Fichier (PDF avec texte, DOCX ou TXT, 2 Mo max.)" : "File (PDF with text, DOCX or TXT, 2 MB max.)"}>
+            <Input
+              data-testid="upload-version-file"
+              type="file"
+              accept={UPLOAD_ACCEPT}
+              onChange={(e) => setUpload({ ...upload, file: e.target.files?.[0] ?? null })}
+            />
+          </Field>
+          <Field label={fr ? "Modification" : "Change note"} hint={fr ? "Ce qui change, en 500 caractères au plus." : "What changed, up to 500 characters."}>
+            <Textarea
+              data-testid="upload-version-note"
+              rows={3}
+              maxLength={500}
+              value={upload.note}
+              onChange={(e) => setUpload({ ...upload, note: e.target.value })}
+            />
+          </Field>
+          {uploadError ? <p role="alert" className="text-sm font-medium text-critical">{uploadError}</p> : null}
+        </div>
       </Dialog>
     </Panel>
   );

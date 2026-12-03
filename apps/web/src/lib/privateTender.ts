@@ -11,11 +11,38 @@ export interface PrivateTenderForm {
   closeTime: string;
   /** IANA zone, e.g. "Europe/Paris". Required with a time, never guessed. */
   timeZone: string;
+  /** Lines typed by hand. Blank rows are dropped; nothing is estimated. */
+  items?: PrivateItemForm[];
 }
+
+/** One line as typed: quantity and unit stay empty when the person left them empty. */
+export interface PrivateItemForm {
+  description: string;
+  quantity: string;
+  unit: string;
+}
+
+export const MAX_PRIVATE_ITEMS = 200;
+const QUANTITY = /^\d+(\.\d{1,4})?$/;
 
 export type PrivateTenderPayloadResult =
   | { ok: true; payload: CreatePrivateTenderRequest }
-  | { ok: false; error: "DATE_INVALID" | "TIME_NEEDS_TIMEZONE" | "TIMEZONE_INVALID" };
+  | { ok: false; error: "DATE_INVALID" | "TIME_NEEDS_TIMEZONE" | "TIMEZONE_INVALID" | "ITEM_INVALID" };
+
+/** Items as the API takes them. Null when a row has quantities but no description, or a quantity that is not positive. */
+export function buildPrivateItems(rows: PrivateItemForm[]): CreatePrivateTenderRequest["items"] | null {
+  const items: NonNullable<CreatePrivateTenderRequest["items"]> = [];
+  for (const row of rows) {
+    const description = row.description.trim();
+    const quantity = row.quantity.trim();
+    const unit = row.unit.trim();
+    if (!description && !quantity && !unit) continue;
+    if (!description) return null;
+    if (quantity && (!QUANTITY.test(quantity) || Number(quantity) <= 0)) return null;
+    items.push({ description, quantity: quantity || null, unit: unit || null });
+  }
+  return items.length <= MAX_PRIVATE_ITEMS ? items : null;
+}
 
 /** Offset in ms of `timeZone` from UTC at the instant `utcMs` (local wall clock minus UTC). */
 function zoneOffsetMs(utcMs: number, timeZone: string): number {
@@ -52,11 +79,14 @@ export function zonedWallTimeToUtcIso(date: string, time: string, timeZone: stri
  * published time, never given an invented one.
  */
 export function buildPrivateTenderPayload(form: PrivateTenderForm): PrivateTenderPayloadResult {
+  const items = buildPrivateItems(form.items ?? []);
+  if (items === null) return { ok: false, error: "ITEM_INVALID" };
   const base = {
     title: form.title.trim(),
     buyer_name: form.buyerName.trim(),
     buyer_country: form.buyerCountry,
     sector_code: form.sectorCode,
+    items,
   };
   if (!form.closeDate) return { ok: true, payload: { ...base, closing_at_utc: null } };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.closeDate)) return { ok: false, error: "DATE_INVALID" };

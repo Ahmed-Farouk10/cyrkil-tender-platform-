@@ -36,6 +36,8 @@ class VersionItem(BaseModel):
     has_text: bool
     is_current: bool
     recorded_at: datetime
+    # The uploaded file this version came from, when it was uploaded; the file is served by the document download.
+    file_document_id: UUID | None = None
 
 
 class VersionListResponse(BaseModel):
