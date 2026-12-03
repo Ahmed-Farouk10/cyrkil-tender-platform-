@@ -150,6 +150,24 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/bid-card": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-decision": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-draft": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/bid-readiness": {
       "get": [
         "200",
@@ -214,6 +232,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/enquiries/{enquiry_id}/reply": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/items": {
       "get": [
         "200",
@@ -254,6 +278,18 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/quotes": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/quotes/compare": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/reminders": {
       "get": [
         "200",
@@ -265,6 +301,16 @@
       ]
     },
     "/api/v1/tenders/{tender_id}/restore": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/rfqs": {
+      "get": [
+        "200",
+        "422"
+      ],
       "post": [
         "200",
         "422"
@@ -490,6 +536,54 @@
         "valid"
       ]
     },
+    "BidCardResponse": {
+      "required": [
+        "checklist",
+        "clauses_unverified",
+        "decision_required",
+        "latest_decision",
+        "quotes_recorded",
+        "sections_total",
+        "sections_unapproved",
+        "tender_id"
+      ],
+      "properties": [
+        "checklist",
+        "clauses_unverified",
+        "decision_required",
+        "latest_decision",
+        "quotes_recorded",
+        "sections_total",
+        "sections_unapproved",
+        "tender_id"
+      ]
+    },
+    "BidDecisionItem": {
+      "required": [
+        "decided_at",
+        "decided_by",
+        "decision",
+        "id",
+        "rationale"
+      ],
+      "properties": [
+        "decided_at",
+        "decided_by",
+        "decision",
+        "id",
+        "rationale"
+      ]
+    },
+    "BidDecisionRequest": {
+      "required": [
+        "decision",
+        "rationale"
+      ],
+      "properties": [
+        "decision",
+        "rationale"
+      ]
+    },
     "BidExportRequest": {
       "required": [],
       "properties": [
@@ -587,6 +681,18 @@
         "tender_count"
       ]
     },
+    "ChecklistItem": {
+      "required": [
+        "done",
+        "key",
+        "label"
+      ],
+      "properties": [
+        "done",
+        "key",
+        "label"
+      ]
+    },
     "Citation": {
       "required": [
         "clause_ref",
@@ -639,6 +745,28 @@
         "page_number",
         "requirement_text",
         "verbatim_quote"
+      ]
+    },
+    "CompareQuotesRequest": {
+      "required": [
+        "base_currency"
+      ],
+      "properties": [
+        "base_currency",
+        "rates_to_base"
+      ]
+    },
+    "CompareQuotesResponse": {
+      "required": [
+        "base_currency",
+        "quotes",
+        "tender_id"
+      ],
+      "properties": [
+        "base_currency",
+        "quotes",
+        "scope",
+        "tender_id"
       ]
     },
     "ConfirmItemRequest": {
@@ -715,6 +843,14 @@
         "requires_human_approval",
         "status",
         "tender_id"
+      ]
+    },
+    "CreateRfqRequest": {
+      "required": [
+        "supplier_id"
+      ],
+      "properties": [
+        "supplier_id"
       ]
     },
     "CreateSavedSearchRequest": {
@@ -856,6 +992,16 @@
         "sha256"
       ]
     },
+    "DraftResponse": {
+      "required": [
+        "tender_id",
+        "text"
+      ],
+      "properties": [
+        "tender_id",
+        "text"
+      ]
+    },
     "DueRefreshResponse": {
       "required": [
         "items",
@@ -904,30 +1050,6 @@
         "tenant_id"
       ]
     },
-    "EnquiryItem": {
-      "required": [
-        "ai_disclosure",
-        "auto_submitted",
-        "clause_id",
-        "draft_question",
-        "id",
-        "requires_human_approval",
-        "status",
-        "tender_id"
-      ],
-      "properties": [
-        "ai_disclosure",
-        "auto_submitted",
-        "clause_id",
-        "clause_ref",
-        "draft_question",
-        "id",
-        "official_reply",
-        "requires_human_approval",
-        "status",
-        "tender_id"
-      ]
-    },
     "EnquiryListResponse": {
       "required": [
         "items",
@@ -938,6 +1060,15 @@
         "items",
         "tender_id",
         "total"
+      ]
+    },
+    "EnquiryReplyRequest": {
+      "required": [
+        "official_reply"
+      ],
+      "properties": [
+        "addendum_version_id",
+        "official_reply"
       ]
     },
     "ExtractedItemInput": {
@@ -1544,6 +1675,48 @@
         "supplier_type"
       ]
     },
+    "QuoteItem": {
+      "required": [
+        "currency",
+        "id",
+        "incoterm",
+        "quantity",
+        "received_at",
+        "rfq_id",
+        "unit_price",
+        "valid_until"
+      ],
+      "properties": [
+        "currency",
+        "id",
+        "incoterm",
+        "quantity",
+        "received_at",
+        "rfq_id",
+        "unit_price",
+        "valid_until"
+      ]
+    },
+    "RankedQuoteItem": {
+      "required": [
+        "currency",
+        "expired",
+        "goods_value_base",
+        "legal_name",
+        "note",
+        "quote_id",
+        "rank"
+      ],
+      "properties": [
+        "currency",
+        "expired",
+        "goods_value_base",
+        "legal_name",
+        "note",
+        "quote_id",
+        "rank"
+      ]
+    },
     "RecordMatchesRequest": {
       "required": [
         "notices",
@@ -1582,6 +1755,24 @@
         "recorded"
       ]
     },
+    "RecordQuoteRequest": {
+      "required": [
+        "currency",
+        "incoterm",
+        "quantity",
+        "rfq_id",
+        "unit_price",
+        "valid_until"
+      ],
+      "properties": [
+        "currency",
+        "incoterm",
+        "quantity",
+        "rfq_id",
+        "unit_price",
+        "valid_until"
+      ]
+    },
     "ReminderLeadDaysRequest": {
       "required": [
         "lead_days"
@@ -1598,6 +1789,22 @@
       "properties": [
         "lead_days",
         "scheduled"
+      ]
+    },
+    "RfqItem": {
+      "required": [
+        "created_at",
+        "id",
+        "legal_name",
+        "supplier_id",
+        "tender_id"
+      ],
+      "properties": [
+        "created_at",
+        "id",
+        "legal_name",
+        "supplier_id",
+        "tender_id"
       ]
     },
     "SanctionsGateSummaryDTO": {
@@ -2212,6 +2419,48 @@
         "award_count",
         "awarded_value_by_currency",
         "winner"
+      ]
+    },
+    "app__modules__bid_file__schemas__EnquiryItem": {
+      "required": [
+        "addendum_version_id",
+        "clause_id",
+        "id",
+        "official_reply",
+        "reply_recorded_at",
+        "status"
+      ],
+      "properties": [
+        "addendum_version_id",
+        "clause_id",
+        "id",
+        "official_reply",
+        "reply_recorded_at",
+        "status"
+      ]
+    },
+    "app__modules__readiness__service__EnquiryItem": {
+      "required": [
+        "ai_disclosure",
+        "auto_submitted",
+        "clause_id",
+        "draft_question",
+        "id",
+        "requires_human_approval",
+        "status",
+        "tender_id"
+      ],
+      "properties": [
+        "ai_disclosure",
+        "auto_submitted",
+        "clause_id",
+        "clause_ref",
+        "draft_question",
+        "id",
+        "official_reply",
+        "requires_human_approval",
+        "status",
+        "tender_id"
       ]
     }
   }
