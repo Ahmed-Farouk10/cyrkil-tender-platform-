@@ -44,6 +44,9 @@ import type {
   TransitionSectionRequest,
   TransitionSectionResponse,
   TenderArchiveResponse,
+  DocumentUploadResult,
+  TenderItem,
+  TenderItemsResponse,
 } from "@/lib/types";
 
 export class BffHttpError extends Error {
@@ -80,7 +83,8 @@ async function requestBff<T>(url: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
     headers: {
       Accept: "application/json",
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      // A form body sets its own multipart content type.
+      ...(init?.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(init?.headers ?? {}),
     },
   });
@@ -104,6 +108,31 @@ async function requestBff<T>(url: string, init?: RequestInit): Promise<T> {
   }
 
   return parsed as T;
+}
+
+const tenderPath = (tenderId: string) => `/api/bff/tenders/${encodeURIComponent(tenderId)}`;
+
+export async function getTenderItems(tenderId: string): Promise<TenderItemsResponse> {
+  return requestBff<TenderItemsResponse>(`${tenderPath(tenderId)}/items`);
+}
+
+export async function uploadTenderDocument(tenderId: string, file: File): Promise<DocumentUploadResult> {
+  const body = new FormData();
+  body.set("file", file);
+  return requestBff<DocumentUploadResult>(`${tenderPath(tenderId)}/documents`, { method: "POST", body });
+}
+
+export async function proposeItemHsCode(tenderId: string, itemId: string): Promise<TenderItem> {
+  return requestBff<TenderItem>(`${tenderPath(tenderId)}/items/${encodeURIComponent(itemId)}/match`, {
+    method: "POST",
+  });
+}
+
+export async function confirmTenderItem(tenderId: string, itemId: string, hsCode: string | null): Promise<TenderItem> {
+  return requestBff<TenderItem>(`${tenderPath(tenderId)}/items/${encodeURIComponent(itemId)}/confirm`, {
+    method: "POST",
+    body: JSON.stringify({ hs_code: hsCode }),
+  });
 }
 
 export async function getActiveActor(): Promise<DemoActor> {

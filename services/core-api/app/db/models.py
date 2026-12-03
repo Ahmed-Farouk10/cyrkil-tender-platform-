@@ -113,6 +113,8 @@ class TenderVersion(Base):
     deadline_status: Mapped[str] = mapped_column(Text, nullable=False, default="ACTIVE")
     official_source_url: Mapped[str] = mapped_column(Text, nullable=False)
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Places of performance as the official source publishes them; null when it publishes none.
+    delivery_place: Mapped[list[Any] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
 
     tender: Mapped["Tender"] = relationship("Tender", back_populates="versions")
     clauses: Mapped[list["TenderClause"]] = relationship("TenderClause", back_populates="tender_version")
@@ -131,6 +133,8 @@ class TenderDocument(Base):
     sha256_hash: Mapped[str] = mapped_column(Text, nullable=False)
     is_restricted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     storage_uri: Mapped[str] = mapped_column(Text, nullable=False)
+    # Text of a user-uploaded document, pages separated by form feeds; citations are checked against it.
+    extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class TenderClause(Base):
@@ -171,14 +175,27 @@ class BoqItem(Base):
     )
     item_code: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    quantity: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
-    unit_of_measure: Mapped[str] = mapped_column(Text, nullable=False)
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    unit_of_measure: Mapped[str | None] = mapped_column(Text, nullable=True)
     hs_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     cpv_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     unspsc_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     naics_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     required_certs_json: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)
     match_status: Mapped[str] = mapped_column(Text, nullable=False, default="NEEDS_REVIEW")
+    # SEED | OFFICIAL_NOTICE | PLACEHOLDER (the source publishes no items) | DOCUMENT (uploaded)
+    source: Mapped[str] = mapped_column(Text, nullable=False, default="SEED", server_default="SEED")
+    # VERIFIED only after a person confirmed the item.
+    verification_status: Mapped[str] = mapped_column(
+        Text, nullable=False, default="NEEDS_REVIEW", server_default="NEEDS_REVIEW"
+    )
+    # Extracted fields with citations (fields, specifications, certificates) and the HS proposal (hs).
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
+    document_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tender_documents.id"), nullable=True
+    )
+    confirmed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Supplier(Base):

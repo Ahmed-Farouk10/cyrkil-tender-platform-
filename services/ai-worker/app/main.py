@@ -7,15 +7,19 @@ from pydantic import ValidationError
 
 from app.config import settings
 from app.guardrails import (
+    ground_hs_evidence,
     verify_clause_citation,
     verify_grounded_answer,
     verify_hs_match_citation,
+    verify_item,
 )
 from app.providers import LLMProvider, get_provider
 from app.schemas import (
     AI_DISCLOSURE_TEXT,
     ExtractClausesRequest,
     ExtractClausesResponse,
+    ExtractItemsRequest,
+    ExtractItemsResponse,
     GroundedAskRequest,
     GroundedAskResponse,
     HsMatchRequest,
@@ -78,7 +82,23 @@ async def extract_hs_match(
 ) -> HsMatchResponse:
     """Match HS and CPV codes for a cited clause and enforce citation guardrails."""
     raw_match = await provider.match_hs_code(payload)
-    return verify_hs_match_citation(raw_match, source_text=payload.source_text)
+    grounded = ground_hs_evidence(raw_match, payload.source_text, payload.requirements, payload.candidate_product)
+    return verify_hs_match_citation(grounded, source_text=payload.source_text)
+
+
+@app.post("/extract/items", response_model=ExtractItemsResponse)
+async def extract_items(
+    payload: ExtractItemsRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> ExtractItemsResponse:
+    """Break a tender document down into items; every field needs its own verbatim quote."""
+    raw_items = await provider.extract_items(payload)
+    return ExtractItemsResponse(
+        document_version_id=payload.document_version_id,
+        items=[verify_item(item, payload.document_version_id, payload.source_pages) for item in raw_items],
+        provider=provider.name,
+        ai_disclosure=AI_DISCLOSURE_TEXT,
+    )
 
 
 @app.post("/translate", response_model=TranslateResponse)

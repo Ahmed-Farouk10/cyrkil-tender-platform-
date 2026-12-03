@@ -49,6 +49,15 @@ def reset_trial_to_v1() -> None:
                 "DELETE FROM supplier_evaluations WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM boq_items WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM partner_evaluations WHERE tender_version_id != :v1 AND tenant_id = :t",
+                # Items read from documents uploaded on the seed, and what was built on them.
+                "DELETE FROM landed_cost_quotes WHERE supplier_evaluation_id IN (SELECT e.id FROM supplier_evaluations e "
+                "JOIN boq_items b ON b.id = e.boq_item_id WHERE b.source = 'DOCUMENT' AND b.tender_version_id = :v1)",
+                "DELETE FROM supplier_evaluations WHERE boq_item_id IN "
+                "(SELECT id FROM boq_items WHERE source = 'DOCUMENT' AND tender_version_id = :v1)",
+                "DELETE FROM boq_items WHERE source = 'DOCUMENT' AND tender_version_id = :v1",
+                "UPDATE boq_items SET verification_status = 'NEEDS_REVIEW', confirmed_by = NULL, confirmed_at = NULL, "
+                "details_json = '{}' WHERE tender_version_id = :v1",
+                "DELETE FROM tender_documents WHERE doc_kind = 'BYOT_UPLOAD' AND tender_version_id = :v1",
                 "DELETE FROM tender_clauses WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM tender_documents WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM outbox_events WHERE tender_id = :tid",

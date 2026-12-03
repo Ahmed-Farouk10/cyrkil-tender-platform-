@@ -1,6 +1,6 @@
 """Business logic for atomic addendum ingestion and structured version diffing."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -14,7 +14,6 @@ from app.db.models import (
     BoqItem,
     LandedCostQuote,
     OutboxEvent,
-    SupplierCertificate,
     SupplierEvaluation,
     TenderClause,
     TenderDocument,
@@ -24,6 +23,8 @@ from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
 from app.modules.deadlines.service import format_deadline
 from app.modules.diff.repository import DiffRepository
+from app.modules.diff.rules import evaluate_supplier_certs
+from app.modules.items.schemas import MAX_ITEMS, DeliveryPlace, OfficialItem, official_item_row, to_quantity
 
 
 class ClauseUpdateInput(BaseModel):
@@ -43,6 +44,9 @@ class AddendumIngestRequest(BaseModel):
     addendum_ref: str
     eforms_tags: list[str] = Field(default_factory=list)
     required_certs: list[str] = Field(default_factory=list)
+    # Facts of the newer official notice; null or empty means "not read", so the previous ones are kept.
+    items: list[OfficialItem] | None = Field(default=None, max_length=MAX_ITEMS)
+    delivery_place: list[DeliveryPlace] | None = Field(default=None, max_length=MAX_ITEMS)
     closing_at_utc: datetime | None = None
     buyer_timezone: str | None = None
     closing_time_published: bool = True
@@ -116,32 +120,13 @@ class TenderDiffResponse(BaseModel):
     needs_reapproval_sections: list[SectionReapprovalItem]
 
 
-def _evaluate_supplier_certs(
-    certs: list[SupplierCertificate],
-    required_certs: list[str],
-    min_valid_date: date,
-) -> tuple[str, list[str]]:
-    """Deterministically evaluate supplier certificates against required certs and expiry."""
-    gaps: list[str] = []
-    by_code: dict[str, list[SupplierCertificate]] = {}
-    for cert in certs:
-        if cert.verification_status == "VERIFIED":
-            by_code.setdefault(cert.cert_code, []).append(cert)
-
-    for req_cert in required_certs:
-        matching = by_code.get(req_cert, [])
-        if not matching:
-            gaps.append(f"Missing required certificate: {req_cert}")
-            continue
-        valid_matching = [c for c in matching if c.expires_at >= min_valid_date]
-        if not valid_matching:
-            latest_exp = max(c.expires_at for c in matching)
-            gaps.append(
-                f"Certificate {req_cert} expires {latest_exp.isoformat()} before required validity date {min_valid_date.isoformat()}"
-            )
-
-    status = "NON_COMPLIANT" if gaps else "COMPLIANT"
-    return status, gaps
+def _clone_item(item: BoqItem, version_id: UUID, required_certs: list[str]) -> BoqItem:
+    kept = {
+        c.key: getattr(item, c.key)
+        for c in BoqItem.__table__.columns
+        if c.key not in ("id", "tender_version_id", "required_certs_json")
+    }
+    return BoqItem(id=uuid4(), tender_version_id=version_id, required_certs_json=required_certs, **kept)
 
 
 class DiffService:
@@ -156,6 +141,56 @@ class DiffService:
         self._repository = repository or DiffRepository()
         self._audit = audit_service or AuditService()
         self._idempotency = idempotency_service or IdempotencyService()
+
+    def _carry_items(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        version_id: UUID,
+        previous: list[BoqItem],
+        payload: AddendumIngestRequest,
+        *,
+        evaluated: set[UUID],
+    ) -> dict[UUID, BoqItem]:
+        """Items of the new version; returns previous item id -> new row.
+
+        Items the newer notice publishes replace the earlier official ones with the same code. Uploaded
+        items, and dropped lots that suppliers or a confirmation still depend on, are carried over.
+        """
+
+        def certs(item: BoqItem) -> list[str]:
+            return list(payload.required_certs) if payload.required_certs else list(item.required_certs_json)
+
+        mapping: dict[UUID, BoqItem] = {}
+        replaceable = {item.item_code: item for item in previous if item.source != "DOCUMENT"}
+        published = {item.item_code: item for item in payload.items or []}
+        for code, facts in published.items():
+            row = official_item_row(tenant_id, version_id, facts)
+            old = replaceable.get(code)
+            if old is not None:
+                row.required_certs_json = certs(old)
+                row.hs_code, row.match_status, row.details_json = old.hs_code, old.match_status, old.details_json
+                unchanged = (old.description, old.quantity, old.unit_of_measure) == (
+                    facts.description,
+                    to_quantity(facts.quantity),
+                    facts.unit,
+                )
+                if unchanged:
+                    row.verification_status = old.verification_status
+                    row.confirmed_by, row.confirmed_at = old.confirmed_by, old.confirmed_at
+                else:
+                    row.match_status = "NEEDS_REVIEW"
+                mapping[old.id] = row
+            session.add(row)
+        for item in previous:
+            if item.id in mapping:
+                continue
+            if published and item.source in ("OFFICIAL_NOTICE", "PLACEHOLDER"):
+                if item.id not in evaluated and not item.required_certs_json and item.confirmed_at is None:
+                    continue
+            mapping[item.id] = _clone_item(item, version_id, certs(item))
+            session.add(mapping[item.id])
+        return mapping
 
     async def ingest_addendum(
         self,
@@ -214,6 +249,11 @@ class DiffService:
             bid_validity_days=payload.bid_validity_days,
             deadline_status="EXTENDED" if payload.closing_at_utc != prev_version.closing_at_utc else "ACTIVE",
             official_source_url=payload.official_source_url,
+            delivery_place=(
+                [p.model_dump() for p in payload.delivery_place]
+                if payload.delivery_place
+                else prev_version.delivery_place
+            ),
         )
         session.add(new_version)
         await session.flush()
@@ -267,26 +307,17 @@ class DiffService:
                 )
 
         prev_boq_items = await self._repository.list_boq_items(session, tenant_id, prev_version.id)
-        boq_map: dict[UUID, BoqItem] = {}
-        for item in prev_boq_items:
-            new_certs = payload.required_certs if payload.required_certs else list(item.required_certs_json)
-            cloned_boq = BoqItem(
-                id=uuid4(),
-                tenant_id=tenant_id,
-                tender_version_id=new_version_id,
-                item_code=item.item_code,
-                description=item.description,
-                quantity=item.quantity,
-                unit_of_measure=item.unit_of_measure,
-                hs_code=item.hs_code,
-                cpv_code=item.cpv_code,
-                unspsc_code=item.unspsc_code,
-                naics_code=item.naics_code,
-                required_certs_json=new_certs,
-                match_status=item.match_status,
-            )
-            session.add(cloned_boq)
-            boq_map[item.id] = cloned_boq
+        prev_evals = await self._repository.list_supplier_evaluations_with_suppliers(
+            session, tenant_id, prev_version.id
+        )
+        boq_map = self._carry_items(
+            session,
+            tenant_id,
+            new_version_id,
+            prev_boq_items,
+            payload,
+            evaluated={ev.boq_item_id for ev, _ in prev_evals},
+        )
         await session.flush()
 
         # 2. Update Tender pointer, version, and status
@@ -295,9 +326,6 @@ class DiffService:
         tender.status = "NEEDS_REAPPROVAL"
 
         # 3. Deterministically re-evaluate suppliers & clone LandedCostQuote rows
-        prev_evals = await self._repository.list_supplier_evaluations_with_suppliers(
-            session, tenant_id, prev_version.id
-        )
         supplier_ids = list({ev.supplier_id for ev, _ in prev_evals})
         certs_by_supplier = await self._repository.list_certificates_for_suppliers(
             session, tenant_id, supplier_ids
@@ -322,7 +350,7 @@ class DiffService:
                 else list(payload.required_certs)
             )
             supplier_certs = certs_by_supplier.get(supplier.id, [])
-            new_status, gap_reasons = _evaluate_supplier_certs(
+            new_status, gap_reasons = evaluate_supplier_certs(
                 certs=supplier_certs,
                 required_certs=req_certs,
                 min_valid_date=min_valid_date,

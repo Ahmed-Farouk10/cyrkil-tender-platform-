@@ -69,6 +69,9 @@ class HsMatchRequest(BaseModel):
     clause_ref: str = Field(min_length=1)
     verbatim_quote: str = Field(min_length=1)
     source_text: str | None = None
+    # Specifications and certificates the item requires, and what is known about the candidate product.
+    requirements: list[str] = Field(default_factory=list, max_length=200)
+    candidate_product: str | None = None
 
     @field_validator("clause_ref", "verbatim_quote")
     @classmethod
@@ -86,9 +89,50 @@ class HsMatchResponse(BaseModel):
     proposed_hs_code: str | None = Field(default=None, min_length=1)
     proposed_cpv_code: str | None = Field(default=None, min_length=1)
     rationale: str = Field(min_length=1)
+    # Phrases of the cited text that drove the match, and requirements the candidate does not evidence.
+    matched_because: list[str] = Field(default_factory=list)
+    missing_for_compliance: list[str] = Field(default_factory=list)
     confidence: float = Field(ge=0.0, le=1.0)
     verification_status: Literal["VERIFIED", "NEEDS_REVIEW"]
     guardrail_reason: str | None = None
+    ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
+
+
+class ItemCitation(BaseModel):
+    """Where in the document a value is written, word for word."""
+
+    document_version_id: UUID
+    page: int = Field(ge=1)
+    clause_ref: str = Field(min_length=1, max_length=64)
+    verbatim_quote: str = Field(min_length=1, max_length=2000)
+
+
+class CitedField(BaseModel):
+    """One extracted value; without a verbatim quote it is always NEEDS_REVIEW."""
+
+    value: str = Field(min_length=1, max_length=4000)
+    citation: ItemCitation | None = None
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    verification_status: Literal["VERIFIED", "NEEDS_REVIEW"] = "NEEDS_REVIEW"
+    guardrail_reason: str | None = None
+
+
+class ExtractedItem(BaseModel):
+    description: CitedField
+    quantity: CitedField | None = None
+    unit: CitedField | None = None
+    specifications: list[CitedField] = Field(default_factory=list)
+    certificates: list[CitedField] = Field(default_factory=list)
+
+
+class ExtractItemsRequest(ExtractClausesRequest):
+    """Same grounding input as clause extraction: the document version and its pages."""
+
+
+class ExtractItemsResponse(BaseModel):
+    document_version_id: UUID
+    items: list[ExtractedItem]
+    provider: str
     ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
 
 

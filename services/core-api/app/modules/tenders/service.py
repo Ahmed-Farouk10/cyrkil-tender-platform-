@@ -13,6 +13,7 @@ from app.db.models import MarketAwardRecord, OutboxEvent, Tender
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
 from app.modules.governance.repository import GovernanceRepository
+from app.modules.items.schemas import MAX_ITEMS, DeliveryPlace, OfficialItem
 from app.modules.tenders.repository import TenderFilters, TenderRepository
 from app.modules.tenders.sectors import SECTORS
 
@@ -125,6 +126,7 @@ class TenderDetailResponse(TenderSummaryItem):
     """One tender with the official links of its notice."""
 
     official_source_url: str | None = None
+    delivery_place: list[DeliveryPlace] | None = None
     award_notice_url: str | None = None
 
 
@@ -164,6 +166,8 @@ class ImportLiveTenderRequest(BaseModel):
     timezone_published: bool = False
     official_source_url: str = Field(..., min_length=1)
     clauses: list[ImportClauseInput] = Field(default_factory=list)
+    items: list[OfficialItem] = Field(default_factory=list, max_length=MAX_ITEMS)
+    delivery_place: list[DeliveryPlace] | None = Field(default=None, max_length=MAX_ITEMS)
 
 
 class ImportLiveTenderResponse(BaseModel):
@@ -309,7 +313,10 @@ class TenderService:
             else None
         )
         return TenderDetailResponse(
-            **_summary_fields(*rows[0]), official_source_url=source_url, award_notice_url=award_url
+            **_summary_fields(*rows[0]),
+            official_source_url=source_url,
+            award_notice_url=award_url,
+            delivery_place=await self._repository.get_delivery_place(session, rows[0][0]),
         )
 
     async def set_archived(
@@ -444,6 +451,8 @@ class TenderService:
             timezone_published=payload.timezone_published,
             official_source_url=payload.official_source_url.strip(),
             clauses=[c.model_dump() for c in payload.clauses],
+            items=payload.items,
+            delivery_place=payload.delivery_place or [],
         )
         return ImportLiveTenderResponse(
             tender_id=tender.id,

@@ -831,7 +831,88 @@ export interface TenderAwardSummary {
   awarded_on: string | null;
 }
 
+export interface DeliveryPlace {
+  country: string | null;
+  city: string | null;
+  postal_code: string | null;
+  nuts: string | null;
+}
+
+export interface ItemCitation {
+  document_version_id: string;
+  page: number;
+  clause_ref: string;
+  verbatim_quote: string;
+}
+
+export interface CitedValue {
+  value: string;
+  citation: ItemCitation | null;
+  verification_status: "VERIFIED" | "NEEDS_REVIEW";
+}
+
+export interface ItemHsProposal {
+  hs_code: string | null;
+  cpv_code: string | null;
+  confidence: string;
+  verbatim_quote: string;
+  quote_verified: boolean;
+  rationale: string;
+  matched_because: string[];
+  missing_for_compliance: string[];
+  provider: string;
+}
+
+export interface ItemSupplierCompliance {
+  supplier_id: string;
+  legal_name: string;
+  status: "COMPLIANT" | "NON_COMPLIANT" | "NEEDS_REVIEW" | "NOT_ASSESSED";
+  certificate_gaps: string[];
+  unevidenced_specifications: string[];
+}
+
+export interface TenderItem {
+  id: string;
+  item_code: string;
+  source: "SEED" | "OFFICIAL_NOTICE" | "PLACEHOLDER" | "DOCUMENT";
+  description: string;
+  quantity: string | null;
+  unit: string | null;
+  cpv_code: string | null;
+  hs_code: string | null;
+  match_status: string;
+  verification_status: string;
+  required_certs: string[];
+  fields: Partial<Record<"description" | "quantity" | "unit", CitedValue>>;
+  specifications: CitedValue[];
+  certificates: CitedValue[];
+  hs: ItemHsProposal | null;
+  document_id: string | null;
+  confirmed_at: string | null;
+  confirmed_by_name: string | null;
+  compliance: ItemSupplierCompliance[];
+}
+
+export interface TenderItemsResponse {
+  tender_id: string;
+  tender_version_id: string;
+  version_number: number;
+  delivery_place: DeliveryPlace[] | null;
+  documents: Array<{ id: string; filename: string; sha256: string; document_version_id: string }>;
+  items: TenderItem[];
+}
+
+export interface DocumentUploadResult {
+  document_id: string;
+  filename: string;
+  sha256: string;
+  items_created: number;
+  already_extracted: boolean;
+  provider: string | null;
+}
+
 export interface TenderDetail extends TenderSummaryItem {
+  delivery_place: DeliveryPlace[] | null;
   official_source_url: string | null;
   award_notice_url: string | null;
 }

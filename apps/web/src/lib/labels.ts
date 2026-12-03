@@ -57,6 +57,15 @@ const LABELS: Record<Locale, Record<string, string>> = {
     UNCHANGED: "Unchanged",
     OFFICIAL_NOTICE: "Official notice",
     SIMULATED_TRIAL_SEED: "SIMULATED TRIAL SEED",
+    PLACEHOLDER: "Not published by the source",
+    DOCUMENT: "Uploaded document",
+    SEED: "Trial data",
+    NOT_ASSESSED: "Not assessed",
+    ELIGIBILITY: "Eligibility",
+    TENDER_DOCUMENT_UPLOADED: "Tender document uploaded",
+    TENDER_ITEMS_EXTRACTED: "Items read from a document",
+    ITEM_HS_PROPOSED: "HS code proposed",
+    ITEM_CONFIRMED: "Item confirmed",
   },
   fr: {
     DRAFT: "Brouillon",
@@ -114,6 +123,15 @@ const LABELS: Record<Locale, Record<string, string>> = {
     OFFICIAL_NOTICE: "Avis officiel",
     // Mandated badge text (AGENTS.md), identical in both languages.
     SIMULATED_TRIAL_SEED: "SIMULATED TRIAL SEED",
+    PLACEHOLDER: "Non publié par la source",
+    DOCUMENT: "Document téléversé",
+    SEED: "Données d'essai",
+    NOT_ASSESSED: "Non évalué",
+    ELIGIBILITY: "Éligibilité",
+    TENDER_DOCUMENT_UPLOADED: "Document d'appel d'offres téléversé",
+    TENDER_ITEMS_EXTRACTED: "Articles lus dans un document",
+    ITEM_HS_PROPOSED: "Code SH proposé",
+    ITEM_CONFIRMED: "Article confirmé",
   },
 };
 

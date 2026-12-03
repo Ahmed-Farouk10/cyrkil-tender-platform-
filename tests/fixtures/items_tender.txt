@@ -1,0 +1,2 @@
+Item 1: Submersible sewage pump | 12 units | spec: 75 kW motor | certificate: ISO 9001:2015
+Item 2: DN200 resilient seated gate valve | 40 units | spec: PN16 pressure rating | certificate: EN 1074-2

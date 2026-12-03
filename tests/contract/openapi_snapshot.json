@@ -136,6 +136,18 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/documents": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/documents/{document_id}/items": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/enquiries": {
       "get": [
         "200",
@@ -143,6 +155,24 @@
       ],
       "post": [
         "201",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/items": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/items/{item_id}/confirm": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/items/{item_id}/match": {
+      "post": [
+        "200",
         "422"
       ]
     },
@@ -287,10 +317,12 @@
         "clause_updates",
         "closing_at_utc",
         "closing_time_published",
+        "delivery_place",
         "document_filename",
         "document_sha256",
         "eforms_tags",
         "enquiry_deadline_utc",
+        "items",
         "official_source_url",
         "required_certs",
         "timezone_published",
@@ -442,6 +474,30 @@
         "status"
       ]
     },
+    "Citation": {
+      "required": [
+        "clause_ref",
+        "document_version_id",
+        "page",
+        "verbatim_quote"
+      ],
+      "properties": [
+        "clause_ref",
+        "document_version_id",
+        "page",
+        "verbatim_quote"
+      ]
+    },
+    "CitedField": {
+      "required": [
+        "value"
+      ],
+      "properties": [
+        "citation",
+        "value",
+        "verification_status"
+      ]
+    },
     "ClauseDiffItem": {
       "required": [
         "category",
@@ -470,6 +526,12 @@
         "page_number",
         "requirement_text",
         "verbatim_quote"
+      ]
+    },
+    "ConfirmItemRequest": {
+      "required": [],
+      "properties": [
+        "hs_code"
       ]
     },
     "CreateEnquiryRequest": {
@@ -557,6 +619,47 @@
         "warnings"
       ]
     },
+    "DeliveryPlace": {
+      "required": [],
+      "properties": [
+        "city",
+        "country",
+        "nuts",
+        "postal_code"
+      ]
+    },
+    "DocumentDTO": {
+      "required": [
+        "document_version_id",
+        "filename",
+        "id",
+        "sha256"
+      ],
+      "properties": [
+        "document_version_id",
+        "filename",
+        "id",
+        "sha256"
+      ]
+    },
+    "DocumentUploadResponse": {
+      "required": [
+        "document_id",
+        "document_version_id",
+        "filename",
+        "pages",
+        "sha256"
+      ],
+      "properties": [
+        "already_uploaded",
+        "document_id",
+        "document_version_id",
+        "filename",
+        "items_extracted",
+        "pages",
+        "sha256"
+      ]
+    },
     "DueRefreshResponse": {
       "required": [
         "items",
@@ -617,10 +720,59 @@
         "total"
       ]
     },
+    "ExtractedItemInput": {
+      "required": [
+        "description"
+      ],
+      "properties": [
+        "certificates",
+        "description",
+        "quantity",
+        "specifications",
+        "unit"
+      ]
+    },
     "HTTPValidationError": {
       "required": [],
       "properties": [
         "detail"
+      ]
+    },
+    "HsProposalDTO": {
+      "required": [
+        "confidence",
+        "provider",
+        "quote_verified",
+        "rationale",
+        "verbatim_quote"
+      ],
+      "properties": [
+        "confidence",
+        "cpv_code",
+        "hs_code",
+        "matched_because",
+        "missing_for_compliance",
+        "provider",
+        "quote_verified",
+        "rationale",
+        "verbatim_quote"
+      ]
+    },
+    "HsProposalRequest": {
+      "required": [
+        "confidence",
+        "rationale",
+        "verbatim_quote"
+      ],
+      "properties": [
+        "confidence",
+        "matched_because",
+        "missing_for_compliance",
+        "proposed_cpv_code",
+        "proposed_hs_code",
+        "provider",
+        "rationale",
+        "verbatim_quote"
       ]
     },
     "ImportClauseInput": {
@@ -654,10 +806,12 @@
         "clauses",
         "closing_at_utc",
         "closing_time_published",
+        "delivery_place",
         "description",
         "external_ref",
         "hs_code",
         "hs_verification_status",
+        "items",
         "official_source_url",
         "sector_code",
         "source_portal",
@@ -679,6 +833,37 @@
         "external_ref",
         "is_simulated_seed",
         "tender_id"
+      ]
+    },
+    "ItemDTO": {
+      "required": [
+        "description",
+        "id",
+        "item_code",
+        "match_status",
+        "source",
+        "verification_status"
+      ],
+      "properties": [
+        "certificates",
+        "compliance",
+        "confirmed_at",
+        "confirmed_by_name",
+        "cpv_code",
+        "description",
+        "document_id",
+        "fields",
+        "hs",
+        "hs_code",
+        "id",
+        "item_code",
+        "match_status",
+        "quantity",
+        "required_certs",
+        "source",
+        "specifications",
+        "unit",
+        "verification_status"
       ]
     },
     "LandedCostBreakdown": {
@@ -806,6 +991,8 @@
         "award",
         "closing_at_utc",
         "closing_time_published",
+        "delivery_place",
+        "items",
         "notice_kind",
         "official_url",
         "raw_sha256",
@@ -834,6 +1021,19 @@
         "notice_status",
         "tender_id",
         "version_number"
+      ]
+    },
+    "OfficialItem": {
+      "required": [
+        "description",
+        "item_code"
+      ],
+      "properties": [
+        "cpv_code",
+        "description",
+        "item_code",
+        "quantity",
+        "unit"
       ]
     },
     "OutboxAlertItem": {
@@ -1123,6 +1323,27 @@
         "items"
       ]
     },
+    "StoreItemsRequest": {
+      "required": [
+        "items",
+        "provider"
+      ],
+      "properties": [
+        "items",
+        "provider"
+      ]
+    },
+    "StoreItemsResponse": {
+      "required": [
+        "document_id",
+        "items_created"
+      ],
+      "properties": [
+        "already_extracted",
+        "document_id",
+        "items_created"
+      ]
+    },
     "SupplierCertificateDTO": {
       "required": [
         "cert_code",
@@ -1210,6 +1431,20 @@
         "legal_name",
         "supplier_id",
         "to_status"
+      ]
+    },
+    "SupplierItemCompliance": {
+      "required": [
+        "legal_name",
+        "status",
+        "supplier_id"
+      ],
+      "properties": [
+        "certificate_gaps",
+        "legal_name",
+        "status",
+        "supplier_id",
+        "unevidenced_specifications"
       ]
     },
     "SupplierReadinessSummaryDTO": {
@@ -1330,6 +1565,7 @@
         "buyer_timezone",
         "closing_at_utc",
         "closing_time_published",
+        "delivery_place",
         "external_ref",
         "id",
         "is_simulated_seed",
@@ -1364,6 +1600,23 @@
         "supplier_compliance_deltas",
         "tender_id",
         "to_version"
+      ]
+    },
+    "TenderItemsResponse": {
+      "required": [
+        "documents",
+        "items",
+        "tender_id",
+        "tender_version_id",
+        "version_number"
+      ],
+      "properties": [
+        "delivery_place",
+        "documents",
+        "items",
+        "tender_id",
+        "tender_version_id",
+        "version_number"
       ]
     },
     "TenderListResponse": {
