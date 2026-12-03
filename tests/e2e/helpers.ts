@@ -34,12 +34,20 @@ export function expectClean(m: Monitor, allowedConsole?: RegExp): void {
 export const bff =(fragment: string, method: string) => (res: Response) =>
   res.url().includes(fragment) && res.request().method() === method;
 
+/** Per-user passwords of the web server under test (the same value the server has). */
+export const USER_PASSWORDS: Record<string, string> = JSON.parse(process.env.DEMO_USER_PASSWORDS || "{}");
+
+/** Signs out, signs in as `key`, then reloads the current URL. */
 export async function switchActor(page: Page, key: string): Promise<void> {
-  const select = page.getByTestId("actor-select");
-  if ((await select.inputValue()) === key) return;
-  const switched = page.waitForResponse(bff("/api/bff/actor", "POST"));
-  await select.selectOption(key);
-  expect((await switched).status()).toBe(200);
-  await expect(select).toHaveValue(key);
-  await expect(select).toBeEnabled();
+  const user = page.getByTestId("signed-in-user");
+  await expect(user).toBeVisible();
+  if ((await user.getAttribute("data-actor")) === key) return;
+  const password = USER_PASSWORDS[key];
+  expect(password, `DEMO_USER_PASSWORDS has no password for ${key}`).toBeTruthy();
+  // Through the API, not the form: with the admin Basic header set, /login redirects away.
+  expect((await page.request.post("/api/auth/logout")).status()).toBe(200);
+  const login = await page.request.post("/api/auth/login", { data: { username: key, password } });
+  expect(login.status(), `sign in as ${key}`).toBe(200);
+  await page.reload();
+  await expect(user).toHaveAttribute("data-actor", key);
 }

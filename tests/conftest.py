@@ -16,6 +16,12 @@ from app.seed.trial_seed import TENANT_CYRKIL_ID
 CORE_API_URL = os.environ.get("CORE_API_URL", "http://127.0.0.1:8000")
 AI_WORKER_URL = os.environ.get("AI_WORKER_URL", "http://127.0.0.1:8001")
 WEB_URL = os.environ.get("WEB_URL", "http://127.0.0.1:3000")
+# Admin Basic auth for the BFF; None when the web server runs with auth off.
+WEB_AUTH = (
+    (os.environ["BASIC_AUTH_USER"], os.environ.get("BASIC_AUTH_PASSWORD", ""))
+    if os.environ.get("BASIC_AUTH_USER")
+    else None
+)
 PG_ADMIN_DSN = os.environ.get(
     "PG_ADMIN_DSN", "postgresql://postgres:postgres_dev_password@127.0.0.1:5432/cyrkil_tenders"
 )

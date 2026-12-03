@@ -1,14 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  getConfiguredAuth,
-  SESSION_COOKIE_NAME,
-  verifyBasicAuthHeader,
-  verifySessionToken,
-} from "@/lib/authSession";
+import { isAuthConfigured, resolveRequestActor } from "@/lib/authSession";
 import { isScheduleRequest, OUTBOX_DISPATCH_PATH } from "@/lib/scheduleAuth";
 
-// Branded cookie auth for browsers + HTTP Basic Auth for API/Playwright clients.
-// Credentials come only from env vars (BASIC_AUTH_USER / BASIC_AUTH_PASSWORD).
+// Per-user cookie sessions for browsers + admin HTTP Basic Auth for API/Playwright clients.
 
 const PUBLIC_PREFIXES = [
   "/_next/",
@@ -33,10 +27,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  const configured = getConfiguredAuth();
-  if (!configured) {
+  if (!isAuthConfigured()) {
     if (process.env.VERCEL) {
-      return new NextResponse("Basic auth is not configured.", { status: 503 });
+      return new NextResponse("Sign-in is not configured.", { status: 503 });
     }
     if (pathname === "/login") {
       return NextResponse.redirect(new URL("/", request.url));
@@ -44,15 +37,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  const authHeader = request.headers.get("authorization") ?? "";
-  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const isAuthed =
-    verifyBasicAuthHeader(authHeader, configured.user, configured.password) ||
-    (await verifySessionToken(
-      sessionCookie,
-      configured.user,
-      configured.password
-    ));
+    (await resolveRequestActor({
+      cookie: (name) => request.cookies.get(name)?.value,
+      authorization: request.headers.get("authorization"),
+    })) !== null;
 
   if (pathname === "/login") {
     if (isAuthed) {

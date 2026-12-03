@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from app.seed.trial_seed import TENDER_SEED_ID, USER_CLAIRE_ID, USER_JEANLUC_ID
-from conftest import ADDENDUM_V2_PAYLOAD, AI_WORKER_URL, CORE_API_URL, WEB_URL, core_headers
+from conftest import ADDENDUM_V2_PAYLOAD, AI_WORKER_URL, CORE_API_URL, WEB_AUTH, WEB_URL, core_headers
 
 SNAPSHOT = Path(__file__).with_name("openapi_snapshot.json")
 AI_DISCLOSURE = "AI SYSTEM — NOT A HUMAN"
@@ -65,7 +65,7 @@ def test_export_409_stale_version_error_schema() -> None:
 
 def test_bff_diff_envelope_before_and_after_addendum() -> None:
     bff_diff = f"{WEB_URL}/api/bff/tenders/{TENDER_SEED_ID}/diff"
-    before = httpx.get(bff_diff, timeout=15)
+    before = httpx.get(bff_diff, auth=WEB_AUTH, timeout=15)
     assert before.status_code == 200, before.text
     assert before.json() == {"has_addendum": False, "diff": None}
 
@@ -77,13 +77,13 @@ def test_bff_diff_envelope_before_and_after_addendum() -> None:
     )
     assert ingest.status_code == 200, ingest.text
 
-    after = httpx.get(bff_diff, timeout=15)
+    after = httpx.get(bff_diff, auth=WEB_AUTH, timeout=15)
     assert after.status_code == 200, after.text
     body = after.json()
     assert set(body) == {"has_addendum", "diff"} and body["has_addendum"] is True
     assert isinstance(body["diff"], dict) and body["diff"]
 
-    unknown = httpx.get(f"{WEB_URL}/api/bff/tenders/{uuid4()}/diff", timeout=15)
+    unknown = httpx.get(f"{WEB_URL}/api/bff/tenders/{uuid4()}/diff", auth=WEB_AUTH, timeout=15)
     assert unknown.status_code == 404  # only a known tender without addendum maps to has_addendum=false
 
 

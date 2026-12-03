@@ -139,6 +139,22 @@
         "422"
       ]
     },
+    "/api/v1/users": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
+        "201",
+        "422"
+      ]
+    },
+    "/api/v1/users/verify": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/healthz": {
       "get": [
         "200"
@@ -433,6 +449,40 @@
         "requires_human_approval",
         "status",
         "tender_id"
+      ]
+    },
+    "CreateUserRequest": {
+      "required": [
+        "email",
+        "full_name",
+        "password",
+        "role",
+        "username"
+      ],
+      "properties": [
+        "email",
+        "full_name",
+        "password",
+        "role",
+        "username"
+      ]
+    },
+    "CreateUserResponse": {
+      "required": [
+        "email",
+        "full_name",
+        "has_password",
+        "id",
+        "role",
+        "username"
+      ],
+      "properties": [
+        "email",
+        "full_name",
+        "has_password",
+        "id",
+        "role",
+        "username"
       ]
     },
     "DeadlineSummaryDTO": {
@@ -1102,6 +1152,34 @@
         "target_status"
       ]
     },
+    "UserListResponse": {
+      "required": [
+        "total",
+        "users"
+      ],
+      "properties": [
+        "total",
+        "users"
+      ]
+    },
+    "UserSummaryItem": {
+      "required": [
+        "email",
+        "full_name",
+        "has_password",
+        "id",
+        "role",
+        "username"
+      ],
+      "properties": [
+        "email",
+        "full_name",
+        "has_password",
+        "id",
+        "role",
+        "username"
+      ]
+    },
     "ValidationError": {
       "required": [
         "loc",
@@ -1114,6 +1192,32 @@
         "loc",
         "msg",
         "type"
+      ]
+    },
+    "VerifiedUserResponse": {
+      "required": [
+        "email",
+        "full_name",
+        "id",
+        "role",
+        "username"
+      ],
+      "properties": [
+        "email",
+        "full_name",
+        "id",
+        "role",
+        "username"
+      ]
+    },
+    "VerifyCredentialsRequest": {
+      "required": [
+        "password",
+        "username"
+      ],
+      "properties": [
+        "password",
+        "username"
       ]
     }
   }

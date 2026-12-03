@@ -1,49 +1,101 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  clearLoginAttempts,
   createSessionToken,
-  getConfiguredAuth,
-  safeEqual,
+  getSessionSecret,
+  isAuthConfigured,
+  LOGIN_WINDOW_SECONDS,
+  matchEnvCredentials,
   SESSION_COOKIE_NAME,
   SESSION_TTL_SECONDS,
+  takeLoginAttempt,
+  type SessionUserPayload,
 } from "@/lib/authSession";
+import { getCoreApiBaseUrl } from "@/lib/coreApi";
+import { DEFAULT_TENANT_ID, DEMO_ACTORS } from "@/lib/demoConfig";
 
 export const dynamic = "force-dynamic";
 
+interface VerifiedUserPayload {
+  id: string;
+  username: string;
+  full_name: string;
+  role: string;
+}
+
+/** DB-backed users: core-api checks the password hash. */
+async function verifyDbUser(username: string, password: string): Promise<SessionUserPayload | null> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    "X-Tenant-ID": DEFAULT_TENANT_ID,
+    "X-Request-ID": crypto.randomUUID(),
+  };
+  const bffSecret = process.env.CYRKIL_BFF_SECRET;
+  if (bffSecret) headers["X-CYRKIL-BFF-SECRET"] = bffSecret;
+
+  try {
+    const upstream = await fetch(`${await getCoreApiBaseUrl()}/api/v1/users/verify`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ username, password }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!upstream.ok) return null;
+    const user = (await upstream.json()) as VerifiedUserPayload;
+    return { id: user.id, username: user.username, name: user.full_name, role: user.role };
+  } catch {
+    return null;
+  }
+}
+
+function fail(error: string, status: number, headers?: HeadersInit): NextResponse {
+  return NextResponse.json({ error }, { status, headers });
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const configured = getConfiguredAuth();
-  if (!configured) {
-    if (process.env.VERCEL) {
-      return NextResponse.json(
-        { error: "Authentication is not configured on this deployment." },
-        { status: 503 }
-      );
-    }
+  if (!isAuthConfigured() && !process.env.VERCEL) {
     return NextResponse.json({ ok: true });
   }
+  if (!getSessionSecret()) {
+    return fail("Authentication is not configured on this deployment.", 503);
+  }
 
-  let body: { username?: string; password?: string } = {};
+  let body: { username?: unknown; password?: unknown } | null = null;
   try {
-    body = (await request.json()) as { username?: string; password?: string };
+    body = (await request.json()) as { username?: unknown; password?: unknown } | null;
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return fail("Invalid request body.", 400);
   }
 
-  const username = (body.username ?? "").trim();
-  const password = body.password ?? "";
-
-  if (
-    !safeEqual(username, configured.user) ||
-    !safeEqual(password, configured.password)
-  ) {
-    return NextResponse.json(
-      { error: "Invalid username or password." },
-      { status: 401 }
-    );
+  const username = String(body?.username ?? "").trim();
+  const password = String(body?.password ?? "");
+  if (!username || !password || username.length > 100 || password.length > 200) {
+    return fail("Invalid username or password.", 401);
   }
 
-  const token = await createSessionToken(configured.user, configured.password);
+  // Vercel sets x-forwarded-for itself; elsewhere a client can spoof it unless a proxy overwrites it.
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  const attemptKey = `${ip} ${username.toLowerCase()}`;
+  if (!takeLoginAttempt(attemptKey)) {
+    return fail("Too many failed attempts. Try again in a few minutes.", 429, {
+      "Retry-After": String(LOGIN_WINDOW_SECONDS),
+    });
+  }
+
+  const envKey = matchEnvCredentials(username, password);
+  const actor = envKey ? DEMO_ACTORS[envKey] : null;
+  const user: SessionUserPayload | null = actor
+    ? { id: actor.id, username: actor.key, name: actor.name, role: actor.role }
+    : await verifyDbUser(username, password);
+  if (!user) {
+    return fail("Invalid username or password.", 401);
+  }
+  clearLoginAttempts(attemptKey);
+
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(SESSION_COOKIE_NAME, token, {
+  response.cookies.set(SESSION_COOKIE_NAME, await createSessionToken(user), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

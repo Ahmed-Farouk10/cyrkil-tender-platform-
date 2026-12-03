@@ -11,7 +11,6 @@ import type {
   CreateEnquiryRequest,
   CreateEnquiryResponse,
   DemoActor,
-  DemoActorKey,
   LandedCostCalculateRequest,
   LandedCostCalculateResponse,
   LivePortalSearchResponse,
@@ -27,7 +26,10 @@ import type {
   LiveMarketAwardsResponse,
   AddSupplierRequest,
   AddSupplierResponse,
+  CreateTenantUserRequest,
   PartnerScoreRequest,
+  TenantUserListResponse,
+  TenantUserSummary,
   TenderListResponse,
   PartnerScoreResponse,
   SupplierComparisonResponse,
@@ -102,13 +104,6 @@ async function requestBff<T>(url: string, init?: RequestInit): Promise<T> {
 
 export async function getActiveActor(): Promise<DemoActor> {
   return requestBff<DemoActor>("/api/bff/actor");
-}
-
-export async function setActiveActor(actorKey: DemoActorKey): Promise<DemoActor> {
-  return requestBff<DemoActor>("/api/bff/actor", {
-    method: "POST",
-    body: JSON.stringify({ actor_key: actorKey }),
-  });
 }
 
 export async function searchTenders(
@@ -395,4 +390,17 @@ export async function addTenderSupplier(
       body: JSON.stringify(payload),
     }
   );
+}
+
+export async function listTenantUsers(): Promise<TenantUserListResponse> {
+  return requestBff<TenantUserListResponse>("/api/bff/users");
+}
+
+export async function createTenantUser(
+  payload: CreateTenantUserRequest
+): Promise<TenantUserSummary> {
+  return requestBff<TenantUserSummary>("/api/bff/users", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

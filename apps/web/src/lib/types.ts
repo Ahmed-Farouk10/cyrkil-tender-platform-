@@ -1,9 +1,37 @@
 export type Locale = "en" | "fr";
 
-export type DemoActorKey = "claire" | "karim" | "jeanluc";
+export type DemoActorKey = "ahmed" | "karim" | "admin";
+
+export type UserRole =
+  | "TECHNICAL_BID_LEAD"
+  | "COMMERCIAL_LEAD"
+  | "AUTHORIZED_SIGNATORY";
+
+export interface TenantUserSummary {
+  id: string;
+  username: string | null;
+  full_name: string;
+  email: string;
+  role: UserRole | string;
+  has_password: boolean;
+}
+
+export interface TenantUserListResponse {
+  total: number;
+  users: TenantUserSummary[];
+}
+
+export interface CreateTenantUserRequest {
+  username: string;
+  full_name: string;
+  email: string;
+  role: UserRole;
+  password: string;
+}
 
 export interface DemoActor {
-  key: DemoActorKey;
+  /** Username: a demo key or a DB user's username. */
+  key: string;
   id: string;
   name: string;
   role: string;

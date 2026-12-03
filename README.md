@@ -91,7 +91,7 @@ The suite follows the pyramid, and every level runs against real Postgres rather
 ```powershell
 cd services/core-api; uv run --extra dev python -m pytest -q; cd ../..
 uv run --project services/core-api --extra dev python -m pytest -q tests/integration tests/contract
-cd tests; npm ci; npx playwright install chromium; npx playwright test; cd ..
+cd tests; npm ci; npx playwright install chromium; npx playwright test; cd ..   # needs sign-in on, see docs/RUNBOOK.md
 ```
 
 On Windows, use `python -m pytest` (Smart App Control blocks the `pytest.exe` shim) and run the DuckDB tests inside their container. The exact commands are in [`docs/RUNBOOK.md`](docs/RUNBOOK.md) §7.
@@ -126,7 +126,7 @@ Prometheus scrapes `core-api` and `ai-worker`. Grafana (`:3001`) provisions the 
 This is a POC, and these are the deliberate gaps:
 
 - **Data:** one simulated trial tender and two tenants, alongside live TED EU, BOAMP France, World Bank, and SAM.gov notices re-fetched server-side by `{portal, external_ref}` (`SAM_GOV` requires `SAM_GOV_API_KEY`, otherwise it shows as unavailable).
-- **Authentication:** demo actors plus Basic Auth for the hosted demo; there is no SSO or per-user accounts yet.
+- **Authentication:** per-user sign-in (three demo users with env passwords, plus signatory-created database users) and a Basic Auth admin login for API clients; there is no SSO, password reset or account deactivation yet.
 - **Outbox & MCP:** `outbox_events` rows are recorded transactionally and delivered to a webhook by a Vercel Schedule when `OUTBOX_WEBHOOK_URL` is configured (see the runbook); local Docker runs no scheduler. `mcp-tender-server` is standalone for external MCP clients and is not called by `core-api` or `apps/web`.
 - **Sanctions & offline AI:** `screen_sanctions_entity` uses `SIMULATED_TRIAL_REGISTRY` (`NEEDS_REVIEW`, never `CLEAR`). With `AI_PROVIDER=offline_fixture`, HS matching returns `NEEDS_REVIEW` and translation returns `NOT_TRANSLATED_OFFLINE_FIXTURE`.
 - **Live alerts & deploy:** the quick tunnel does not carry SSE; `deploy-production` is Phase 2 work (see [`docs/ROADMAP.md`](docs/ROADMAP.md)).

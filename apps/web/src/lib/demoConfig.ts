@@ -9,13 +9,11 @@ export const DEFAULT_TENDER_ID = "33333333-3333-4333-8333-333333333301";
 export const DEFAULT_CLAUSE_ID = "66666666-6666-4666-8666-666666666602";
 export const DEFAULT_TENANT_ID = "11111111-1111-4111-8111-111111111101";
 
-export const ACTOR_COOKIE_NAME = "cyrkil_demo_actor";
-
 export const DEMO_ACTORS: Record<DemoActorKey, DemoActor> = {
-  claire: {
-    key: "claire",
+  ahmed: {
+    key: "ahmed",
     id: "11111111-1111-4111-8111-000000000001",
-    name: "Claire Moreau",
+    name: "Ahmed Mansour",
     role: "TECHNICAL_BID_LEAD",
     title: "Technical Bid Lead",
   },
@@ -26,16 +24,16 @@ export const DEMO_ACTORS: Record<DemoActorKey, DemoActor> = {
     role: "COMMERCIAL_LEAD",
     title: "Commercial Lead",
   },
-  jeanluc: {
-    key: "jeanluc",
+  admin: {
+    key: "admin",
     id: "11111111-1111-4111-8111-000000000003",
-    name: "Jean-Luc Martin",
+    name: "Admin Signatory",
     role: "AUTHORIZED_SIGNATORY",
     title: "Authorized Signatory",
   },
 };
 
-export const DEFAULT_DEMO_ACTOR: DemoActor = DEMO_ACTORS.claire;
+export const DEFAULT_DEMO_ACTOR: DemoActor = DEMO_ACTORS.ahmed;
 
 export const SOURCE_COVERAGE: SourceCoverageItem[] = [
   {

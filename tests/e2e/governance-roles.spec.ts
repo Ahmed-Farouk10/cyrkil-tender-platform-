@@ -25,8 +25,8 @@ test("role-gated approval, missing-items confirm and signatory-only export", asy
   await page.goto(`/?view=governance&tender=${SEED_TENDER_ID}`);
   await expect(section.getByText("IN_REVIEW", { exact: true })).toBeVisible();
 
-  await test.step("Claire is refused with the required role named", async () => {
-    await switchActor(page, "claire");
+  await test.step("Ahmed is refused with the required role named", async () => {
+    await switchActor(page, "ahmed");
     await approve.click();
     const done = page.waitForResponse(bff("/bid-sections/", "POST"));
     await confirm.click();

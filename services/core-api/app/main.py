@@ -21,6 +21,7 @@ from app.modules.partners.router import router as partners_router
 from app.modules.readiness.router import router as readiness_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.tenders.router import router as tenders_router
+from app.modules.users.router import router as users_router
 
 
 @asynccontextmanager
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
     application.include_router(partners_router)
     application.include_router(costing_router)
     application.include_router(readiness_router)
+    application.include_router(users_router)
     return application
 
 

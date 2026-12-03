@@ -10,6 +10,8 @@ import { useTheme } from "@/lib/theme";
 const SERVER_ERROR_FR: Record<string, string> = {
   "Invalid username or password.":
     "Nom d'utilisateur ou mot de passe invalide.",
+  "Too many failed attempts. Try again in a few minutes.":
+    "Trop de tentatives échouées. Réessayez dans quelques minutes.",
   "Invalid request body.":
     "Requête de connexion invalide.",
   "Authentication is not configured on this deployment.":
