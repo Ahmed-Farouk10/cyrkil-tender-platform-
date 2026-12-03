@@ -1,0 +1,623 @@
+{
+  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/record/ocds-03ad3f-494830-1",
+  "publishedDate": "2026-12-03T16:49:51Z",
+  "publisher": {
+    "name": "Dirección Nacional de Contrataciones Públicas, Paraguay"
+  },
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "publicationPolicy": "https://www.contrataciones.gov.py/datos/legal",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_budget_breakdown_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_budget_and_spend_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_lots_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_enquiry_extension/master/extension.json",
+    "https://raw.githubusercontent.com/sdd1982/enquiriesAddress/master/extension.json",
+    "https://raw.githubusercontent.com/sdd1982/legalEntityTypeDetail/master/extension.json",
+    "https://raw.githubusercontent.com/gitMHOCDS/transactions/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_planning_investmentproject_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_clarification_meetings_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_item_attributes_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_planning_items_extension/raw/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_contract_suppliers_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_partyDetails_scale_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_location_extension/v1.1.4/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_partyDetails_activityType_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_tender_notifiedsuppliers_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_tender_lots_details_extension/raw/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_memberOf_extension/master/extension.json",
+    "https://raw.githubusercontent.com/portaledcahn/ocds_tenderDatePublished_extension/master/extension.json",
+    "https://raw.githubusercontent.com/INAImexico/ocds_guarantees_extension/master/extension.json",
+    "https://bitbucket.org/ONCAETI/ocds_releasesource_extension/raw/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_requirements_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_bidOpening_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_coveredBy_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_qualification_extension/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_partyDetails_publicEntitiesDetails_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_items_subItems_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_statusdetails_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_mainProcurementCategoryDetails_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_planning_identifier_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_planning_estimatedDate_extension/raw/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_participationFee_extension/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_amendments_details_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_lot_details_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_transaction_details_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_contract_financialprogress_financialcode_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_partyDetails_categories_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_complaints_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_item_minQuantity_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_contract_implementation_purchaseOrder_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_document_type_details/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_contract_cancellations_amendments_extension/raw/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_milestone_documents_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_techniques_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_bid_extension/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_bid_items_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_auctions_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_secondStage_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_beneficiaries_extension/raw/master/extension.json",
+    "https://raw.githubusercontent.com/Crown-Commercial-Service/ocds_tender_suitability_extension/main/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_subcontracting_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_partyDetails_scale_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_organizationClassification_extension/master/extension.json",
+    "https://raw.githubusercontent.com/open-contracting-extensions/ocds_sustainability_extension/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_contract_implementation_reportedpayment_extension/raw/master/extension.json",
+    "https://gitlab.com/dncp-opendata/ocds_milestone_deliveries_extension/raw/master/extension.json"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-03ad3f-494830-1",
+      "releases": [
+        {
+          "date": "2026-12-03T14:55:01-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f1e5b29-ca24-604a-a295-6bca0516ca37-1796309701"
+        }
+      ],
+      "compiledRelease": {
+        "id": "1f1e5b29-ca24-604a-a295-6bca0516ca37-1796309701",
+        "tender": {
+          "id": "1f1e5b29-ca24-604a-a295-6bca0516ca37",
+          "coveredBy": [
+            "ad_referendum"
+          ],
+          "title": "ADQUISICION DE MINERALES PARA LA MUNICIPALIDAD DE EDELIRA - AD REFERENDUM PRESUPUESTO 2027.-",
+          "status": "active",
+          "awardCriteria": "priceOnly",
+          "awardCriteriaDetails": "Por Total",
+          "submissionMethod": [
+            "inPerson"
+          ],
+          "bidOpening": {
+            "date": "2026-12-16T11:10:00-04:00",
+            "address": {
+              "streetAddress": "MUNICIPALIDAD DE EDELIRA"
+            }
+          },
+          "submissionMethodDetails": "Lugar entrega ofertas: MUNICIPALIDAD DE EDELIRA",
+          "statusDetails": "En Convocatoria (Abierta)",
+          "enquiriesAddress": {
+            "streetAddress": "SICP"
+          },
+          "mainProcurementCategoryDetails": "Bienes - Materiales de Minerales y Tejidos y de Plantas y Animales no Comestibles",
+          "hasEnquiries": false,
+          "value": {
+            "amount": 149502390,
+            "currency": "PYG"
+          },
+          "datePublished": "2026-12-03T14:55:00-04:00",
+          "tenderPeriod": {
+            "startDate": "2026-12-03T14:55:00-04:00",
+            "endDate": "2026-12-16T11:00:00-04:00",
+            "durationInDays": 12
+          },
+          "awardPeriod": {
+            "startDate": "2026-12-16T11:10:00-04:00"
+          },
+          "enquiryPeriod": {
+            "endDate": "2026-12-11T12:00:00-04:00",
+            "startDate": "2026-12-03T14:55:00-04:00",
+            "durationInDays": 7
+          },
+          "mainProcurementCategory": "services",
+          "additionalProcurementCategories": [
+            "services"
+          ],
+          "procurementMethod": "open",
+          "procurementMethodDetails": "Menor cuantía nacional",
+          "procuringEntity": {
+            "id": "DNCP-SICP-CODE-135",
+            "name": "Municipalidad de Edelira"
+          },
+          "criteria": [
+            {
+              "id": "1",
+              "title": "Garantía de Mantenimiento de Ofertas",
+              "description": "Los oferentes, proveedores o contratistas deberán garantizar la seriedad de sus ofertas, mediante la garantía de mantenimiento de la oferta",
+              "source": "tenderer",
+              "requirementGroups": [
+                {
+                  "id": "1-1",
+                  "description": "La garantía debe ser de un cierto porcentaje, periodo y tipo",
+                  "requirements": [
+                    {
+                      "id": "1-1-1",
+                      "title": "Porcentaje de la garantia",
+                      "expectedValue": "5"
+                    },
+                    {
+                      "id": "1-1-2",
+                      "title": "Validez de la garantia en días",
+                      "expectedValue": "120"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "suitability": [
+            {
+              "sme": "True"
+            }
+          ],
+          "lots": [
+            {
+              "id": "1f1ea65a-abc0-65b4-9624-658f2766c3bf",
+              "title": "1 - 1 - ADQUISICION DE MINERALES PARA LA MUNICIPALIDAD DE EDELIRA - AD REFERENDUM PRESUPUESTO 2027.-",
+              "status": "active",
+              "statusDetails": "activo",
+              "value": {
+                "amount": 149502390,
+                "currency": "PYG"
+              },
+              "simultaneousSupply": false,
+              "attributes": [
+                {
+                  "name": "Orden",
+                  "value": "1",
+                  "id": "1"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "id": "1f1ea66c-c070-6c04-8451-458b184d95d6",
+              "description": "Tubos de hormigon de 0.80 cm",
+              "classification": {
+                "scheme": "catalogoNivel5DNCP",
+                "id": "30102901-003",
+                "description": "Tubos de hormigon armado",
+                "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n5/30102901-003"
+              },
+              "additionalClassifications": [
+                {
+                  "scheme": "UNSPSC",
+                  "id": "30102901",
+                  "description": "Pilares, postes y tubos de cemento u hormigon",
+                  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n4/30102901"
+                }
+              ],
+              "quantity": 70,
+              "unit": {
+                "name": "Unidad",
+                "id": "UNI",
+                "value": {
+                  "amount": 436067,
+                  "currency": "PYG"
+                }
+              },
+              "relatedLot": "1f1ea65a-abc0-65b4-9624-658f2766c3bf",
+              "attributes": [
+                {
+                  "name": "Presentacion",
+                  "value": "UNIDAD",
+                  "id": "1"
+                },
+                {
+                  "name": "Orden",
+                  "value": "7",
+                  "id": "2"
+                }
+              ]
+            },
+            {
+              "id": "1f1ea666-15ca-6b02-af70-ad6bb9e4cf27",
+              "description": "Varilla de hierro torcionada de 6 pulgada",
+              "classification": {
+                "scheme": "catalogoNivel5DNCP",
+                "id": "30102403-003",
+                "description": "Varilla de hierro torcionada",
+                "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n5/30102403-003"
+              },
+              "additionalClassifications": [
+                {
+                  "scheme": "UNSPSC",
+                  "id": "30102403",
+                  "description": "Varillas de hierro",
+                  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n4/30102403"
+                }
+              ],
+              "quantity": 200,
+              "unit": {
+                "name": "Unidad",
+                "id": "UNI",
+                "value": {
+                  "amount": 27672,
+                  "currency": "PYG"
+                }
+              },
+              "relatedLot": "1f1ea65a-abc0-65b4-9624-658f2766c3bf",
+              "attributes": [
+                {
+                  "name": "Presentacion",
+                  "value": "UNIDAD",
+                  "id": "1"
+                },
+                {
+                  "name": "Orden",
+                  "value": "4",
+                  "id": "2"
+                }
+              ]
+            },
+            {
+              "id": "1f1ea668-37e4-6a10-b8eb-e172204059f0",
+              "description": "Varilla de hierro torcionada de 8 pulgada",
+              "classification": {
+                "scheme": "catalogoNivel5DNCP",
+                "id": "30102403-003",
+                "description": "Varilla de hierro torcionada",
+                "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n5/30102403-003"
+              },
+              "additionalClassifications": [
+                {
+                  "scheme": "UNSPSC",
+                  "id": "30102403",
+                  "description": "Varillas de hierro",
+                  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n4/30102403"
+                }
+              ],
+              "quantity": 200,
+              "unit": {
+                "name": "Unidad",
+                "id": "UNI",
+                "value": {
+                  "amount": 42002,
+                  "currency": "PYG"
+                }
+              },
+              "relatedLot": "1f1ea65a-abc0-65b4-9624-658f2766c3bf",
+              "attributes": [
+                {
+                  "name": "Presentacion",
+                  "value": "UNIDAD",
+                  "id": "1"
+                },
+                {
+                  "name": "Orden",
+                  "value": "5",
+                  "id": "2"
+                }
+              ]
+            },
+            {
+              "id": "1f1ea660-a4a3-692e-87c2-b70c1e8b7eff",
+              "description": "Arena lavada",
+              "classification": {
+                "scheme": "catalogoNivel5DNCP",
+                "id": "11111501-001",
+                "description": "Arena lavada",
+                "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n5/11111501-001"
+              },
+              "additionalClassifications": [
+                {
+                  "scheme": "UNSPSC",
+                  "id": "11111501",
+                  "description": "Tierra y piedra",
+                  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n4/11111501"
+                }
+              ],
+              "quantity": 220,
+              "unit": {
+                "name": "Metros cúbicos",
+                "id": "M3",
+                "value": {
+                  "amount": 100005,
+                  "currency": "PYG"
+                }
+              },
+              "relatedLot": "1f1ea65a-abc0-65b4-9624-658f2766c3bf",
+              "attributes": [
+                {
+                  "name": "Presentacion",
+                  "value": "UNIDAD",
+                  "id": "1"
+                },
+                {
+                  "name": "Orden",
+                  "value": "2",
+                  "id": "2"
+                }
+              ]
+            },
+            {
+              "id": "1f1ea66a-755b-63d8-ab52-1502656bd32e",
+              "description": "Tubos de hormigon de 0.60 cm",
+              "classification": {
+                "scheme": "catalogoNivel5DNCP",
+                "id": "30102901-003",
+                "description": "Tubos de hormigon armado",
+                "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n5/30102901-003"
+              },
+              "additionalClassifications": [
+                {
+                  "scheme": "UNSPSC",
+                  "id": "30102901",
+                  "description": "Pilares, postes y tubos de cemento u hormigon",
+                  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n4/30102901"
+                }
+              ],
+              "quantity": 75,
+              "unit": {
+                "name": "Unidad",
+                "id": "UNI",
+                "value": {
+                  "amount": 241000,
+                  "currency": "PYG"
+                }
+              },
+              "relatedLot": "1f1ea65a-abc0-65b4-9624-658f2766c3bf",
+              "attributes": [
+                {
+                  "name": "Presentacion",
+                  "value": "UNIDAD",
+                  "id": "1"
+                },
+                {
+                  "name": "Orden",
+                  "value": "6",
+                  "id": "2"
+                }
+              ]
+            },
+            {
+              "id": "1f1ea65e-db19-6ffa-928e-f55bdb83998d",
+              "description": "Piedra triturada",
+              "classification": {
+                "scheme": "catalogoNivel5DNCP",
+                "id": "11111501-004",
+                "description": "Piedra triturada",
+                "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n5/11111501-004"
+              },
+              "additionalClassifications": [
+                {
+                  "scheme": "UNSPSC",
+                  "id": "11111501",
+                  "description": "Tierra y piedra",
+                  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n4/11111501"
+                }
+              ],
+              "quantity": 220,
+              "unit": {
+                "name": "Metros cúbicos",
+                "id": "M3",
+                "value": {
+                  "amount": 165000,
+                  "currency": "PYG"
+                }
+              },
+              "relatedLot": "1f1ea65a-abc0-65b4-9624-658f2766c3bf",
+              "attributes": [
+                {
+                  "name": "Presentacion",
+                  "value": "UNIDAD",
+                  "id": "1"
+                },
+                {
+                  "name": "Orden",
+                  "value": "1",
+                  "id": "2"
+                }
+              ]
+            },
+            {
+              "id": "1f1ea663-2a82-6fa2-a719-bd409456afd5",
+              "description": "Cemento portland",
+              "classification": {
+                "scheme": "catalogoNivel5DNCP",
+                "id": "30111601-002",
+                "description": "Cemento portland",
+                "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n5/30111601-002"
+              },
+              "additionalClassifications": [
+                {
+                  "scheme": "UNSPSC",
+                  "id": "30111601",
+                  "description": "Cemento",
+                  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n4/30111601"
+                }
+              ],
+              "quantity": 400,
+              "unit": {
+                "name": "Unidad",
+                "id": "UNI",
+                "value": {
+                  "amount": 71667,
+                  "currency": "PYG"
+                }
+              },
+              "relatedLot": "1f1ea65a-abc0-65b4-9624-658f2766c3bf",
+              "attributes": [
+                {
+                  "name": "Presentacion",
+                  "value": "UNIDAD",
+                  "id": "1"
+                },
+                {
+                  "name": "Orden",
+                  "value": "3",
+                  "id": "2"
+                }
+              ]
+            }
+          ],
+          "documents": [
+            {
+              "id": "82c406fb-adbe-41a7-86f4-83005bf56e1e",
+              "datePublished": "2026-11-30T12:04:56-04:00",
+              "title": "pub-ant-precio-minerales-e2027-6b0d8fcd4080f.zip",
+              "url": "https://www.contrataciones.gov.py/api/convocatorias/1f1e5b29-ca24-604a-a295-6bca0516ca37/files/82c406fb-adbe-41a7-86f4-83005bf56e1e/download",
+              "language": "es",
+              "documentTypeDetails": "Antecedentes de la Estimación de Costos"
+            },
+            {
+              "id": "089d5560-4a4a-4d85-94d5-61ffe8ef397d",
+              "datePublished": "2026-11-30T12:04:56-04:00",
+              "title": "dictamen-anticipo-minerales-e2027-f-6b0d903cb85be.pdf",
+              "url": "https://www.contrataciones.gov.py/api/convocatorias/1f1e5b29-ca24-604a-a295-6bca0516ca37/files/089d5560-4a4a-4d85-94d5-61ffe8ef397d/download",
+              "language": "es",
+              "documentTypeDetails": "Nota de Justificación de Anticipo"
+            },
+            {
+              "id": "1d423bd1-c04b-4cb4-9ecf-84f93fb7fb29",
+              "datePublished": "2026-11-30T12:04:57-04:00",
+              "title": "constancia-y-r-jm-minerales-e2027-6b0d8faf74b14.pdf",
+              "url": "https://www.contrataciones.gov.py/api/convocatorias/1f1e5b29-ca24-604a-a295-6bca0516ca37/files/1d423bd1-c04b-4cb4-9ecf-84f93fb7fb29/download",
+              "language": "es",
+              "documentTypeDetails": "Constancia Ad referéndum"
+            },
+            {
+              "id": "dix2iRRDbik=",
+              "title": "URL de la Convocatoria",
+              "url": "https://www.contrataciones.gov.py/licitaciones/convocatoria/1f1e5b29-ca24-604a-a295-6bca0516ca37.html",
+              "language": "es",
+              "documentType": "tenderNotice",
+              "format": "text/html"
+            },
+            {
+              "id": "7d6d1564-c212-4dcf-8328-2c8709fe7bd1",
+              "datePublished": "2026-11-30T12:04:56-04:00",
+              "title": "dictamen-tecnico-minerales-e2027-ff-6b0d902b414d1.pdf",
+              "url": "https://www.contrataciones.gov.py/api/convocatorias/1f1e5b29-ca24-604a-a295-6bca0516ca37/files/7d6d1564-c212-4dcf-8328-2c8709fe7bd1/download",
+              "language": "es",
+              "documentTypeDetails": "Dictamen Técnico EETT"
+            },
+            {
+              "id": "4afZLiU3vGU83dNW+VqQqA==",
+              "datePublished": "2026-12-03T14:54:59-04:00",
+              "title": "Pliego para la Adquisición de Bienes y/o Servicios - CONVENCIONAL - Ley Nº 7021/22. 494830 Version 1",
+              "url": "https://www.contrataciones.gov.py/documentos/download/pliego/1f1e5b29-ca24-604a-a295-6bca0516ca37/1/json",
+              "language": "es",
+              "documentType": "biddingDocuments",
+              "documentTypeDetails": "Pliego Electrónico de bases y Condiciones",
+              "format": "application/json"
+            },
+            {
+              "id": "141af40f-3d68-4ef1-ace3-08b727453a2e",
+              "datePublished": "2026-11-30T12:04:57-04:00",
+              "title": "resol-pbc-minerales-e2027-f-6b0d8fbd2ca13.pdf",
+              "url": "https://www.contrataciones.gov.py/api/convocatorias/1f1e5b29-ca24-604a-a295-6bca0516ca37/files/141af40f-3d68-4ef1-ace3-08b727453a2e/download",
+              "language": "es",
+              "documentTypeDetails": "Aprobación PBC"
+            },
+            {
+              "id": "F6eh0GfFq8I=",
+              "datePublished": "2026-12-03T14:54:59-04:00",
+              "title": "Pliego para la Adquisición de Bienes y/o Servicios - CONVENCIONAL - Ley Nº 7021/22. 494830 Version 1",
+              "url": "https://www.contrataciones.gov.py/documentos/download/pliego/1f1e5b29-ca24-604a-a295-6bca0516ca37/1",
+              "language": "es",
+              "documentType": "biddingDocuments",
+              "documentTypeDetails": "Pliego Electrónico de bases y Condiciones",
+              "format": "application/pdf"
+            }
+          ]
+        },
+        "language": "es",
+        "ocid": "ocds-03ad3f-494830-1",
+        "date": "2026-12-03T14:55:01-04:00",
+        "initiationType": "tender",
+        "buyer": {
+          "id": "DNCP-SICP-CODE-135",
+          "name": "Municipalidad de Edelira"
+        },
+        "sources": [
+          {
+            "id": "dncp-sicp",
+            "name": "Sistema de Información de las Contrataciones Públicas - DNCP",
+            "url": "https://www.contrataciones.gov.py/"
+          }
+        ],
+        "planning": {
+          "identifier": "494830",
+          "estimatedDate": "2026-04-30T00:00:00-04:00",
+          "budget": {
+            "description": "ADQUISICION DE MINERALES PARA LA MUNICIPALIDAD DE EDELIRA - AD REFERENDUM PRESUPUESTO 2027.-",
+            "amount": {
+              "currency": "PYG",
+              "amount": 150000000
+            }
+          },
+          "items": [
+            {
+              "id": "1f1e5acf-ec8c-6a24-b2bb-ddd5c95f0c0d",
+              "description": "Cemento y cal",
+              "classification": {
+                "scheme": "UNSPSC",
+                "id": "30111600",
+                "description": "Cemento y cal",
+                "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/itemClassification/n4/30111600"
+              }
+            }
+          ]
+        },
+        "parties": [
+          {
+            "id": "DNCP-SICP-CODE-135",
+            "name": "Municipalidad de Edelira",
+            "identifier": {
+              "scheme": "DNCP-SICP-CODE",
+              "id": "135",
+              "legalName": "Municipalidad de Edelira"
+            },
+            "contactPoint": {
+              "email": "edelirauoc@gmail.com",
+              "name": "Abg. Bartolo Gomez",
+              "telephone": "0985 671031"
+            },
+            "roles": [
+              "buyer",
+              "procuringEntity"
+            ],
+            "details": {
+              "level": "Municipalidades",
+              "entityType": "Municipalidades",
+              "type": "Entidad"
+            },
+            "additionalIdentifiers": [
+              {
+                "id": "2026.30.116",
+                "legalName": "Municipalidad de Edelira",
+                "scheme": "PY-PGN"
+              }
+            ]
+          }
+        ],
+        "tag": [
+          "compiled"
+        ]
+      }
+    }
+  ],
+  "pagination": {
+    "total_items": 1,
+    "total_pages": 1,
+    "current_page": 1,
+    "items_per_page": 10,
+    "total_in_page": 1
+  }
+}

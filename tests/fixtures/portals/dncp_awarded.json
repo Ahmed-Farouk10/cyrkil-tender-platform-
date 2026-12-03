@@ -1,0 +1,111 @@
+{
+ "records": [
+  {
+   "ocid": "ocds-03ad3f-493519-1",
+   "compiledRelease": {
+    "ocid": "ocds-03ad3f-493519-1",
+    "date": "2026-12-03T16:07:41-04:00",
+    "buyer": {
+     "id": "DNCP-SICP-CODE-226",
+     "name": "Universidad Nacional de Asunción (UNA)"
+    },
+    "tender": {
+     "title": "ADQUISICION DE INSUMOS Y DESCARTABLES PARA LA FACULTAD DE CIENCIAS VETERINARIAS DE LA UNIVERSIDAD NACIONAL DE ASUNCION",
+     "statusDetails": "Adjudicada",
+     "datePublished": "2026-10-07T16:10:29-04:00",
+     "tenderPeriod": {
+      "startDate": "2026-10-07T16:10:29-04:00",
+      "endDate": "2026-10-26T08:45:00-04:00",
+      "durationInDays": 18
+     },
+     "procuringEntity": {
+      "id": "DNCP-SICP-CODE-1366",
+      "name": "Facultad de Ciencias Veterinarias / Universidad Nacional de Asunción"
+     },
+     "documents": [
+      {
+       "id": "dix2iRRDbik=",
+       "title": "URL de la Convocatoria",
+       "url": "https://www.contrataciones.gov.py/licitaciones/convocatoria/1f1bc1d0-aaae-66ce-a9e1-e7106cb94f8e.html",
+       "language": "es",
+       "documentType": "tenderNotice",
+       "format": "text/html"
+      }
+     ]
+    },
+    "awards": [
+     {
+      "statusDetails": "publicado",
+      "date": "2026-11-11T00:00:00-04:00",
+      "value": {
+       "amount": 11139000,
+       "currency": "PYG"
+      },
+      "suppliers": [
+       {
+        "name": "INTERLABO S.R.L.",
+        "id": "PY-RUC-80051446-7"
+       }
+      ]
+     },
+     {
+      "statusDetails": "publicado",
+      "date": "2026-11-11T00:00:00-04:00",
+      "value": {
+       "amount": 8800000,
+       "currency": "PYG"
+      },
+      "suppliers": [
+       {
+        "name": "BIOERIX S.A. ",
+        "id": "PY-RUC-80051821-7"
+       }
+      ]
+     },
+     {
+      "statusDetails": "publicado",
+      "date": "2026-11-11T00:00:00-04:00",
+      "value": {
+       "amount": 56466400,
+       "currency": "PYG"
+      },
+      "suppliers": [
+       {
+        "name": "GAESA SA",
+        "id": "PY-RUC-80026596-3"
+       }
+      ]
+     },
+     {
+      "statusDetails": "publicado",
+      "date": "2026-11-11T00:00:00-04:00",
+      "value": {
+       "amount": 5020000,
+       "currency": "PYG"
+      },
+      "suppliers": [
+       {
+        "name": "INFINITY INTERNACIONAL S.A",
+        "id": "PY-RUC-80099840-5"
+       }
+      ]
+     },
+     {
+      "statusDetails": "publicado",
+      "date": "2026-11-11T00:00:00-04:00",
+      "value": {
+       "amount": 55032000,
+       "currency": "PYG"
+      },
+      "suppliers": [
+       {
+        "name": "INSUMOS Y PRODUCTOS MEDICOS S.A",
+        "id": "PY-RUC-80029237-5"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
