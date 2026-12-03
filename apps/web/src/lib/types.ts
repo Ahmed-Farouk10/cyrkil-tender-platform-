@@ -843,6 +843,35 @@ export interface TenderRemindersResponse {
   scheduled: ScheduledReminder[];
 }
 
+/** Figures computed from imported tenders and official award records only; never simulated data. */
+export interface ImportedAnalyticsScope {
+  /** Earliest dated fact of the figures (closing or award date), or null when nothing is dated. */
+  from: string | null;
+  to: string | null;
+  tender_count: number;
+  award_count: number;
+  sources: string[];
+}
+
+export interface ImportedAnalyticsResponse {
+  dataset: "IMPORTED";
+  scope: ImportedAnalyticsScope;
+  demand_by_buyer: { buyer: string; country: string; tender_count: number }[];
+  demand_by_country: { country: string; tender_count: number }[];
+  demand_by_month: { month: string; tender_count: number }[];
+  undated_tender_count: number;
+  /** Quantity range per item and unit; decimals arrive as strings. */
+  quantity_ranges: { item: string; unit: string; minimum: string; median: string; maximum: string; sample_size: number }[];
+  requested_vs_awarded: {
+    unit: string;
+    requested_total: string;
+    requested_count: number;
+    awarded_total: string;
+    awarded_count: number;
+  }[];
+  competitors: { winner: string; award_count: number; awarded_value_by_currency: Record<string, string> }[];
+}
+
 /** The live-portal search a saved search repeats; countries empty means all countries. */
 export interface SavedSearchQuery {
   q: string;
