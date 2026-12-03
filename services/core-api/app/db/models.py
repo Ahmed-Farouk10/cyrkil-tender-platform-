@@ -549,3 +549,67 @@ class SupplierQuote(Base):
     incoterm: Mapped[str] = mapped_column(Text, nullable=False)
     valid_until: Mapped[date] = mapped_column(Date, nullable=False)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SupplyOption(Base):
+    """A way to supply the tender's goods. ESTIMATE until a quote or carrier confirms the figures."""
+
+    __tablename__ = "supply_options"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    origin_country: Mapped[str] = mapped_column(Text, nullable=False)
+    currency: Mapped[str] = mapped_column(Text, nullable=False)
+    basis: Mapped[str] = mapped_column(Text, nullable=False)
+    ship_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    transit_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    arrival_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SupplyCostLine(Base):
+    __tablename__ = "supply_cost_lines"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    option_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("supply_options.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class OriginEligibility(Base):
+    """Whether goods from one country are eligible for this tender, with the note the person took it from."""
+
+    __tablename__ = "origin_eligibility"
+    __table_args__ = (UniqueConstraint("tender_id", "country", name="uq_origin_eligibility_country"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    country: Mapped[str] = mapped_column(Text, nullable=False)
+    eligible: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    source_note: Mapped[str] = mapped_column(Text, nullable=False)
+    recorded_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TenderRequirement(Base):
+    """One item of the tender's requirements checklist, with the official page it was checked against."""
+
+    __tablename__ = "tender_requirements"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="OPEN")
+    official_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_checked_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

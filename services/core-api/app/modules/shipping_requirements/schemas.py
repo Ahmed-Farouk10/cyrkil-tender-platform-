@@ -1,0 +1,126 @@
+"""Request and response models for supply options, origin eligibility and the requirements checklist.
+
+Every cost line, rule and status is user-entered. Each cost line carries source USER_ENTERED so the screen can say
+so; duty is never estimated.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, field_validator
+
+Basis = Literal["ESTIMATE", "CONFIRMED"]
+CostKind = Literal["FREIGHT", "INSURANCE", "DUTY", "HANDLING", "INLAND", "BANK_FEE", "OTHER"]
+OriginStatusValue = Literal["ELIGIBLE", "NOT_ELIGIBLE", "NOT_PUBLISHED"]
+RequirementStatus = Literal["MET", "OPEN", "NOT_APPLICABLE"]
+_ISO2 = r"^[A-Z]{2}$"
+_ISO3 = r"^[A-Z]{3}$"
+DUTY_SCOPE = "Duty is entered by you from the official tariff. The platform does not estimate it."
+
+
+class CostLineInput(BaseModel):
+    kind: CostKind
+    amount: Decimal = Field(ge=Decimal("0"), max_digits=18, decimal_places=4)
+    note: str | None = Field(default=None, max_length=300)
+
+
+class CreateSupplyOptionRequest(BaseModel):
+    label: str = Field(min_length=1, max_length=120)
+    origin_country: str = Field(pattern=_ISO2)
+    currency: str = Field(pattern=_ISO3)
+    basis: Basis
+    ship_on: date | None = None
+    transit_days: int | None = Field(default=None, ge=0, le=365)
+    arrival_on: date | None = None
+    cost_lines: list[CostLineInput] = Field(default_factory=list, max_length=20)
+
+    @field_validator("label")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("label must not be blank")
+        return stripped
+
+
+class CostLineItem(BaseModel):
+    kind: CostKind
+    amount: str
+    note: str | None
+    source: Literal["USER_ENTERED"] = "USER_ENTERED"
+
+
+class SupplyOptionItem(BaseModel):
+    id: UUID
+    label: str
+    origin_country: str
+    currency: str
+    basis: Basis
+    ship_on: date | None
+    transit_days: int | None
+    arrival_on: date | None
+    cost_lines: list[CostLineItem]
+    created_at: datetime
+
+
+class RankedSupplyOptionItem(BaseModel):
+    option: SupplyOptionItem
+    landed_total: str
+    origin_status: OriginStatusValue
+    arrival_on: date | None
+    arrives_before_required: bool | None
+    rank: int | None
+
+
+class SupplyOptionsResponse(BaseModel):
+    tender_id: UUID
+    required_by: date | None
+    options: list[RankedSupplyOptionItem]
+    duty_scope: str = DUTY_SCOPE
+
+
+class OriginEligibilityRequest(BaseModel):
+    eligible: bool
+    source_note: str = Field(min_length=1, max_length=500)
+
+    @field_validator("source_note")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("source_note must not be blank")
+        return stripped
+
+
+class OriginEligibilityItem(BaseModel):
+    country: str
+    eligible: bool
+    source_note: str
+    recorded_at: datetime
+
+
+class CreateRequirementRequest(BaseModel):
+    label: str = Field(min_length=1, max_length=200)
+    official_url: str | None = Field(default=None, max_length=500, pattern=r"^https://\S+$")
+
+
+class CheckRequirementRequest(BaseModel):
+    status: RequirementStatus
+    official_url: str | None = Field(default=None, max_length=500, pattern=r"^https://\S+$")
+    last_checked_on: date
+
+
+class RequirementItem(BaseModel):
+    id: UUID
+    label: str
+    status: RequirementStatus
+    official_url: str | None
+    last_checked_on: date | None
+    needs_review: bool
+
+
+class RequirementsResponse(BaseModel):
+    tender_id: UUID
+    items: list[RequirementItem]

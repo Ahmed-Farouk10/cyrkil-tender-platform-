@@ -262,6 +262,18 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/origin-eligibility": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/origin-eligibility/{country}": {
+      "put": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/partners": {
       "post": [
         "201",
@@ -300,6 +312,22 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/requirements": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/requirements/{requirement_id}/check": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/restore": {
       "post": [
         "200",
@@ -324,6 +352,16 @@
     },
     "/api/v1/tenders/{tender_id}/suppliers/compare": {
       "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/supply-options": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
         "200",
         "422"
       ]
@@ -681,6 +719,17 @@
         "tender_count"
       ]
     },
+    "CheckRequirementRequest": {
+      "required": [
+        "last_checked_on",
+        "status"
+      ],
+      "properties": [
+        "last_checked_on",
+        "official_url",
+        "status"
+      ]
+    },
     "ChecklistItem": {
       "required": [
         "done",
@@ -789,6 +838,30 @@
         "tender_id"
       ]
     },
+    "CostLineInput": {
+      "required": [
+        "amount",
+        "kind"
+      ],
+      "properties": [
+        "amount",
+        "kind",
+        "note"
+      ]
+    },
+    "CostLineItem": {
+      "required": [
+        "amount",
+        "kind",
+        "note"
+      ],
+      "properties": [
+        "amount",
+        "kind",
+        "note",
+        "source"
+      ]
+    },
     "CountryDemand": {
       "required": [
         "country",
@@ -845,6 +918,15 @@
         "tender_id"
       ]
     },
+    "CreateRequirementRequest": {
+      "required": [
+        "label"
+      ],
+      "properties": [
+        "label",
+        "official_url"
+      ]
+    },
     "CreateRfqRequest": {
       "required": [
         "supplier_id"
@@ -861,6 +943,24 @@
       "properties": [
         "name",
         "query"
+      ]
+    },
+    "CreateSupplyOptionRequest": {
+      "required": [
+        "basis",
+        "currency",
+        "label",
+        "origin_country"
+      ],
+      "properties": [
+        "arrival_on",
+        "basis",
+        "cost_lines",
+        "currency",
+        "label",
+        "origin_country",
+        "ship_on",
+        "transit_days"
       ]
     },
     "CreateUserRequest": {
@@ -1451,6 +1551,30 @@
         "unit"
       ]
     },
+    "OriginEligibilityItem": {
+      "required": [
+        "country",
+        "eligible",
+        "recorded_at",
+        "source_note"
+      ],
+      "properties": [
+        "country",
+        "eligible",
+        "recorded_at",
+        "source_note"
+      ]
+    },
+    "OriginEligibilityRequest": {
+      "required": [
+        "eligible",
+        "source_note"
+      ],
+      "properties": [
+        "eligible",
+        "source_note"
+      ]
+    },
     "OutboxAlertItem": {
       "required": [
         "created_at",
@@ -1717,6 +1841,24 @@
         "rank"
       ]
     },
+    "RankedSupplyOptionItem": {
+      "required": [
+        "arrival_on",
+        "arrives_before_required",
+        "landed_total",
+        "option",
+        "origin_status",
+        "rank"
+      ],
+      "properties": [
+        "arrival_on",
+        "arrives_before_required",
+        "landed_total",
+        "option",
+        "origin_status",
+        "rank"
+      ]
+    },
     "RecordMatchesRequest": {
       "required": [
         "notices",
@@ -1789,6 +1931,34 @@
       "properties": [
         "lead_days",
         "scheduled"
+      ]
+    },
+    "RequirementItem": {
+      "required": [
+        "id",
+        "label",
+        "last_checked_on",
+        "needs_review",
+        "official_url",
+        "status"
+      ],
+      "properties": [
+        "id",
+        "label",
+        "last_checked_on",
+        "needs_review",
+        "official_url",
+        "status"
+      ]
+    },
+    "RequirementsResponse": {
+      "required": [
+        "items",
+        "tender_id"
+      ],
+      "properties": [
+        "items",
+        "tender_id"
       ]
     },
     "RfqItem": {
@@ -2056,6 +2226,45 @@
         "compliant_count",
         "non_compliant_count",
         "total_evaluations"
+      ]
+    },
+    "SupplyOptionItem": {
+      "required": [
+        "arrival_on",
+        "basis",
+        "cost_lines",
+        "created_at",
+        "currency",
+        "id",
+        "label",
+        "origin_country",
+        "ship_on",
+        "transit_days"
+      ],
+      "properties": [
+        "arrival_on",
+        "basis",
+        "cost_lines",
+        "created_at",
+        "currency",
+        "id",
+        "label",
+        "origin_country",
+        "ship_on",
+        "transit_days"
+      ]
+    },
+    "SupplyOptionsResponse": {
+      "required": [
+        "options",
+        "required_by",
+        "tender_id"
+      ],
+      "properties": [
+        "duty_scope",
+        "options",
+        "required_by",
+        "tender_id"
       ]
     },
     "TenderAlertsResponse": {
