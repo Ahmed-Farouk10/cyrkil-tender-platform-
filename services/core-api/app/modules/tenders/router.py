@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Body, Depends, Header, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
@@ -14,8 +14,10 @@ from app.modules.tenders.refresh_service import (
     RefreshService,
 )
 from app.modules.tenders.service import (
+    ArchiveTenderRequest,
     ImportLiveTenderRequest,
     ImportLiveTenderResponse,
+    TenderArchiveResponse,
     TenderClausesResponse,
     TenderDetailResponse,
     TenderListResponse,
@@ -55,14 +57,16 @@ async def record_observed_notice(
 @router.get("", response_model=TenderListResponse)
 async def list_tenders(
     limit: int = Query(50, ge=1, le=100),
+    archived: bool = Query(False, description="List only the tenders removed from the list"),
     x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
     session: AsyncSession = Depends(get_db_session),
 ) -> TenderListResponse:
-    """List all tenders in the workspace for the authenticated tenant."""
+    """List the tenders in the workspace for the authenticated tenant."""
     return await _service.list_tenders(
         session=session,
         tenant_id=x_tenant_id,
         limit=limit,
+        archived=archived,
     )
 
 
@@ -122,3 +126,30 @@ async def list_tender_clauses(
         tenant_id=x_tenant_id,
         tender_id=tender_id,
     )
+
+
+@router.post("/{tender_id}/archive", response_model=TenderArchiveResponse)
+async def archive_tender(
+    tender_id: UUID,
+    payload: ArchiveTenderRequest = Body(default_factory=ArchiveTenderRequest),
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> TenderArchiveResponse:
+    """Remove a tender from the list. Its history and approvals are kept."""
+    return await _service.set_archived(
+        session, x_tenant_id, x_actor_id, tender_id, idempotency_key, archive=True, reason=payload.reason
+    )
+
+
+@router.post("/{tender_id}/restore", response_model=TenderArchiveResponse)
+async def restore_tender(
+    tender_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> TenderArchiveResponse:
+    """Put a removed tender back on the list."""
+    return await _service.set_archived(session, x_tenant_id, x_actor_id, tender_id, idempotency_key, archive=False)

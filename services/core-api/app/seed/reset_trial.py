@@ -53,7 +53,8 @@ def reset_trial_to_v1() -> None:
                 "DELETE FROM tender_documents WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM outbox_events WHERE tender_id = :tid",
                 "DELETE FROM idempotency_keys WHERE tenant_id = :t",
-                "UPDATE tenders SET current_version_id = :v1, status = 'IN_REVIEW', version = 1 WHERE id = :tid",
+                "UPDATE tenders SET current_version_id = :v1, status = 'IN_REVIEW', version = 1, "
+                "archived_at = NULL, archived_by = NULL WHERE id = :tid",
                 "DELETE FROM tender_versions WHERE tender_id = :tid AND version_number > 1",
                 "DELETE FROM bid_sections WHERE tender_id = :tid",
                 *_PURGE_TEST_ROWS,

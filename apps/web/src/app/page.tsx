@@ -16,7 +16,7 @@ import { getActiveActor, listWorkspaceTenders } from "@/lib/bffClient";
 import { DEFAULT_TENDER_ID } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
 import { appHref, parseLocation, type WorkspaceTab } from "@/lib/navigation";
-import type { DemoActor, TenderListResponse } from "@/lib/types";
+import type { DemoActor, TenderListResponse, TenderSummaryItem } from "@/lib/types";
 
 function Home() {
   const { locale } = useI18n();
@@ -26,7 +26,7 @@ function Home() {
   const [actor, setActor] = useState<DemoActor | null>(null);
   const [actorFailed, setActorFailed] = useState(false);
   const [actorAttempt, setActorAttempt] = useState(0);
-  const [list, setList] = useState<TenderListResponse | null>(null);
+  const [list, setList] = useState<(TenderListResponse & { removed: TenderSummaryItem[] }) | null>(null);
   const [listFailed, setListFailed] = useState(false);
   const [imported, setImported] = useState<{
     tenderId: string;
@@ -52,9 +52,9 @@ function Home() {
   useEffect(() => {
     let mounted = true;
     setListFailed(false);
-    void listWorkspaceTenders()
-      .then((res) => {
-        if (mounted) setList(res);
+    void Promise.all([listWorkspaceTenders(), listWorkspaceTenders(true)])
+      .then(([res, archived]) => {
+        if (mounted) setList({ ...res, removed: archived.items });
       })
       .catch(() => {
         if (mounted) setListFailed(true);
@@ -65,20 +65,29 @@ function Home() {
   }, [refreshKey]);
 
   const tenders = list?.items ?? [];
+  const removed = list?.removed ?? [];
   const requested = params.get("tender");
-  // A tender missing from a complete (not truncated at 50) list is unknown; a just-imported one
-  // may not be in the list yet.
+  // A tender missing from complete (not truncated at 50) lists is unknown; a just-imported one
+  // may not be in a list yet.
   const unknown =
     list !== null &&
-    list.items.length < 50 &&
+    tenders.length < 50 &&
+    removed.length < 50 &&
     requested !== imported?.tenderId &&
-    !list.items.some((t) => t.id === requested);
+    ![...tenders, ...removed].some((t) => t.id === requested);
   const { view, tenderId: chosenTenderId } = parseLocation(
     params.get("view"),
     unknown ? null : requested
   );
-  const tenderId = chosenTenderId ?? DEFAULT_TENDER_ID;
-  const activeTender = tenders.find((t) => t.id === tenderId);
+  // With no tender asked for, a removed default gives way to the first listed one.
+  const defaultRemoved = removed.some((t) => t.id === DEFAULT_TENDER_ID);
+  const tenderId = chosenTenderId ?? ((defaultRemoved ? tenders[0]?.id : undefined) ?? DEFAULT_TENDER_ID);
+  const removedCurrent = removed.find((t) => t.id === tenderId);
+  const activeTender = tenders.find((t) => t.id === tenderId) ?? removedCurrent;
+  // The switcher keeps a removed tender only while it is the open one, and marks it.
+  const switcherTenders = removedCurrent
+    ? [...tenders, { ...removedCurrent, title: `[${locale === "fr" ? "Retiré" : "Removed"}] ${removedCurrent.title}` }]
+    : tenders;
 
   const go = (nextView: WorkspaceTab, nextTender: string | null = chosenTenderId) => {
     // Re-opening Search from Search would drop the query from the URL.
@@ -104,7 +113,7 @@ function Home() {
       activeTab={view}
       onTabChange={(next) => go(next)}
       tenderId={tenderId}
-      tenders={tenders}
+      tenders={switcherTenders}
       onSelectTender={(id) => {
         setImported(null);
         go(view === "tenders" || view === "search" ? "workspace" : view, id);
@@ -134,21 +143,22 @@ function Home() {
       ) : null}
 
       {imported && imported.tenderId === tenderId ? (
-        <ImportedBanner
-          {...imported}
-          activeView={view}
-          refreshKey={refreshKey}
-          onNavigate={(next) => go(next)}
-          onDismiss={() => setImported(null)}
-        />
+        <ImportedBanner externalRef={imported.externalRef} title={imported.title} onDismiss={() => setImported(null)} />
       ) : null}
 
       {view === "tenders" ? (
         <TenderListView
           tenders={list?.items ?? null}
+          removed={removed}
           failed={listFailed}
           onOpen={(id) => go("workspace", id)}
           onSearch={() => go("search")}
+          onRemoved={(id) => {
+            // The open tender left the list: drop it from the URL so another one becomes current.
+            if (id === chosenTenderId) router.replace(appHref("tenders", null), { scroll: false });
+            handleDataChanged();
+          }}
+          onRestored={handleDataChanged}
         />
       ) : view === "search" ? (
         <SearchView
@@ -168,6 +178,8 @@ function Home() {
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
           onNavigateTab={(next) => go(next)}
+          // Pin it in the URL, so removing the default tender does not switch away from it.
+          onRemoved={() => router.replace(appHref("workspace", tenderId), { scroll: false })}
         />
       ) : view === "sourcing" ? (
         <SourcingView

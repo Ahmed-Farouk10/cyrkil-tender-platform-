@@ -768,6 +768,13 @@ export interface TenderSummaryItem {
   /** Last successful check against the official source; null means never checked. */
   last_checked_at: string | null;
   award: TenderAwardSummary | null;
+  /** Set while the tender is removed from the list. */
+  archived_at: string | null;
+}
+
+export interface TenderArchiveResponse {
+  tender_id: string;
+  archived_at: string | null;
 }
 
 export type NoticeStatus = "OPEN" | "CANCELLED" | "AWARDED" | "CLOSED";

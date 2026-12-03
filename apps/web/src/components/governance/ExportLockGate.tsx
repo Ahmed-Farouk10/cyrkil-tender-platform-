@@ -59,6 +59,11 @@ function formatExportError(err: unknown, locale: Locale): string {
       typeof err.detail === "object" && err.detail !== null && "code" in err.detail
         ? (err.detail as { code?: unknown }).code
         : null;
+    if (detailCode === "TENDER_ARCHIVED") {
+      return locale === "fr"
+        ? "Cet appel d'offres a été retiré de votre liste. Restaurez-le pour exporter le dossier."
+        : "This tender was removed from your list. Restore it to export the bid.";
+    }
     if (detailCode === "TENDER_NOT_OPEN") {
       return locale === "fr"
         ? "Cet appel d'offres est annulé, attribué ou clos à sa source officielle ; aucune offre ne peut être exportée."
@@ -153,6 +158,13 @@ export function ExportLockGate({
     activeTender?.status === "AWARDED";
 
   const blockers: string[] = [];
+  if (activeTender?.archived_at) {
+    blockers.push(
+      locale === "fr"
+        ? "Cet appel d'offres a été retiré de votre liste."
+        : "This tender was removed from your list."
+    );
+  }
   if (tenderClosed) {
     blockers.push(
       locale === "fr"

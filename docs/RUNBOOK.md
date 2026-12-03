@@ -32,7 +32,7 @@
 
 ## 2. Database Migrations (Alembic) & Rollback
 
-Migrations (`0001_initial_schema.py` through `0010_tender_monitoring.py` in `services/core-api/alembic/versions/`) run against `DATABASE_ADMIN_URL` (never `cyrkil_app`).
+Migrations (`0001_initial_schema.py` through `0011_tender_archive.py` in `services/core-api/alembic/versions/`) run against `DATABASE_ADMIN_URL` (never `cyrkil_app`).
 
 - **Apply all migrations:**
   ```powershell
@@ -278,6 +278,8 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 **Sign-in upgrade:** run `uv run alembic upgrade head` (migration `0009`: user credentials, demo usernames `ahmed`/`karim`/`admin`) against Neon before deploying. A signed-in signatory can create more users from the header (`Users`).
 
 **Tender notice refresh:** run `uv run alembic upgrade head` (migration `0010`: notice status, refresh queue, linked awards, buyer merge) before deploying. The `tender-refresh` schedule calls `/api/internal/tender-refresh` every 6 hours with `CRON_SECRET`; it re-checks up to 20 open imported tenders per run at their official source, using `OUTBOX_DISPATCH_TOKEN` towards core-api. Re-importing a known notice refreshes that tender at once. Test with `npx vercel@latest schedules invoke tender-refresh`.
+
+**Tender archive:** run `uv run alembic upgrade head` (migration `0011`: `tenders.archived_at`/`archived_by`, archived tenders skip the refresh queue) before deploying core-api; deploy core-api before the web.
 
 **Outbox delivery:** the `outbox-dispatch` schedule (root `vercel.json`) calls `/api/internal/outbox-dispatch` every 5 minutes (needs Pro: Hobby only allows 15 minutes or slower). Run `uv run alembic upgrade head` (migration `0008`) before deploying. The first runs deliver the existing due `PENDING` backlog, up to 50 events per run. Failed events retry with backoff and become `FAILED` after 5 attempts; delivery is at-least-once. Test with `npx vercel@latest schedules invoke outbox-dispatch`.
 

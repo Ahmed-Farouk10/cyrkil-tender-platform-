@@ -65,6 +65,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/archive": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/audit-log": {
       "get": [
         "200",
@@ -140,6 +146,12 @@
         "200",
         "422"
       ],
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/restore": {
       "post": [
         "200",
         "422"
@@ -266,6 +278,12 @@
         "required_certs",
         "timezone_published",
         "version_number"
+      ]
+    },
+    "ArchiveTenderRequest": {
+      "required": [],
+      "properties": [
+        "reason"
       ]
     },
     "AuditLogItem": {
@@ -1086,6 +1104,15 @@
         "total"
       ]
     },
+    "TenderArchiveResponse": {
+      "required": [
+        "tender_id"
+      ],
+      "properties": [
+        "archived_at",
+        "tender_id"
+      ]
+    },
     "TenderAwardSummary": {
       "required": [
         "notice_ref"
@@ -1161,6 +1188,7 @@
         "title"
       ],
       "properties": [
+        "archived_at",
         "award",
         "award_notice_url",
         "buyer_country",
@@ -1265,6 +1293,7 @@
         "title"
       ],
       "properties": [
+        "archived_at",
         "award",
         "buyer_country",
         "buyer_name",

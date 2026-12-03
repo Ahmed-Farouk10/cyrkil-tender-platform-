@@ -1,16 +1,18 @@
 """Business logic and DTOs for tender search, listing, and live portal import."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
-from app.db.models import MarketAwardRecord, Tender
+from app.db.models import MarketAwardRecord, OutboxEvent, Tender
 from app.db.rls import set_tenant_context
+from app.modules.audit.service import AuditService
+from app.modules.governance.repository import GovernanceRepository
 from app.modules.tenders.repository import TenderRepository
 
 
@@ -101,6 +103,21 @@ class TenderSummaryItem(BaseModel):
     # Last successful check against the official source; null means never checked.
     last_checked_at: datetime | None = None
     award: TenderAwardSummary | None = None
+    # Set while the tender is removed from the list.
+    archived_at: datetime | None = None
+
+
+class ArchiveTenderRequest(BaseModel):
+    """Why the tender is removed from the list."""
+
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class TenderArchiveResponse(BaseModel):
+    """Archive state of the tender after the call."""
+
+    tender_id: UUID
+    archived_at: datetime | None = None
 
 
 class TenderDetailResponse(TenderSummaryItem):
@@ -184,6 +201,7 @@ def _summary_fields(
         "buyer_timezone": buyer_timezone,
         "notice_status": tender.notice_status,
         "last_checked_at": tender.last_checked_at,
+        "archived_at": tender.archived_at,
         "award": None
         if award is None
         else TenderAwardSummary(
@@ -206,6 +224,8 @@ class TenderService:
     ) -> None:
         self._repository = repository or TenderRepository()
         self._idempotency = idempotency_service or IdempotencyService()
+        self._audit = AuditService()
+        self._users = GovernanceRepository()
 
     async def search_tenders(
         self,
@@ -237,12 +257,14 @@ class TenderService:
         session: AsyncSession,
         tenant_id: UUID,
         limit: int = 50,
+        archived: bool = False,
     ) -> TenderListResponse:
-        """List all tenders for the tenant."""
+        """List the tenant's tenders; `archived` lists only the removed ones."""
         rows = await self._repository.list_tenders(
             session=session,
             tenant_id=tenant_id,
             limit=max(1, min(limit, 100)),
+            archived=archived,
         )
         items = [TenderSummaryItem(**_summary_fields(*row)) for row in rows]
         return TenderListResponse(total=len(items), items=items)
@@ -268,6 +290,79 @@ class TenderService:
         return TenderDetailResponse(
             **_summary_fields(*rows[0]), official_source_url=source_url, award_notice_url=award_url
         )
+
+    async def set_archived(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        idempotency_key: str,
+        *,
+        archive: bool,
+        reason: str | None = None,
+    ) -> TenderArchiveResponse:
+        """Remove a tender from the list or restore it; any user of the tenant may do either."""
+        await set_tenant_context(session, tenant_id)
+        endpoint = f"POST:/api/v1/tenders/{tender_id}/{'archive' if archive else 'restore'}"
+        reason = (reason or "").strip() or None
+        request_hash = self._idempotency.compute_request_hash({"reason": reason})
+
+        # Authorize before returning a replay: cached responses are not keyed by actor.
+        if await self._users.get_user_role(session, tenant_id, actor_id) is None:
+            raise HTTPException(status_code=403, detail={"code": "UNKNOWN_ACTOR"})
+        tender = await self._repository.lock_tender(session, tenant_id, tender_id)
+        if tender is None:
+            raise HTTPException(status_code=404, detail="Tender not found.")
+        cached = await self._idempotency.get_cached_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+        )
+        if cached is not None:
+            return TenderArchiveResponse.model_validate(cached["body"])
+
+        archived_at = tender.archived_at
+        if archive != (archived_at is not None):
+            archived_at = datetime.now(UTC) if archive else None
+            await self._repository.set_archived(session, tender_id, archived_at, actor_id if archive else None)
+            event = "TENDER_ARCHIVED" if archive else "TENDER_RESTORED"
+            details = {"reason": reason} if archive else {}
+            session.add(
+                OutboxEvent(
+                    id=uuid4(),
+                    tenant_id=tenant_id,
+                    tender_id=tender_id,
+                    event_type=event,
+                    status="PENDING",
+                    payload_json=details,
+                )
+            )
+            await self._audit.append_audit_event(
+                session=session,
+                tenant_id=tenant_id,
+                tender_id=tender_id,
+                actor_id=actor_id,
+                action=event,
+                entity_type="tender",
+                entity_id=tender_id,
+                payload=details,
+            )
+
+        result = TenderArchiveResponse(tender_id=tender_id, archived_at=archived_at)
+        await self._idempotency.save_response(
+            session=session,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+            response_status=200,
+            response_body_json=result.model_dump(mode="json"),
+        )
+        await session.commit()
+        return result
 
     async def list_clauses(
         self,
