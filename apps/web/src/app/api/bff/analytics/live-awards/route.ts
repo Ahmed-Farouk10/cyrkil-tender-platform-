@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { iso3ToIso2 } from "@/lib/portalNormalize";
+import { fetchAusTenderAwards } from "@/lib/portals/austender";
 import {
   pickLocalizedText,
   sanitizePortalQuery,
@@ -11,13 +12,15 @@ const TIMEOUT_MS = 8_000;
 
 export interface LiveMarketAwardItem {
   id: string;
-  portal: "TED_EU" | "WORLD_BANK";
+  portal: "TED_EU" | "WORLD_BANK" | "AUSTENDER_AU";
   notice_ref: string;
   title: string;
   buyer_name: string;
   country: string;
   winner_name: string | null;
   awarded_value: string | null;
+  /** ISO 4217, where the feed publishes it. */
+  currency?: string | null;
   published_on: string | null;
   official_url: string;
   reason_disclosure: string;
@@ -141,14 +144,16 @@ async function fetchWorldBankAwards(q: string, limit: number): Promise<LiveMarke
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const q = sanitizePortalQuery(request.nextUrl.searchParams.get("q") ?? "all") || "all";
-  const [tedRes, wbRes] = await Promise.allSettled([
+  const [tedRes, wbRes, ausRes] = await Promise.allSettled([
     fetchTedLiveAwards(q, 5),
     fetchWorldBankAwards(q, 5),
+    fetchAusTenderAwards(q, 5),
   ]);
 
   const tedItems = tedRes.status === "fulfilled" ? tedRes.value : [];
   const wbItems = wbRes.status === "fulfilled" ? wbRes.value : [];
-  const items = [...tedItems, ...wbItems].sort((a, b) =>
+  const ausItems = ausRes.status === "fulfilled" ? ausRes.value : [];
+  const items = [...tedItems, ...wbItems, ...ausItems].sort((a, b) =>
     (b.published_on ?? "").localeCompare(a.published_on ?? "")
   );
 
