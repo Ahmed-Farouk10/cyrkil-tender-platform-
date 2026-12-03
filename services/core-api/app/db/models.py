@@ -347,6 +347,10 @@ class BidEnquiry(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, default="DRAFT")
     official_reply: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    addendum_version_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tender_versions.id"), nullable=True
+    )
+    reply_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class ApprovalRecord(Base):
@@ -503,3 +507,45 @@ class SupplierDocument(Base):
     verified_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BidDecision(Base):
+    """One bid or no-bid decision. Append-only: the latest row for a tender is the decision in force."""
+
+    __tablename__ = "bid_decisions"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    decision: Mapped[str] = mapped_column(Text, nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Rfq(Base):
+    """A request for quotation prepared for one supplier on one tender. Recording it never sends anything."""
+
+    __tablename__ = "rfqs"
+    __table_args__ = (UniqueConstraint("tender_id", "supplier_id", name="uq_rfqs_tender_supplier"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    supplier_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("suppliers.id"), nullable=False)
+    created_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SupplierQuote(Base):
+    __tablename__ = "supplier_quotes"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    rfq_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("rfqs.id", ondelete="CASCADE"), nullable=False)
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    currency: Mapped[str] = mapped_column(Text, nullable=False)
+    incoterm: Mapped[str] = mapped_column(Text, nullable=False)
+    valid_until: Mapped[date] = mapped_column(Date, nullable=False)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
