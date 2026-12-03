@@ -85,6 +85,7 @@ export const SOURCES: TenderSource[] = [
   { id: "UK_CONTRACTS_FINDER", name: "Contracts Finder", kind: "national_portal", countries: ["GB"], portal: "UK_CONTRACTS_FINDER" },
   { id: "PROZORRO_UA", name: "Prozorro", kind: "national_portal", countries: ["UA"], portal: "PROZORRO_UA" },
   { id: "SECOP_CO", name: "SECOP II", kind: "national_portal", countries: ["CO"], portal: "SECOP_CO" },
+  { id: "BR_PNCP", name: "PNCP", kind: "national_portal", countries: ["BR"], portal: "PNCP_BR" },
   { id: "WORLD_BANK", name: "World Bank", kind: "development_bank", countries: "*", portal: "WORLD_BANK" },
 
   // International organisations and development banks.
@@ -105,7 +106,6 @@ export const SOURCES: TenderSource[] = [
   { id: "MA_MARCHES", name: "marchespublics.gov.ma", kind: "national_portal", countries: ["MA"], reason: "no_official_feed" },
   { id: "DZ_BOMOP", name: "BOMOP", kind: "national_portal", countries: ["DZ"], reason: "no_official_feed" },
   { id: "IN_CPPP", name: "CPPP and GeM", kind: "national_portal", countries: ["IN"], reason: "no_official_feed" },
-  { id: "BR_PNCP", name: "PNCP", kind: "national_portal", countries: ["BR"], reason: "official_feed_not_built" },
   { id: "NG_NOCOPO", name: "NOCOPO", kind: "national_portal", countries: ["NG"], reason: "no_official_feed" },
   { id: "KE_PPIP", name: "PPIP", kind: "national_portal", countries: ["KE"], reason: "no_official_feed" },
   { id: "ZA_ETENDERS", name: "eTenders", kind: "national_portal", countries: ["ZA"], reason: "no_official_feed" },

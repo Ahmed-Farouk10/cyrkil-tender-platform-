@@ -23,6 +23,7 @@ assert.equal(coverageLevel("US"), "NATIONAL"); // SAM.gov
 assert.equal(coverageLevel("GB"), "NATIONAL"); // Contracts Finder
 assert.equal(coverageLevel("UA"), "NATIONAL"); // Prozorro
 assert.equal(coverageLevel("CO"), "NATIONAL"); // SECOP II
+assert.equal(coverageLevel("BR"), "NATIONAL"); // PNCP
 assert.equal(coverageLevel("DE"), "PARTIAL"); // TED only
 assert.equal(coverageLevel("KE"), "PARTIAL"); // World Bank only
 assert.equal(coverageLevel("JP"), "NONE"); // high income, no portal

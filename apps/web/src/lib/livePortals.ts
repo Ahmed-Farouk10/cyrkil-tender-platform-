@@ -10,6 +10,7 @@ import {
 import { countryToIso2, iso2ToIso3, iso3ToIso2, parseDeadline } from "./portalNormalize";
 import { countryFromName } from "./regions";
 import { cpvPrefixesForSector, foldText, noticeMatchesSector, sectorById } from "./sectors";
+import { fetchPncpNotice, lookupPncpUpdates, searchPncp } from "./portals/pncp";
 import { fetchProzorroNotice, lookupProzorroUpdates, searchProzorro } from "./portals/prozorro";
 import { fetchSecopNotice, lookupSecopUpdates, searchSecop } from "./portals/secop";
 import {
@@ -25,7 +26,8 @@ export type LivePortalId =
   | "SAM_GOV"
   | "UK_CONTRACTS_FINDER"
   | "PROZORRO_UA"
-  | "SECOP_CO";
+  | "SECOP_CO"
+  | "PNCP_BR";
 
 export const LIVE_PORTAL_IDS: readonly LivePortalId[] = [
   "TED_EU",
@@ -35,6 +37,7 @@ export const LIVE_PORTAL_IDS: readonly LivePortalId[] = [
   "UK_CONTRACTS_FINDER",
   "PROZORRO_UA",
   "SECOP_CO",
+  "PNCP_BR",
 ];
 
 export const LIVE_PORTAL_REF_PATTERNS: Record<LivePortalId, RegExp> = {
@@ -45,6 +48,7 @@ export const LIVE_PORTAL_REF_PATTERNS: Record<LivePortalId, RegExp> = {
   UK_CONTRACTS_FINDER: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
   PROZORRO_UA: /^[0-9a-f]{32}$/i,
   SECOP_CO: /^CO1\.[A-Z]{2,6}\.\d{1,12}$/,
+  PNCP_BR: /^\d{14}-\d-\d{1,6}\/\d{4}$/,
 };
 
 export class PortalUnavailableError extends Error {
@@ -103,6 +107,7 @@ export interface LivePortalSearchResult {
   total_ukcf: number;
   total_prozorro: number;
   total_secop: number;
+  total_pncp: number;
   checked_at_utc: string;
   items: LivePortalNotice[];
   sources: {
@@ -113,6 +118,7 @@ export interface LivePortalSearchResult {
     ukcf: "ok" | "error" | "skipped";
     prozorro: "ok" | "error" | "skipped";
     secop: "ok" | "error" | "skipped";
+    pncp: "ok" | "error" | "skipped";
   };
   /** Why a source is "error", where the reason is ours to state (e.g. missing configuration). */
   source_reasons?: { sam?: string };
@@ -704,10 +710,18 @@ export async function searchAllLivePortals(options: {
   // Prozorro has no keyword search, so it is only read when Ukraine is asked for.
   const includeProzorro = wanted.includes("UA");
   const includeSecop = isGlobal || wanted.includes("CO");
+  const includePncp = isGlobal || wanted.includes("BR");
 
-  const activeCount = [includeTed, includeBoamp, includeSam, includeWb, includeUkcf, includeProzorro, includeSecop].filter(
-    Boolean
-  ).length;
+  const activeCount = [
+    includeTed,
+    includeBoamp,
+    includeSam,
+    includeWb,
+    includeUkcf,
+    includeProzorro,
+    includeSecop,
+    includePncp,
+  ].filter(Boolean).length;
   // Results filtered after the fetch need the widest page the portals are asked for.
   const perPortal = sector || buyer ? 20 : Math.max(2, Math.ceil(limit / Math.max(1, activeCount)));
   // shortcut: BOAMP, World Bank and SAM.gov take one keyword parameter, so a sector alone is searched by
@@ -739,7 +753,7 @@ export async function searchAllLivePortals(options: {
   };
   const samUnconfigured = includeSam && !process.env.SAM_GOV_API_KEY?.trim();
 
-  const [tedRes, boampRes, wbRes, samRes, ukcfRes, prozorroRes, secopRes] = await Promise.allSettled([
+  const [tedRes, boampRes, wbRes, samRes, ukcfRes, prozorroRes, secopRes, pncpRes] = await Promise.allSettled([
     run("TED_EU", includeTed, () =>
       fetchTedNotices(q, country, perPortal, sector?.id, countries.length > 0 ? euWanted : [])
     ).then((page) => narrow(page, false)), // TED has already filtered by CPV
@@ -758,12 +772,18 @@ export async function searchAllLivePortals(options: {
     run("UK_CONTRACTS_FINDER", includeUkcf, () => searchUkContractsFinder(keyword("en"), perPortal)).then((page) => narrow(page)),
     run("PROZORRO_UA", includeProzorro, () => searchProzorro(q, Math.min(perPortal, 8))).then((page) => narrow(page)),
     run("SECOP_CO", includeSecop, () => searchSecop(q, perPortal)).then((page) => narrow(page)),
+    run("PNCP_BR", includePncp, () => searchPncp(q, perPortal)).then((page) => narrow(page)),
   ]);
   const pageOf = (res: PromiseSettledResult<PortalPage>): PortalPage =>
     res.status === "fulfilled" ? res.value : { total: 0, items: [] };
   const statusOf = (include: boolean, res: PromiseSettledResult<PortalPage>) =>
     !include ? "skipped" : res.status === "fulfilled" ? "ok" : "error";
-  const [ukcfData, prozorroData, secopData] = [pageOf(ukcfRes), pageOf(prozorroRes), pageOf(secopRes)];
+  const [ukcfData, prozorroData, secopData, pncpData] = [
+    pageOf(ukcfRes),
+    pageOf(prozorroRes),
+    pageOf(secopRes),
+    pageOf(pncpRes),
+  ];
 
   const tedData =
     tedRes.status === "fulfilled"
@@ -790,6 +810,7 @@ export async function searchAllLivePortals(options: {
     ...ukcfData.items,
     ...prozorroData.items,
     ...secopData.items,
+    ...pncpData.items,
   ]
     .sort((a, b) => (b.published_on ?? "").localeCompare(a.published_on ?? ""))
     .slice(0, limit);
@@ -804,6 +825,7 @@ export async function searchAllLivePortals(options: {
     total_ukcf: ukcfData.total,
     total_prozorro: prozorroData.total,
     total_secop: secopData.total,
+    total_pncp: pncpData.total,
     // The oldest upstream call behind these results, so cached data is not stamped as fresh.
     checked_at_utc: new Date(
       fetchedAt.length ? Math.min(...fetchedAt) : Date.now()
@@ -833,6 +855,7 @@ export async function searchAllLivePortals(options: {
       ukcf: statusOf(includeUkcf, ukcfRes),
       prozorro: statusOf(includeProzorro, prozorroRes),
       secop: statusOf(includeSecop, secopRes),
+      pncp: statusOf(includePncp, pncpRes),
     },
     ...(samUnconfigured ? { source_reasons: { sam: SAM_KEY_MISSING } } : {}),
   };
@@ -865,6 +888,9 @@ export async function fetchVerifiedPortalNotice(
         break;
       case "SECOP_CO":
         result = await fetchSecopNotice(externalRef);
+        break;
+      case "PNCP_BR":
+        result = await fetchPncpNotice(externalRef);
         break;
     }
   } catch (err: unknown) {
@@ -1277,6 +1303,8 @@ export async function lookupProcedureUpdates(
       return lookupProzorroUpdates(externalRef);
     case "SECOP_CO":
       return lookupSecopUpdates(externalRef);
+    case "PNCP_BR":
+      return lookupPncpUpdates(externalRef);
     default:
       return null;
   }

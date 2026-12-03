@@ -638,6 +638,7 @@ export interface LivePortalSearchResponse {
   total_ukcf: number;
   total_prozorro: number;
   total_secop: number;
+  total_pncp: number;
   checked_at_utc: string;
   items: LivePortalNotice[];
   sources: {
@@ -648,6 +649,7 @@ export interface LivePortalSearchResponse {
     ukcf: "ok" | "error" | "skipped";
     prozorro: "ok" | "error" | "skipped";
     secop: "ok" | "error" | "skipped";
+    pncp: "ok" | "error" | "skipped";
   };
 }
 
