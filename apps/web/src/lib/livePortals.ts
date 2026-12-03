@@ -116,16 +116,20 @@ export interface LivePortalSearchResult {
   };
   /** Why a source is "error", where the reason is ours to state (e.g. missing configuration). */
   source_reasons?: { sam?: string };
+  /** ISO time SAM.gov calls resume, set only while its quota pause is active. */
+  sam_available_at?: string;
 }
 
 const UPSTREAM_TIMEOUT_MS = 8_000;
 const SAM_KEY_MISSING = "SAM_GOV_API_KEY not configured";
 const SAM_LOOKBACK_DAYS = 90;
 const CACHE_TTL_MS = 60_000;
+/** SAM.gov keys allow very few calls a day, so its results are kept for an hour. */
+const SAM_CACHE_TTL_MS = 3_600_000;
 const CACHE_MAX_ENTRIES = 100;
 
-/** Strict per-attempt timeout; one jittered retry on network errors, 429 and 5xx only. */
-export async function portalFetch(url: string, init: RequestInit): Promise<Response> {
+/** Strict per-attempt timeout; one jittered retry on network errors, 429 and 5xx (429 only when `retry429`). */
+export async function portalFetch(url: string, init: RequestInit, retry429 = true): Promise<Response> {
   const attempt = () =>
     fetch(url, {
       ...init,
@@ -134,7 +138,7 @@ export async function portalFetch(url: string, init: RequestInit): Promise<Respo
     });
   try {
     const res = await attempt();
-    if (res.status !== 429 && res.status < 500) return res;
+    if (res.status < 500 && (res.status !== 429 || !retry429)) return res;
   } catch {
     // network error or timeout: fall through to the single retry
   }
@@ -156,9 +160,9 @@ interface CacheEntry {
 const searchCache = new Map<string, CacheEntry>();
 
 /** Caches the promise, so concurrent identical searches share one upstream call. Failures are evicted. */
-function cachedSearch(key: string, load: () => Promise<PortalPage>): CacheEntry {
+function cachedSearch(key: string, load: () => Promise<PortalPage>, ttlMs = CACHE_TTL_MS): CacheEntry {
   const hit = searchCache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit;
+  if (hit && Date.now() - hit.at < ttlMs) return hit;
   searchCache.delete(key);
   if (searchCache.size >= CACHE_MAX_ENTRIES) {
     searchCache.delete(searchCache.keys().next().value!);
@@ -576,6 +580,66 @@ interface SamOpportunity {
   typeOfSetAsideDescription?: string | null;
 }
 
+// shortcut: the pause lives in this server instance only; a shared store is needed if several instances run.
+let samPausedUntil = 0;
+
+export class SamQuotaError extends Error {
+  constructor(public readonly availableAt: Date) {
+    super(samQuotaReason(availableAt));
+    this.name = "SamQuotaError";
+  }
+}
+
+const SAM_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** Next 00:00 UTC after `now`: SAM.gov quotas reset daily. Used when the 429 body has no readable time. */
+function nextUtcMidnight(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+}
+
+/** Reads `nextAccessTime` (e.g. "2026-Dec-04 00:00:00+0000 UTC") from a SAM.gov 429 body, else the "access after" text. */
+export function parseSamQuotaResetTime(body: string, now: Date = new Date()): Date {
+  let text = body;
+  try {
+    const parsed = JSON.parse(body) as Record<string, unknown>;
+    if (typeof parsed.nextAccessTime === "string") text = parsed.nextAccessTime;
+    else text = Object.values(parsed).filter((v) => typeof v === "string").join(" ");
+  } catch {
+    // not JSON: scan the raw text
+  }
+  const named = /(\d{4})-([A-Za-z]{3})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(text);
+  const iso = /(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(text);
+  let at: number | null = null;
+  if (named) {
+    const month = SAM_MONTHS.indexOf(named[2].toLowerCase());
+    if (month >= 0) at = Date.UTC(+named[1], month, +named[3], +named[4], +named[5], +named[6]);
+  } else if (iso) {
+    at = Date.UTC(+iso[1], +iso[2] - 1, +iso[3], +iso[4], +iso[5], +iso[6]);
+  }
+  // Times are UTC by contract; an unreadable or past time falls back to the next daily reset.
+  return at !== null && at > now.getTime() ? new Date(at) : nextUtcMidnight(now);
+}
+
+export function samQuotaReason(availableAt: Date, now: Date = new Date()): string {
+  const hhmm = availableAt.toISOString().slice(11, 16);
+  const sameDay = availableAt.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
+  const when = sameDay ? hhmm : `${availableAt.toISOString().slice(0, 10)} ${hhmm}`;
+  return `SAM.gov daily limit reached; available again at ${when} UTC`;
+}
+
+/** The active pause end, or null when SAM.gov may be called. */
+export function samPauseEnd(now: number = Date.now()): Date | null {
+  return samPausedUntil > now ? new Date(samPausedUntil) : null;
+}
+
+export function pauseSamGov(until: Date): void {
+  samPausedUntil = until.getTime();
+}
+
+export function clearSamPause(): void {
+  samPausedUntil = 0;
+}
+
 function samDate(d: Date): string {
   const [year, month, day] = d.toISOString().slice(0, 10).split("-");
   return `${month}/${day}/${year}`;
@@ -589,6 +653,8 @@ async function requestSamGov(
 ): Promise<{ total: number; rows: SamOpportunity[] }> {
   const apiKey = process.env.SAM_GOV_API_KEY?.trim();
   if (!apiKey) throw new Error(SAM_KEY_MISSING);
+  const paused = samPauseEnd();
+  if (paused) throw new SamQuotaError(paused);
 
   const now = new Date();
   const params = new URLSearchParams({
@@ -603,8 +669,14 @@ async function requestSamGov(
   // The URL carries the key: never put it in an error or a log.
   const res = await portalFetch(
     `${process.env.SAM_GOV_API_BASE_URL?.trim() || "https://api.sam.gov/opportunities/v2/search"}?${params.toString()}`,
-    { method: "GET", headers: { Accept: "application/json" } }
+    { method: "GET", headers: { Accept: "application/json" } },
+    false // never retry a 429: every call, even a refused one, counts against a very small daily quota
   );
+  if (res.status === 429) {
+    const resetAt = parseSamQuotaResetTime(await res.text().catch(() => ""));
+    pauseSamGov(resetAt);
+    throw new SamQuotaError(resetAt);
+  }
   if (res.status === 404) return { total: 0, rows: [] }; // documented as "no data found"
   if (!res.ok) throw new Error(`SAM.gov API returned ${res.status}`);
 
@@ -698,7 +770,8 @@ export async function searchAllLivePortals(options: {
 
   const includeTed = isGlobal || euWanted.length > 0;
   const includeBoamp = isGlobal || wanted.includes("FR");
-  const includeSam = isGlobal || wanted.includes("US");
+  // Only US searches reach SAM.gov: its quota is too small to spend on "All countries".
+  const includeSam = wanted.includes("US");
   const includeWb = isGlobal || wanted.some((c) => c !== "US" && !ISO2_TO_ISO3[c]);
   const includeUkcf = isGlobal || wanted.includes("GB");
   // Prozorro has no keyword search, so it is only read when Ukraine is asked for.
@@ -732,7 +805,7 @@ export async function searchAllLivePortals(options: {
   ): Promise<PortalPage> => {
     if (!include) return { total: 0, items: [] };
     const key = JSON.stringify([portal, q.toLowerCase(), country, countries, sector?.id ?? "", perPortal]);
-    const entry = cachedSearch(key, load);
+    const entry = cachedSearch(key, load, portal === "SAM_GOV" ? SAM_CACHE_TTL_MS : CACHE_TTL_MS);
     const page = await entry.page;
     fetchedAt.push(entry.at);
     return page;
@@ -759,6 +832,8 @@ export async function searchAllLivePortals(options: {
     run("PROZORRO_UA", includeProzorro, () => searchProzorro(q, Math.min(perPortal, 8))).then((page) => narrow(page)),
     run("SECOP_CO", includeSecop, () => searchSecop(q, perPortal)).then((page) => narrow(page)),
   ]);
+  const samQuota =
+    samRes.status === "rejected" && samRes.reason instanceof SamQuotaError ? samRes.reason.availableAt : null;
   const pageOf = (res: PromiseSettledResult<PortalPage>): PortalPage =>
     res.status === "fulfilled" ? res.value : { total: 0, items: [] };
   const statusOf = (include: boolean, res: PromiseSettledResult<PortalPage>) =>
@@ -834,7 +909,11 @@ export async function searchAllLivePortals(options: {
       prozorro: statusOf(includeProzorro, prozorroRes),
       secop: statusOf(includeSecop, secopRes),
     },
-    ...(samUnconfigured ? { source_reasons: { sam: SAM_KEY_MISSING } } : {}),
+    ...(samUnconfigured
+      ? { source_reasons: { sam: SAM_KEY_MISSING } }
+      : samQuota
+        ? { source_reasons: { sam: samQuotaReason(samQuota) }, sam_available_at: samQuota.toISOString() }
+        : {}),
   };
 }
 
