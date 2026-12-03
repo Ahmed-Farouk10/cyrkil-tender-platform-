@@ -22,6 +22,7 @@ from app.modules.items.router import router as items_router
 from app.modules.partners.router import router as partners_router
 from app.modules.readiness.router import router as readiness_router
 from app.modules.saved_searches.router import internal_router as saved_search_matcher_router
+from app.modules.supplier_qualification.router import router as qualification_router
 from app.modules.saved_searches.router import router as saved_searches_router
 from app.modules.sources.router import router as sources_router
 from app.modules.suppliers.router import router as suppliers_router
@@ -89,6 +90,7 @@ def create_app() -> FastAPI:
     application.include_router(saved_searches_router)
     application.include_router(saved_search_matcher_router)
     application.include_router(analytics_router)
+    application.include_router(qualification_router)
     return application
 
 

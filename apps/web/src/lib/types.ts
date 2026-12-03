@@ -872,6 +872,48 @@ export interface ImportedAnalyticsResponse {
   competitors: { winner: string; award_count: number; awarded_value_by_currency: Record<string, string> }[];
 }
 
+export type SupplierType = "FACTORY" | "TRADER" | "AGENT";
+export type FactStatus = "VERIFIED" | "TO_CONFIRM";
+
+export interface QualificationDocument {
+  id: string;
+  doc_type: string;
+  issuer: string;
+  issued_on: string;
+  expires_on: string;
+  factory_scope: string;
+  product_scope: string;
+  verified: boolean;
+  verified_at: string | null;
+  expired: boolean;
+}
+
+/** A supplier's reusable qualification file. Each fact carries its own VERIFIED or TO_CONFIRM status. */
+export interface QualificationFile {
+  supplier_id: string;
+  legal_name: string;
+  supplier_type: SupplierType | null;
+  documents_status: FactStatus;
+  capacity_status: FactStatus;
+  quantity_status: FactStatus;
+  lead_time_status: FactStatus;
+  documents: QualificationDocument[];
+}
+
+export interface ConsortiumRequirement {
+  item: string;
+  certificates: string[];
+  covered_by: string[];
+  missing: boolean;
+}
+
+export interface ConsortiumCoverageResponse {
+  tender_id: string;
+  partners: string[];
+  requirements: ConsortiumRequirement[];
+  missing_count: number;
+}
+
 /** The live-portal search a saved search repeats; countries empty means all countries. */
 export interface SavedSearchQuery {
   q: string;
