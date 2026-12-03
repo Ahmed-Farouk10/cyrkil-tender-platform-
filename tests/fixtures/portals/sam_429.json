@@ -1,0 +1,6 @@
+{
+  "code": "900804",
+  "message": "Message throttled out",
+  "description": "You have exceeded your quota. You can access after 2026-Dec-04 00:00:00+0000 UTC",
+  "nextAccessTime": "2026-Dec-04 00:00:00+0000 UTC"
+}

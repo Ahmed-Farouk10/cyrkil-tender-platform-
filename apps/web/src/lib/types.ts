@@ -649,6 +649,9 @@ export interface LivePortalSearchResponse {
     prozorro: "ok" | "error" | "skipped";
     secop: "ok" | "error" | "skipped";
   };
+  source_reasons?: { sam?: string };
+  /** ISO time SAM.gov calls resume, while its daily quota pause is active. */
+  sam_available_at?: string;
 }
 
 export interface ProductTenderItem {

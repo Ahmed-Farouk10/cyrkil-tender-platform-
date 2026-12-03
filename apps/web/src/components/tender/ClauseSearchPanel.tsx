@@ -37,6 +37,15 @@ let lastSearch: {
   live: LivePortalSearchResponse;
 } | null = null;
 
+/** SAM.gov quota pause: the time it resumes, in UTC, with the date only when it is not today. */
+function samQuotaMessage(availableAtIso: string, fr: boolean): string {
+  const at = availableAtIso.slice(0, 16).replace("T", " ");
+  const when = at.slice(0, 10) === new Date().toISOString().slice(0, 10) ? at.slice(11) : at;
+  return fr
+    ? `Limite quotidienne de SAM.gov atteinte ; de nouveau disponible à ${when} UTC`
+    : `SAM.gov daily limit reached; available again at ${when} UTC`;
+}
+
 const searchKey = (query: string, country: string) => JSON.stringify([query, country]);
 
 interface ClauseSearchPanelProps {
@@ -508,7 +517,9 @@ export function ClauseSearchPanel({
       >
         {unavailable.map((key) => (
           <p key={key} role="status" className="text-sm text-caution">
-            {portalName(SOURCE_PORTALS[key])} {fr ? "indisponible" : "unavailable"}
+            {key === "sam" && shownLive?.sam_available_at
+              ? samQuotaMessage(shownLive.sam_available_at, fr)
+              : `${portalName(SOURCE_PORTALS[key])} ${fr ? "indisponible" : "unavailable"}`}
           </p>
         ))}
 

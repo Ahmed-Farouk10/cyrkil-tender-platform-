@@ -4,6 +4,7 @@ import {
   buildTrustedImportPayload,
   fetchVerifiedPortalNotice,
   PortalUnavailableError,
+  clearSamPause,
   searchAllLivePortals,
 } from "../apps/web/src/lib/livePortals";
 
@@ -111,7 +112,7 @@ async function main() {
     assert.equal(calls.length, 2);
     assert.equal(retried.sources.sam, "ok");
 
-    // 6. Network error and 429 retry once, other 4xx do not, and failures are not cached.
+    // 6. A network error retries once; a 429 or other 4xx does not, and failures are not cached.
     const failures: [() => Response, number][] = [
       [
         () => {
@@ -119,11 +120,12 @@ async function main() {
         },
         2,
       ],
-      [() => json({}, 429), 2],
+      [() => json({}, 429), 1], // SAM.gov never retries a 429
       [() => json({}, 401), 1],
     ];
     for (const [fail, expected] of failures) {
       calls.length = 0;
+      clearSamPause();
       respond = fail;
       const failed = await searchAllLivePortals({ q: "motor", country: "US" });
       assert.equal(calls.length, expected);
