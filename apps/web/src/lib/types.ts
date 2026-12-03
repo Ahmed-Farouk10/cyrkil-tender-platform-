@@ -1065,3 +1065,227 @@ export interface AddSupplierResponse {
   compliance_status: string;
   gap_reasons: string[];
 }
+
+// ---- Bid file (services/core-api/app/modules/bid_file/schemas.py). Decimals arrive as strings. ----
+
+export type BidDecisionValue = "BID" | "NO_BID";
+export type Incoterm = "EXW" | "FOB" | "CIF" | "CIP" | "DAP" | "DDP";
+
+export interface BidDecisionItem {
+  id: string;
+  decision: BidDecisionValue;
+  rationale: string;
+  decided_by: string;
+  decided_at: string;
+}
+
+export interface ChecklistItem {
+  key: string;
+  label: string;
+  done: boolean;
+}
+
+export interface BidCardResponse {
+  tender_id: string;
+  latest_decision: BidDecisionItem | null;
+  decision_required: boolean;
+  checklist: ChecklistItem[];
+  sections_total: number;
+  sections_unapproved: number;
+  clauses_unverified: number;
+  quotes_recorded: number;
+}
+
+export interface RfqItem {
+  id: string;
+  tender_id: string;
+  supplier_id: string;
+  legal_name: string;
+  created_at: string;
+}
+
+export interface QuoteItem {
+  id: string;
+  rfq_id: string;
+  unit_price: string;
+  quantity: string;
+  currency: string;
+  incoterm: Incoterm;
+  valid_until: string;
+  received_at: string;
+}
+
+export interface RankedQuoteItem {
+  quote_id: string;
+  legal_name: string;
+  currency: string;
+  goods_value_base: string | null;
+  expired: boolean;
+  rank: number | null;
+  note: string;
+}
+
+export interface CompareQuotesResponse {
+  tender_id: string;
+  base_currency: string;
+  quotes: RankedQuoteItem[];
+  scope: string;
+}
+
+export interface BidDraftResponse {
+  tender_id: string;
+  text: string;
+}
+
+/** Row of the readiness enquiries list (GET .../enquiries). */
+export interface EnquiryDraftItem {
+  id: string;
+  tender_id: string;
+  clause_id: string;
+  clause_ref: string | null;
+  draft_question: string;
+  status: string;
+  official_reply: string | null;
+  requires_human_approval: boolean;
+  auto_submitted: boolean;
+  ai_disclosure: string;
+}
+
+export interface EnquiryReplyItem {
+  id: string;
+  clause_id: string;
+  status: string;
+  official_reply: string | null;
+  addendum_version_id: string | null;
+  reply_recorded_at: string | null;
+}
+
+// ---- Shipping and requirements (shipping_requirements/schemas.py) ----
+
+export type SupplyBasis = "ESTIMATE" | "CONFIRMED";
+export type CostKind = "FREIGHT" | "INSURANCE" | "DUTY" | "HANDLING" | "INLAND" | "BANK_FEE" | "OTHER";
+export type OriginStatus = "ELIGIBLE" | "NOT_ELIGIBLE" | "NOT_PUBLISHED";
+export type RequirementStatus = "MET" | "OPEN" | "NOT_APPLICABLE";
+
+export interface CostLineItem {
+  kind: CostKind;
+  amount: string;
+  note: string | null;
+  source: "USER_ENTERED";
+}
+
+export interface SupplyOptionItem {
+  id: string;
+  label: string;
+  origin_country: string;
+  currency: string;
+  basis: SupplyBasis;
+  ship_on: string | null;
+  transit_days: number | null;
+  arrival_on: string | null;
+  cost_lines: CostLineItem[];
+  created_at: string;
+}
+
+export interface RankedSupplyOptionItem {
+  option: SupplyOptionItem;
+  landed_total: string;
+  origin_status: OriginStatus;
+  arrival_on: string | null;
+  arrives_before_required: boolean | null;
+  rank: number | null;
+}
+
+export interface SupplyOptionsResponse {
+  tender_id: string;
+  required_by: string | null;
+  options: RankedSupplyOptionItem[];
+  duty_scope: string;
+}
+
+export interface OriginEligibilityItem {
+  country: string;
+  eligible: boolean;
+  source_note: string;
+  recorded_at: string;
+}
+
+export interface RequirementItem {
+  id: string;
+  label: string;
+  status: RequirementStatus;
+  official_url: string | null;
+  last_checked_on: string | null;
+  needs_review: boolean;
+}
+
+export interface RequirementsResponse {
+  tender_id: string;
+  items: RequirementItem[];
+}
+
+// ---- Document history (document_history/schemas.py) ----
+
+export interface DocumentVersionItem {
+  id: string;
+  document_name: string;
+  version_number: number;
+  sha256: string;
+  source: string;
+  change_note: string;
+  has_text: boolean;
+  is_current: boolean;
+  recorded_at: string;
+}
+
+export interface DocumentVersionListResponse {
+  tender_id: string;
+  versions: DocumentVersionItem[];
+}
+
+export interface DocumentDiffLine {
+  op: "SAME" | "ADDED" | "REMOVED";
+  text: string;
+}
+
+export interface CompareDocumentVersionsResponse {
+  tender_id: string;
+  document_name: string;
+  from_version: DocumentVersionItem;
+  to_version: DocumentVersionItem;
+  content_changed: boolean;
+  added: number;
+  removed: number;
+  lines: DocumentDiffLine[];
+}
+
+export interface MakeCurrentResponse {
+  version: DocumentVersionItem;
+  reapproval_required_sections: string[];
+}
+
+export interface AssignReviewerResponse {
+  section_key: string;
+  assigned_reviewer_id: string;
+}
+
+// ---- Private tenders (private_requests/schemas.py) ----
+
+export interface CreatePrivateTenderRequest {
+  title: string;
+  buyer_name: string;
+  buyer_country: string;
+  sector_code: string;
+  closing_at_utc?: string | null;
+  closing_time_published?: boolean;
+  buyer_timezone?: string | null;
+}
+
+export interface PrivateTenderItem {
+  tender_id: string;
+  external_ref: string;
+  title: string;
+  source_portal: string;
+  status: string;
+  created_at: string;
+}
