@@ -20,6 +20,8 @@ from app.modules.governance.router import router as governance_router
 from app.modules.items.router import router as items_router
 from app.modules.partners.router import router as partners_router
 from app.modules.readiness.router import router as readiness_router
+from app.modules.saved_searches.router import internal_router as saved_search_matcher_router
+from app.modules.saved_searches.router import router as saved_searches_router
 from app.modules.sources.router import router as sources_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.tenders.router import internal_router as tender_refresh_router
@@ -83,6 +85,8 @@ def create_app() -> FastAPI:
     application.include_router(costing_router)
     application.include_router(readiness_router)
     application.include_router(users_router)
+    application.include_router(saved_searches_router)
+    application.include_router(saved_search_matcher_router)
     return application
 
 

@@ -12,6 +12,18 @@
         "422"
       ]
     },
+    "/api/v1/internal/saved-searches/due": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/internal/saved-searches/{saved_search_id}/matches": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/internal/sources/status": {
       "post": [
         "200",
@@ -26,6 +38,22 @@
     },
     "/api/v1/internal/tenders/{tender_id}/observed": {
       "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/saved-searches": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/saved-searches/{saved_search_id}": {
+      "delete": [
         "200",
         "422"
       ]
@@ -576,6 +604,16 @@
         "tender_id"
       ]
     },
+    "CreateSavedSearchRequest": {
+      "required": [
+        "name",
+        "query"
+      ],
+      "properties": [
+        "name",
+        "query"
+      ]
+    },
     "CreateUserRequest": {
       "required": [
         "email",
@@ -629,6 +667,15 @@
         "warnings"
       ]
     },
+    "DeleteSavedSearchResponse": {
+      "required": [
+        "id"
+      ],
+      "properties": [
+        "deleted",
+        "id"
+      ]
+    },
     "DeliveryPlace": {
       "required": [],
       "properties": [
@@ -671,6 +718,30 @@
       ]
     },
     "DueRefreshResponse": {
+      "required": [
+        "items",
+        "total"
+      ],
+      "properties": [
+        "items",
+        "total"
+      ]
+    },
+    "DueSavedSearch": {
+      "required": [
+        "id",
+        "name",
+        "query",
+        "tenant_id"
+      ],
+      "properties": [
+        "id",
+        "name",
+        "query",
+        "tenant_id"
+      ]
+    },
+    "DueSavedSearchesResponse": {
       "required": [
         "items",
         "total"
@@ -978,6 +1049,19 @@
         "version"
       ]
     },
+    "MatchedNotice": {
+      "required": [
+        "external_ref",
+        "portal",
+        "title"
+      ],
+      "properties": [
+        "deadline",
+        "external_ref",
+        "portal",
+        "title"
+      ]
+    },
     "ObservedAward": {
       "required": [
         "notice_ref"
@@ -1248,6 +1332,28 @@
         "title"
       ]
     },
+    "RecordMatchesRequest": {
+      "required": [
+        "notices",
+        "tenant_id"
+      ],
+      "properties": [
+        "notices",
+        "tenant_id"
+      ]
+    },
+    "RecordMatchesResponse": {
+      "required": [
+        "new_matches",
+        "open_matches",
+        "saved_search_id"
+      ],
+      "properties": [
+        "new_matches",
+        "open_matches",
+        "saved_search_id"
+      ]
+    },
     "RecordOutcomesRequest": {
       "required": [
         "outcomes"
@@ -1296,6 +1402,42 @@
         "flagged_count",
         "needs_review_count",
         "status"
+      ]
+    },
+    "SavedSearchItem": {
+      "required": [
+        "created_at",
+        "id",
+        "name",
+        "query"
+      ],
+      "properties": [
+        "created_at",
+        "id",
+        "last_match_count",
+        "last_run_at",
+        "name",
+        "query"
+      ]
+    },
+    "SavedSearchListResponse": {
+      "required": [
+        "items",
+        "total"
+      ],
+      "properties": [
+        "items",
+        "total"
+      ]
+    },
+    "SavedSearchQuery": {
+      "required": [
+        "q"
+      ],
+      "properties": [
+        "countries",
+        "q",
+        "sector"
       ]
     },
     "ScheduledReminder": {
