@@ -640,6 +640,7 @@ export interface LivePortalSearchResponse {
   total_secop: number;
   total_dncp: number;
   total_canadabuys: number;
+  total_idb: number;
   checked_at_utc: string;
   items: LivePortalNotice[];
   sources: {
@@ -652,6 +653,7 @@ export interface LivePortalSearchResponse {
     secop: "ok" | "error" | "skipped";
     dncp: "ok" | "error" | "skipped";
     canadabuys: "ok" | "error" | "skipped";
+    idb: "ok" | "error" | "skipped";
   };
   source_reasons?: { sam?: string };
   /** ISO time SAM.gov calls resume, while its daily quota pause is active. */

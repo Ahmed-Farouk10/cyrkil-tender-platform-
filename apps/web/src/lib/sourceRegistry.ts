@@ -91,7 +91,14 @@ export const SOURCES: TenderSource[] = [
 
   // International organisations and development banks.
   { id: "UNGM", name: "UNGM (United Nations)", kind: "international", countries: "*", reason: "needs_consent" },
-  { id: "IDB", name: "Inter-American Development Bank", kind: "development_bank", countries: "*", reason: "official_feed_not_built" },
+  // Borrowing members of the IDB: Latin America and the Caribbean.
+  {
+    id: "IDB",
+    name: "IDB (Inter-American Development Bank)",
+    kind: "development_bank",
+    countries: ["AR", "BS", "BB", "BZ", "BO", "BR", "CL", "CO", "CR", "DO", "EC", "SV", "GT", "GY", "HT", "HN", "JM", "MX", "NI", "PA", "PY", "PE", "SR", "TT", "UY", "VE"],
+    portal: "IDB",
+  },
   { id: "AFDB", name: "African Development Bank", kind: "development_bank", countries: "*", reason: "no_official_feed" },
   { id: "ADB", name: "Asian Development Bank", kind: "development_bank", countries: "*", reason: "no_official_feed" },
   { id: "EBRD", name: "EBRD", kind: "development_bank", countries: "*", reason: "no_official_feed" },

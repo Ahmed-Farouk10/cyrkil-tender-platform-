@@ -46,6 +46,7 @@ const PORTAL_NAMES: Record<string, string> = {
   DNCP_PY: "DNCP (Paraguay)",
   AUSTENDER_AU: "AusTender (Australia)",
   CANADABUYS_CA: "CanadaBuys (Canada)",
+  IDB: "IDB (Inter-American Development Bank)",
 };
 
 export const portalName = (portal: string) => PORTAL_NAMES[portal] ?? portal.replace(/_/g, " ");
@@ -62,6 +63,7 @@ export const SOURCE_PORTALS = {
   secop: "SECOP_CO",
   dncp: "DNCP_PY",
   canadabuys: "CANADABUYS_CA",
+  idb: "IDB",
 } as const satisfies Record<SourceKey, string>;
 
 /** The same search on the portal's own site, for the results beyond the ones listed here. */
@@ -95,6 +97,8 @@ export function portalSearchUrl(source: SourceKey, query: string): string {
       return "https://www.contrataciones.gov.py/";
     case "canadabuys":
       return "https://canadabuys.canada.ca/en/tender-opportunities";
+    case "idb":
+      return "https://www.iadb.org/en/how-we-can-work-together/procurement";
   }
 }
 
