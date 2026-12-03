@@ -13,6 +13,7 @@ import { cpvPrefixesForSector, foldText, noticeMatchesSector, sectorById } from 
 import { fetchProzorroNotice, lookupProzorroUpdates, searchProzorro } from "./portals/prozorro";
 import { fetchSecopNotice, lookupSecopUpdates, searchSecop } from "./portals/secop";
 import { fetchDncpNotice, lookupDncpUpdates, searchDncp } from "./portals/dncp";
+import { fetchCanadaBuysNotice, searchCanadaBuys } from "./portals/canadabuys";
 import {
   fetchUkContractsFinderNotice,
   lookupUkContractsFinderUpdates,
@@ -27,7 +28,8 @@ export type LivePortalId =
   | "UK_CONTRACTS_FINDER"
   | "PROZORRO_UA"
   | "SECOP_CO"
-  | "DNCP_PY";
+  | "DNCP_PY"
+  | "CANADABUYS_CA";
 
 export const LIVE_PORTAL_IDS: readonly LivePortalId[] = [
   "TED_EU",
@@ -38,6 +40,7 @@ export const LIVE_PORTAL_IDS: readonly LivePortalId[] = [
   "PROZORRO_UA",
   "SECOP_CO",
   "DNCP_PY",
+  "CANADABUYS_CA",
 ];
 
 export const LIVE_PORTAL_REF_PATTERNS: Record<LivePortalId, RegExp> = {
@@ -49,6 +52,7 @@ export const LIVE_PORTAL_REF_PATTERNS: Record<LivePortalId, RegExp> = {
   PROZORRO_UA: /^[0-9a-f]{32}$/i,
   SECOP_CO: /^CO1\.[A-Z]{2,6}\.\d{1,12}$/,
   DNCP_PY: /^ocds-[0-9a-z]{4,12}-\d{1,12}-\d{1,4}$/,
+  CANADABUYS_CA: /^[A-Za-z0-9][A-Za-z0-9._:/-]{1,95}$/,
 };
 
 export class PortalUnavailableError extends Error {
@@ -108,6 +112,7 @@ export interface LivePortalSearchResult {
   total_prozorro: number;
   total_secop: number;
   total_dncp: number;
+  total_canadabuys: number;
   checked_at_utc: string;
   items: LivePortalNotice[];
   sources: {
@@ -119,6 +124,7 @@ export interface LivePortalSearchResult {
     prozorro: "ok" | "error" | "skipped";
     secop: "ok" | "error" | "skipped";
     dncp: "ok" | "error" | "skipped";
+    canadabuys: "ok" | "error" | "skipped";
   };
   /** Why a source is "error", where the reason is ours to state (e.g. missing configuration). */
   source_reasons?: { sam?: string };
@@ -784,8 +790,10 @@ export async function searchAllLivePortals(options: {
   const includeProzorro = wanted.includes("UA");
   const includeSecop = isGlobal || wanted.includes("CO");
   const includeDncp = isGlobal || wanted.includes("PY");
+  // The CanadaBuys feed is one ~6 MB file, so it is read only when Canada is asked for.
+  const includeCanadaBuys = wanted.includes("CA");
 
-  const activeCount = [includeTed, includeBoamp, includeSam, includeWb, includeUkcf, includeProzorro, includeSecop, includeDncp].filter(
+  const activeCount = [includeTed, includeBoamp, includeSam, includeWb, includeUkcf, includeProzorro, includeSecop, includeDncp, includeCanadaBuys].filter(
     Boolean
   ).length;
   // Results filtered after the fetch need the widest page the portals are asked for.
@@ -819,7 +827,7 @@ export async function searchAllLivePortals(options: {
   };
   const samUnconfigured = includeSam && !process.env.SAM_GOV_API_KEY?.trim();
 
-  const [tedRes, boampRes, wbRes, samRes, ukcfRes, prozorroRes, secopRes, dncpRes] = await Promise.allSettled([
+  const [tedRes, boampRes, wbRes, samRes, ukcfRes, prozorroRes, secopRes, dncpRes, canadaRes] = await Promise.allSettled([
     run("TED_EU", includeTed, () =>
       fetchTedNotices(q, country, perPortal, sector?.id, countries.length > 0 ? euWanted : [])
     ).then((page) => narrow(page, false)), // TED has already filtered by CPV
@@ -839,6 +847,7 @@ export async function searchAllLivePortals(options: {
     run("PROZORRO_UA", includeProzorro, () => searchProzorro(q, Math.min(perPortal, 8))).then((page) => narrow(page)),
     run("SECOP_CO", includeSecop, () => searchSecop(q, perPortal)).then((page) => narrow(page)),
     run("DNCP_PY", includeDncp, () => searchDncp(q, perPortal)).then((page) => narrow(page)),
+    run("CANADABUYS_CA", includeCanadaBuys, () => searchCanadaBuys(q, perPortal)).then((page) => narrow(page)),
   ]);
   const samQuota =
     samRes.status === "rejected" && samRes.reason instanceof SamQuotaError ? samRes.reason.availableAt : null;
@@ -846,11 +855,12 @@ export async function searchAllLivePortals(options: {
     res.status === "fulfilled" ? res.value : { total: 0, items: [] };
   const statusOf = (include: boolean, res: PromiseSettledResult<PortalPage>) =>
     !include ? "skipped" : res.status === "fulfilled" ? "ok" : "error";
-  const [ukcfData, prozorroData, secopData, dncpData] = [
+  const [ukcfData, prozorroData, secopData, dncpData, canadaData] = [
     pageOf(ukcfRes),
     pageOf(prozorroRes),
     pageOf(secopRes),
     pageOf(dncpRes),
+    pageOf(canadaRes),
   ];
 
   const tedData =
@@ -879,6 +889,7 @@ export async function searchAllLivePortals(options: {
     ...prozorroData.items,
     ...secopData.items,
     ...dncpData.items,
+    ...canadaData.items,
   ]
     .sort((a, b) => (b.published_on ?? "").localeCompare(a.published_on ?? ""))
     .slice(0, limit);
@@ -894,6 +905,7 @@ export async function searchAllLivePortals(options: {
     total_prozorro: prozorroData.total,
     total_secop: secopData.total,
     total_dncp: dncpData.total,
+    total_canadabuys: canadaData.total,
     // The oldest upstream call behind these results, so cached data is not stamped as fresh.
     checked_at_utc: new Date(
       fetchedAt.length ? Math.min(...fetchedAt) : Date.now()
@@ -924,6 +936,7 @@ export async function searchAllLivePortals(options: {
       prozorro: statusOf(includeProzorro, prozorroRes),
       secop: statusOf(includeSecop, secopRes),
       dncp: statusOf(includeDncp, dncpRes),
+      canadabuys: statusOf(includeCanadaBuys, canadaRes),
     },
     ...(samUnconfigured
       ? { source_reasons: { sam: SAM_KEY_MISSING } }
@@ -963,6 +976,9 @@ export async function fetchVerifiedPortalNotice(
         break;
       case "DNCP_PY":
         result = await fetchDncpNotice(externalRef);
+        break;
+      case "CANADABUYS_CA":
+        result = await fetchCanadaBuysNotice(externalRef);
         break;
     }
   } catch (err: unknown) {
@@ -1377,6 +1393,9 @@ export async function lookupProcedureUpdates(
       return lookupSecopUpdates(externalRef);
     case "DNCP_PY":
       return lookupDncpUpdates(externalRef);
+    // The file lists only open notices, so a missing one says nothing about its status: nothing observed.
+    case "CANADABUYS_CA":
+      return null;
     default:
       return null;
   }
