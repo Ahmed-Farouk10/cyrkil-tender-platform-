@@ -651,10 +651,47 @@ export interface LivePortalSearchResponse {
   };
 }
 
+export interface ProductTenderItem {
+  id: string;
+  external_ref: string;
+  source_portal: string;
+  title: string;
+  buyer_name: string;
+  buyer_country: string;
+  notice_status: string;
+  is_simulated_seed: boolean;
+  closing_at_utc: string | null;
+  official_source_url: string | null;
+  matched_on: Array<"HS" | "CPV" | "TEXT">;
+  hs_codes: string[];
+}
+
+export interface ProductSupplierItem {
+  id: string;
+  legal_name: string;
+  supplier_role: string;
+  origin_country: string;
+  sanctions_screening_status: string;
+  is_simulated_seed: boolean;
+  hs_codes: string[];
+}
+
+export interface ProductSearchResponse {
+  query: string;
+  hs_code: string | null;
+  sector_id: string | null;
+  as_of: string;
+  tenders: ProductTenderItem[];
+  suppliers: ProductSupplierItem[];
+}
+
 export interface AskGroundedResponse {
   question: string;
   extracted_query: string;
   extracted_country: string;
+  extracted_sector?: string | null;
+  /** The filters the search ran with, written by code. */
+  applied_filters?: string;
   answer: string;
   grounding_status:
     | "VERIFIED_ZERO_HALLUCINATION"
