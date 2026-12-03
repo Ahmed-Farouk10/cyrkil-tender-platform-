@@ -465,7 +465,7 @@ async function fetchWorldBankNotices(
       countryIso2 !== "ALL"
         ? countryIso2
         : n.project_ctry_code?.trim() ||
-          n.project_ctry_name?.slice(0, 16) ||
+          n.project_ctry_name?.trim() ||
           "INTL";
 
     return {

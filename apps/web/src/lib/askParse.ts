@@ -76,6 +76,11 @@ const STOP_WORDS = new Set([
   "netherlands",
 ]);
 
+/** True when the question asks only for tenders that can still be bid on. */
+export function asksForOpen(question: string): boolean {
+  return /\b(open|active|current|currently|live|ouverte?s?|en cours)\b|مفتوح/i.test(question);
+}
+
 export function parseQuestion(question: string): { q: string; country: string } {
   let country = "ALL";
   for (const [regex, code] of COUNTRY_PATTERNS) {

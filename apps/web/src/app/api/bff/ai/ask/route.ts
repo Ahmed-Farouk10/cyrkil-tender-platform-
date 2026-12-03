@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { parseQuestion } from "@/lib/askParse";
+import { asksForOpen, parseQuestion } from "@/lib/askParse";
 import { getAiWorkerBaseUrl } from "@/lib/coreApi";
 import { searchAllLivePortals } from "@/lib/livePortals";
+import { splitByDeadline } from "@/lib/portalNormalize";
 
 export const dynamic = "force-dynamic";
 
@@ -20,13 +21,27 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const lang = body.lang ?? "EN";
 
   const { q, country } = parseQuestion(question);
-  let portalResult = await searchAllLivePortals({ q, country, limit: 8 });
-  if (portalResult.items.length === 0 && q.includes(" ")) {
-    const firstWord = q.split(" ")[0];
-    portalResult = await searchAllLivePortals({ q: firstWord, country, limit: 8 });
+  const openOnly = asksForOpen(question);
+  const search = async (query: string) => {
+    // Ask for more when filtering, since closed notices use up result slots.
+    const { items } = await searchAllLivePortals({ q: query, country, limit: openOnly ? 20 : 8 });
+    if (!openOnly) return { items, undated: 0 };
+    const { open, undated } = splitByDeadline(items);
+    return { items: open.slice(0, 8), undated };
+  };
+  let found = await search(q);
+  if (found.items.length === 0 && q.includes(" ")) {
+    found = await search(q.split(" ")[0]);
   }
+  const { items, undated } = found;
+  const undatedNote =
+    undated === 0
+      ? ""
+      : lang === "FR"
+        ? `\n\nAvis sans date limite publiée, écartés car leur ouverture ne peut être confirmée : ${undated}.`
+        : `\n\nNotices left out because they publish no deadline, so they cannot be confirmed open: ${undated}.`;
 
-  const noticesForAi = portalResult.items.slice(0, 8).map((n) => ({
+  const noticesForAi = items.map((n) => ({
     external_ref: n.external_ref,
     portal: n.portal,
     title: n.title,
@@ -54,9 +69,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const aiBody = (await aiRes.json()) as Record<string, unknown>;
       return NextResponse.json({
         ...aiBody,
+        answer: `${aiBody.answer}${undatedNote}`,
         extracted_query: q,
         extracted_country: country,
-        notices: portalResult.items,
+        notices: items,
       });
     }
   } catch {
@@ -64,11 +80,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const fallbackAnswer =
-    portalResult.items.length === 0
+    items.length === 0
       ? "No matching live official tenders were found for this query across the connected portals."
       : [
-          `Verified live official tenders (${portalResult.items.length} matching notices):`,
-          ...portalResult.items
+          `Verified live official tenders (${items.length} matching notices):`,
+          ...items
             .slice(0, 8)
             .map(
               (n) =>
@@ -80,15 +96,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     question,
     extracted_query: q,
     extracted_country: country,
-    answer: fallbackAnswer,
+    answer: `${fallbackAnswer}${undatedNote}`,
     grounding_status:
-      portalResult.items.length === 0
+      items.length === 0
         ? "NO_MATCHING_NOTICES"
         : "DETERMINISTIC_FALLBACK",
-    cited_refs: portalResult.items.slice(0, 8).map((n) => n.external_ref),
+    cited_refs: items.map((n) => n.external_ref),
     rejected_ungrounded_refs: [],
     provider: "deterministic",
     ai_disclosure: "AI SYSTEM — NOT A HUMAN",
-    notices: portalResult.items,
+    notices: items,
   });
 }
