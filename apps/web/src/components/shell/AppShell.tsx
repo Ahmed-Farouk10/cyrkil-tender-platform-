@@ -13,16 +13,17 @@ import {
   Scale,
   Search,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import { AlertsDrawer } from "@/components/shell/AlertsDrawer";
+import { CreateUserModal } from "@/components/shell/CreateUserModal";
 import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
-import { setActiveActor } from "@/lib/bffClient";
-import { DEMO_ACTORS } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type { WorkspaceTab } from "@/lib/navigation";
 import { useTheme } from "@/lib/theme";
-import type { DemoActor, DemoActorKey, TenderSummaryItem } from "@/lib/types";
+import type { DemoActor, TenderSummaryItem } from "@/lib/types";
 
 const GUIDE_SEEN_KEY = "cyrkil_guide_seen";
 
@@ -33,8 +34,7 @@ interface AppShellProps {
   tenders?: TenderSummaryItem[];
   onSelectTender?: (tenderId: string) => void;
   refreshKey: number;
-  actor: DemoActor;
-  onActorChange: (actor: DemoActor) => void;
+  actor: DemoActor | null;
   children: ReactNode;
 }
 
@@ -46,15 +46,14 @@ export function AppShell({
   onSelectTender,
   refreshKey,
   actor,
-  onActorChange,
   children,
 }: AppShellProps) {
   const { locale, toggleLocale, t } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [pendingAlertsCount, setPendingAlertsCount] = useState(0);
-  const [switchingActor, setSwitchingActor] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [usersOpen, setUsersOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   // Open the guide on the very first visit only.
@@ -74,18 +73,6 @@ export function AppShell({
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
       window.location.assign("/login");
-    }
-  };
-
-  const handleActorSelect = async (key: DemoActorKey) => {
-    setSwitchingActor(true);
-    try {
-      const updated = await setActiveActor(key);
-      onActorChange(updated);
-    } catch {
-      onActorChange(DEMO_ACTORS[key]);
-    } finally {
-      setSwitchingActor(false);
     }
   };
 
@@ -119,7 +106,7 @@ export function AppShell({
   ];
 
   const activeTender = tenders.find((item) => item.id === tenderId);
-  const actorInitials = actor.name
+  const actorInitials = (actor?.name ?? "")
     .split(" ")
     .map((p) => p[0])
     .filter(Boolean)
@@ -183,37 +170,44 @@ export function AppShell({
             )}
           </div>
 
-          {/* Right: Compact Utility Controls + Active Reviewer Identity */}
+          {/* Right: Compact Utility Controls + Signed-in User */}
           <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5">
-            <div
-              className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-lg border border-border bg-surface-raised px-2"
-              title={t("header.actorLabel")}
-            >
-              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[10px] font-bold text-primary">
-                {actorInitials}
-              </span>
-              <label htmlFor="demo-actor-select" className="sr-only">
-                {t("header.actorLabel")}
-              </label>
-              <select
-                id="demo-actor-select"
-                data-testid="actor-select"
-                value={actor.key}
-                disabled={switchingActor}
-                onChange={(e) => void handleActorSelect(e.target.value as DemoActorKey)}
-                className="min-w-0 max-w-[150px] truncate bg-transparent text-xs font-medium text-foreground focus:outline-none sm:max-w-[210px]"
+            {actor ? (
+              <div
+                data-testid="signed-in-user"
+                data-actor={actor.key}
+                className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-lg border border-border bg-surface-raised px-2"
+                title={`${t("header.actorLabel")} ${actor.name} (${codeLabel(actor.role, locale)})`}
               >
-                {Object.values(DEMO_ACTORS).map((item) => (
-                  <option
-                    key={item.key}
-                    value={item.key}
-                    className="bg-surface text-foreground"
-                  >
-                    {item.name} · {item.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[10px] font-bold text-primary"
+                >
+                  {actorInitials}
+                </span>
+                <span className="min-w-0 max-w-[360px] truncate text-xs font-medium text-foreground">
+                  <span className="sr-only text-secondary 2xl:not-sr-only">
+                    {t("header.actorLabel")}{" "}
+                  </span>
+                  {actor.name} ({codeLabel(actor.role, locale)})
+                </span>
+              </div>
+            ) : null}
+
+            {actor?.role === "AUTHORIZED_SIGNATORY" ? (
+              <button
+                type="button"
+                data-testid="users-admin-btn"
+                onClick={() => setUsersOpen(true)}
+                className="btn-secondary inline-flex h-8 items-center gap-1.5 px-2.5 text-xs"
+                title={fr ? "Gérer les utilisateurs" : "Manage users"}
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  {fr ? "Utilisateurs" : "Users"}
+                </span>
+              </button>
+            ) : null}
 
             <button
               type="button"
@@ -285,7 +279,7 @@ export function AppShell({
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden md:inline">
-                {locale === "fr" ? "Quitter" : "Sign out"}
+                {locale === "fr" ? "Se déconnecter" : "Sign out"}
               </span>
             </button>
           </div>
@@ -442,6 +436,11 @@ export function AppShell({
         tenderId={tenderId}
         refreshKey={refreshKey}
         onAlertsCountChange={setPendingAlertsCount}
+      />
+
+      <CreateUserModal
+        open={usersOpen}
+        onClose={() => setUsersOpen(false)}
       />
     </div>
   );

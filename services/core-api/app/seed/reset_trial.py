@@ -31,6 +31,7 @@ _PURGE_TEST_ROWS = (
     "DELETE FROM suppliers WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t AND id NOT IN (SELECT supplier_id FROM supplier_evaluations)",
     "DELETE FROM partner_evaluations WHERE partner_id IN (SELECT id FROM local_partners WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t)",
     "DELETE FROM local_partners WHERE legal_name LIKE 'TEST-%' AND tenant_id = :t",
+    "DELETE FROM users WHERE username LIKE 'test-%' AND tenant_id = :t",
 )
 
 

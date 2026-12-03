@@ -135,15 +135,22 @@ def seed_all() -> None:
             },
         )
 
-        for uid, name, email, role in [
-            (USER_CLAIRE_ID, "Claire Moreau", "claire.moreau@cyrkil-demo.fr", "TECHNICAL_BID_LEAD"),
-            (USER_KARIM_ID, "Karim Benali", "karim.benali@cyrkil-demo.fr", "COMMERCIAL_LEAD"),
-            (USER_JEANLUC_ID, "Jean-Luc Martin", "jl.martin@cyrkil-demo.fr", "AUTHORIZED_SIGNATORY"),
+        for uid, username, name, email, role in [
+            (USER_CLAIRE_ID, "ahmed", "Ahmed Mansour", "ahmed@cyrkil-demo.eu", "TECHNICAL_BID_LEAD"),
+            (USER_KARIM_ID, "karim", "Karim Benali", "karim@cyrkil-demo.eu", "COMMERCIAL_LEAD"),
+            (USER_JEANLUC_ID, "admin", "Admin Signatory", "admin@cyrkil-demo.eu", "AUTHORIZED_SIGNATORY"),
         ]:
             _upsert_ignore(
                 session,
                 User,
-                {"id": uid, "tenant_id": TENANT_CYRKIL_ID, "full_name": name, "email": email, "role": role},
+                {
+                    "id": uid,
+                    "tenant_id": TENANT_CYRKIL_ID,
+                    "username": username,
+                    "full_name": name,
+                    "email": email,
+                    "role": role,
+                },
             )
 
         _upsert_ignore(

@@ -22,9 +22,9 @@ interface BidSectionBoardProps {
 }
 
 const ROLE_QUEUE_MAP: Record<string, string[]> = {
-  claire: ["TECHNICAL_OFFER", "SUPPLIER_SELECTION"],
-  karim: ["FINANCIAL_OFFER"],
-  jeanluc: ["ADMINISTRATIVE_FILE"],
+  TECHNICAL_BID_LEAD: ["TECHNICAL_OFFER", "SUPPLIER_SELECTION"],
+  COMMERCIAL_LEAD: ["FINANCIAL_OFFER"],
+  AUTHORIZED_SIGNATORY: ["ADMINISTRATIVE_FILE"],
 };
 
 function sectionStatusStyle(status: string): string {
@@ -130,7 +130,7 @@ export function BidSectionBoard({
 
   const actorFirstName =
     actor?.name.split(" ")[0] ?? (locale === "fr" ? "Réviseur" : "Reviewer");
-  const actorQueue = actor ? ROLE_QUEUE_MAP[actor.key] ?? [] : [];
+  const actorQueue = actor ? ROLE_QUEUE_MAP[actor.role] ?? [] : [];
 
   return (
     <section

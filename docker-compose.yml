@@ -88,6 +88,11 @@ services:
       SAM_GOV_API_KEY: ${SAM_GOV_API_KEY:-}
       SAM_GOV_API_BASE_URL: ${SAM_GOV_API_BASE_URL:-https://api.sam.gov/opportunities/v2/search}
       ANALYTICS_URL: http://analytics-duckdb:8003
+      # Sign-in (all empty = auth off).
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
+      DEMO_USER_PASSWORDS: ${DEMO_USER_PASSWORDS:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
     ports:
       - "3000:3000"
 

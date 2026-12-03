@@ -101,6 +101,11 @@ jobs:
   e2e:
     needs: python-lint  # e2e builds its own stack; only gate on the 8 s lint
     runs-on: ubuntu-latest
+    # Throwaway logins for this job's own stack, so the suite runs with per-user sign-in on.
+    env:
+      BASIC_AUTH_USER: ci-basic
+      BASIC_AUTH_PASSWORD: ci-only-basic
+      DEMO_USER_PASSWORDS: '{"ahmed":"ci-only-ahmed","karim":"ci-only-karim","admin":"ci-only-admin"}'
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -123,7 +128,7 @@ jobs:
       - name: Wait for core-api, analytics and web
         run: |
           for url in http://127.0.0.1:8000/readyz http://127.0.0.1:8001/healthz \
-                     http://127.0.0.1:8003/analytics/demand http://127.0.0.1:3000/; do
+                     http://127.0.0.1:8003/analytics/demand http://127.0.0.1:3000/login; do
             timeout 120 bash -c "until curl -sf $url >/dev/null; do sleep 2; done" || { echo "not ready: $url"; exit 1; }
           done
       - name: Integration + contract suite (live stack)

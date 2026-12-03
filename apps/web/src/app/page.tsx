@@ -13,7 +13,7 @@ import { SearchView } from "@/components/tender/SearchView";
 import { TenderListView } from "@/components/tender/TenderListView";
 import { TenderWorkspaceView } from "@/components/tender/TenderWorkspaceView";
 import { getActiveActor, listWorkspaceTenders } from "@/lib/bffClient";
-import { DEFAULT_DEMO_ACTOR, DEFAULT_TENDER_ID } from "@/lib/demoConfig";
+import { DEFAULT_TENDER_ID } from "@/lib/demoConfig";
 import { useI18n } from "@/lib/i18n";
 import { appHref, parseLocation, type WorkspaceTab } from "@/lib/navigation";
 import type { DemoActor, TenderListResponse } from "@/lib/types";
@@ -23,7 +23,7 @@ function Home() {
   const router = useRouter();
   const params = useSearchParams();
   const [refreshKey, setRefreshKey] = useState(0);
-  const [actor, setActor] = useState<DemoActor>(DEFAULT_DEMO_ACTOR);
+  const [actor, setActor] = useState<DemoActor | null>(null);
   const [actorFailed, setActorFailed] = useState(false);
   const [actorAttempt, setActorAttempt] = useState(0);
   const [list, setList] = useState<TenderListResponse | null>(null);
@@ -111,10 +111,6 @@ function Home() {
       }}
       refreshKey={refreshKey}
       actor={actor}
-      onActorChange={(next) => {
-        setActor(next);
-        setActorFailed(false);
-      }}
     >
       {listFailed ? (
         <InlineError
@@ -130,8 +126,8 @@ function Home() {
         <InlineError
           message={
             locale === "fr"
-              ? `Impossible de charger votre identité de réviseur ; affichage de ${actor.name}.`
-              : `Could not load your reviewer identity; showing ${actor.name}.`
+              ? "Impossible de charger votre identité."
+              : "Could not load your signed-in identity."
           }
           onRetry={() => setActorAttempt((n) => n + 1)}
         />
@@ -190,7 +186,7 @@ function Home() {
           key={tenderId}
           tenderId={tenderId}
           activeTender={activeTender}
-          actor={actor}
+          actor={actor ?? undefined}
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
         />

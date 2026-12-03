@@ -1,12 +1,8 @@
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { NextResponse } from "next/server";
-import {
-  ACTOR_COOKIE_NAME,
-  DEFAULT_DEMO_ACTOR,
-  DEFAULT_TENANT_ID,
-  DEMO_ACTORS,
-} from "@/lib/demoConfig";
-import type { DemoActor, DemoActorKey } from "@/lib/types";
+import { resolveRequestActor } from "@/lib/authSession";
+import { DEFAULT_TENANT_ID } from "@/lib/demoConfig";
+import type { DemoActor } from "@/lib/types";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -59,17 +55,13 @@ export function getAiWorkerBaseUrl(): string {
   return (process.env.AI_WORKER_URL || "http://127.0.0.1:8001").replace(/\/+$/, "");
 }
 
-export function resolveDemoActorFromKey(key: string | undefined | null): DemoActor {
-  if (key && key in DEMO_ACTORS) {
-    return DEMO_ACTORS[key as DemoActorKey];
-  }
-  return DEFAULT_DEMO_ACTOR;
-}
-
-export async function getActiveDemoActor(): Promise<DemoActor> {
+/** The user of the current request, from the verified session only. */
+export async function getSessionActor(): Promise<DemoActor | null> {
   const cookieStore = await cookies();
-  const actorKey = cookieStore.get(ACTOR_COOKIE_NAME)?.value;
-  return resolveDemoActorFromKey(actorKey);
+  return resolveRequestActor({
+    cookie: (name) => cookieStore.get(name)?.value,
+    authorization: (await requestHeaders()).get("authorization"),
+  });
 }
 
 export async function buildCoreApiHeaders(options?: {
@@ -77,7 +69,9 @@ export async function buildCoreApiHeaders(options?: {
   idempotencyKey?: string | null;
   contentType?: string;
 }): Promise<HeadersInit> {
-  const actor = await getActiveDemoActor();
+  const actor = await getSessionActor();
+  // The proxy already rejects anonymous requests; never fall back to a default identity here.
+  if (!actor) throw new Error("No authenticated session");
   const headers: Record<string, string> = {
     Accept: "application/json",
     "X-Tenant-ID": DEFAULT_TENANT_ID,

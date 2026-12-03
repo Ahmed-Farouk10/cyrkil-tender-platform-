@@ -8,10 +8,10 @@ import { bff, monitor, SEED_TENDER_ID, switchActor } from "./helpers";
 
 const SECTION_KEYS = ["TECHNICAL_OFFER", "SUPPLIER_SELECTION", "FINANCIAL_OFFER", "ADMINISTRATIVE_FILE"];
 const SECTION_APPROVERS: Record<string, string> = {
-  TECHNICAL_OFFER: "claire",
-  SUPPLIER_SELECTION: "claire",
+  TECHNICAL_OFFER: "ahmed",
+  SUPPLIER_SELECTION: "ahmed",
   FINANCIAL_OFFER: "karim",
-  ADMINISTRATIVE_FILE: "jeanluc",
+  ADMINISTRATIVE_FILE: "admin",
 };
 // The only console error the walkthrough is allowed: Chrome logging the deliberate 409 export block
 // (HTTP/1.1 prints "409 (Conflict)"; HTTP/2 on Vercel omits reason phrase and prints "409 ()").
@@ -27,6 +27,7 @@ async function approveSection(page: Page, key: string): Promise<void> {
   const approve = page.getByTestId(`approve-section-${key}`);
   if (await approve.isVisible()) {
     await switchActor(page, SECTION_APPROVERS[key]);
+    await expect(approve).toBeVisible(); // switching users reloads the page
     const hasMissingItems = (await section.getByText("No missing items").count()) === 0;
     const done = page.waitForResponse(bff(`/bid-sections/`, "POST"));
     await approve.click();
@@ -96,7 +97,7 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
 
   await test.step("official export is blocked with 409 card", async () => {
     await page.getByTestId("nav-governance").click();
-    await switchActor(page, "jeanluc");
+    await switchActor(page, "admin");
     const exported = page.waitForResponse(bff("/bids/export", "POST"));
     await page.getByTestId("export-official-btn").click();
     expect((await exported).status()).toBe(409);
@@ -110,7 +111,7 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
   });
 
   await test.step("official export unlocks (200 OK)", async () => {
-    await switchActor(page, "jeanluc");
+    await switchActor(page, "admin");
     const exported = page.waitForResponse(bff("/bids/export", "POST"));
     await page.getByTestId("export-official-btn").click();
     expect((await exported).status()).toBe(200);

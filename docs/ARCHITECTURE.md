@@ -48,7 +48,7 @@ flowchart TB
 
 | Component | Allowed Responsibilities | Strictly Forbidden |
 | --- | --- | --- |
-| **`apps/web` (Next.js 16 BFF)** | Render CYRKIL UI (`DESIGN_SYSTEM.md`), manage demo-actor/Basic Auth session, inject `X-Tenant-ID`/`X-Actor-ID`/`X-Request-ID`, re-fetch live notices server-side (`TED_EU`, `BOAMP_FR`, `WORLD_BANK`, `SAM_GOV`), proxy BFF API routes. | Direct DB queries, business logic, trusting client-supplied `X-Tenant-ID` or notice payloads, bypassing `409 Conflict` export gates. |
+| **`apps/web` (Next.js 16 BFF)** | Render CYRKIL UI (`DESIGN_SYSTEM.md`), manage per-user sign-in sessions, inject `X-Tenant-ID`/`X-Actor-ID`/`X-Request-ID`, re-fetch live notices server-side (`TED_EU`, `BOAMP_FR`, `WORLD_BANK`, `SAM_GOV`), proxy BFF API routes. | Direct DB queries, business logic, trusting client-supplied `X-Tenant-ID` or notice payloads, bypassing `409 Conflict` export gates. |
 | **`services/core-api` (FastAPI Monolith)** | Unified tender lifecycle, state machine, DB-backed role checks (`users.role`, never headers), optimistic locking, addendum cascade, cert-expiry & sanctions checks, partner scoring, `Decimal` landed-cost math, timezone-safe deadlines, SHA-256 audit log, outbox recording and webhook dispatch, hard `409` export gate. | Delegating any approval, compliance, scoring, or financial calculation to an LLM; trusting HTTP role headers; using `float` for money. |
 | **`services/ai-worker` (Python Sidecar)** | PDF/BOQ layout parsing, RAG HS-code/clause extraction with mandatory citations, EN/FR/AR translation, strict Pydantic + citation guardrail (`NEEDS_REVIEW` fallback; `offline_fixture` returns `NEEDS_REVIEW` / `NOT_TRANSLATED_OFFLINE_FIXTURE`). | Mutating tender/bid state, writing to `audit_log` or `bid_sections`, approving suppliers, guessing missing deadlines. |
 | **`services/mcp-tender-server` (MCP)** | Standalone read-only MCP server for external agents (TED EU notices, PDFs, addenda, HS tariff schedules, source coverage, simulated trial sanctions); not called by `core-api` or `apps/web`. | Any write/mutation tools, submitting bids/enquiries, bypassing source ToS. |
@@ -518,7 +518,7 @@ erDiagram
           "section_key": "TECHNICAL_OFFER",
           "status": "NEEDS_REAPPROVAL",
           "approved_tender_version": 1,
-          "assigned_reviewer": "Claire Moreau"
+          "assigned_reviewer": "Ahmed Mansour"
         }
       ]
     }
@@ -583,7 +583,7 @@ Registered identically in `../.agents/mcp_config.json`, `../.mcp.json`, and `.mc
 
 ## 6. REST API Contracts (`core-api` & Next.js BFF)
 
-All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`, or `mcp-tender-server` directly). The BFF resolves the demo-actor/Basic Auth session (no SSO yet) and forwards `X-Tenant-ID`, `X-Actor-ID`, and `X-Request-ID` to `core-api` `/api/v1/*`; authorization roles are always read from PostgreSQL `users.role`, never from HTTP headers.
+All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`, or `mcp-tender-server` directly). The BFF takes the actor only from the signed per-user session, or the admin Basic header (no SSO), and forwards `X-Tenant-ID`, `X-Actor-ID`, and `X-Request-ID` to `core-api` `/api/v1/*`; authorization roles are always read from PostgreSQL `users.role`, never from HTTP headers.
 
 **Cross-Cutting HTTP & Resilience Controls:**
 - **Structured Logging & Correlation:** Every request propagates or generates `X-Request-ID` and emits structured JSON logs (`timestamp`, `level`, `request_id`, `tenant_id`, `method`, `path`, `status`, `latency_ms`).
@@ -624,7 +624,7 @@ All browser requests hit `/api/bff/*` on Next.js (never `core-api`, `ai-worker`,
 ## 7. Phase A Trial Seed Dataset (TED EU — Sewage Pumping Units)
 
 - **Tenant:** `CYRKIL Demo Bidder SAS` (plus secondary isolation-test tenant `Acme Rival SARL` to verify RLS).
-- **Named Users:** `Claire Moreau` (*Technical Bid Lead*), `Karim Benali` (*Commercial Lead*), `Jean-Luc Martin` (*Authorized Signatory*).
+- **Named Users:** `ahmed` Ahmed Mansour (*Technical Bid Lead*), `karim` Karim Benali (*Commercial Lead*), `admin` Admin Signatory (*Authorized Signatory*).
 - **Official Tender v1 (`TED-2026-418920` — `SIMULATED TRIAL SEED`):** *Supply of 45 Municipal Submersible / Dry-Pit Sewage Pumping Units, 75 kW separately testable motor assemblies (Lot 1)*, Buyer: *Régie des Eaux Métropolitaine (Lyon, France)*, Buyer TZ: `Europe/Paris`, CPV `42122220-8` (*Sewage pumps*), HS `8413.70`, `bid_validity_days = 120`, initial certs required: `ISO 9001:2015` + `CE Machinery Directive`. Explicitly badged `is_simulated_seed = True` / `seed_badge = "SIMULATED TRIAL SEED"`.
 - **Official Addendum v2 (`TED-2026-418920-COR1`):** Adds mandatory **IEC 60034-30-1 IE4 Super-Premium Efficiency Motor Certificate** (EU Ecodesign Regulation 2019/1781 compliant for separately testable 75–200 kW motor assemblies) valid through the 120-day bid validity window, and extends the closing deadline by `+14 days`.
 - **2 Compared Suppliers:**

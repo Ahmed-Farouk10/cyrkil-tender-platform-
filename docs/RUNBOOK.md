@@ -32,7 +32,7 @@
 
 ## 2. Database Migrations (Alembic) & Rollback
 
-Migrations (`0001_initial_schema.py` through `0007_bid_enquiry_created_at.py` in `services/core-api/alembic/versions/`) run against `DATABASE_ADMIN_URL` (never `cyrkil_app`).
+Migrations (`0001_initial_schema.py` through `0009_user_credentials.py` in `services/core-api/alembic/versions/`) run against `DATABASE_ADMIN_URL` (never `cyrkil_app`).
 
 - **Apply all migrations:**
   ```powershell
@@ -146,7 +146,10 @@ docker run --rm --network cyrkil-tender-platform-_default -v ${PWD}/services/ana
 # Root suite: optimistic-lock race, RLS, read-only analytics, OpenAPI/409/BFF/ai-worker contracts
 uv run --project services/core-api --extra dev python -m pytest -q tests/integration tests/contract
 
-# Playwright E2E walkthrough (first run: npm ci; npx playwright install chromium)
+# Playwright E2E walkthrough (first run: npm ci; npx playwright install chromium).
+# Sign-in must be on: set these (throwaway values) before `docker compose --profile app up`, in the same shell.
+$env:BASIC_AUTH_USER="local-basic"; $env:BASIC_AUTH_PASSWORD="<throwaway>"
+$env:DEMO_USER_PASSWORDS='{"ahmed":"<pw>","karim":"<pw>","admin":"<pw>"}'
 cd tests; npx playwright test; cd ..
 ```
 
@@ -177,7 +180,7 @@ After an intentional `core-api` API change, refresh the contract snapshot with `
 4. **Configure Vercel** (Project -> Settings -> Environment Variables; mark secrets *Sensitive*):
    - `CORE_API_URL` / `ANALYTICS_URL` = `https://<random>.trycloudflare.com` (fallback only; see step 5)
    - `CYRKIL_BFF_SECRET` = same value as `.env`
-   - `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` = demo login for the public URL (`src/proxy.ts`; the app serves `503` on Vercel if unset, so it can never go live unprotected). Rotate the password in Vercel without a code change.
+   - `DEMO_USER_PASSWORDS`, `SESSION_SECRET`, `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` = sign-in for the public URL, see the table in §9 (`src/proxy.ts`; the app serves `503` on Vercel if none is set). Rotate passwords in Vercel without a code change.
    - `GLOBAL_CONFIG` = connection string of the project's Global Config store (Storage -> Global Config -> connect to project).
 
    Pushes never auto-deploy (`git.deploymentEnabled: false`). Note: the linked Vercel project now uses the root `vercel.json` (all-Vercel services, §9); this tunnel mode remains the local-first control-tower setup.
@@ -189,7 +192,7 @@ After an intentional `core-api` API change, refresh the contract snapshot with `
    ```
 6. **Run the E2E against the deployment:**
    ```powershell
-   $env:BASE_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; cd tests; npx playwright test
+   $env:BASE_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; $env:DEMO_USER_PASSWORDS='<same JSON as Vercel>'; cd tests; npx playwright test
    ```
 7. **Stop the tunnel** (the backend keeps running locally):
    ```powershell
@@ -232,7 +235,7 @@ $RO_PW  = "<strong-random-password-2>"
 docker run --rm -v "${PWD}/infra/postgres:/sql:ro" pgvector/pgvector:pg16 psql $OWNER_DIRECT -v ON_ERROR_STOP=1 `
   -c "SET cyrkil.app_password = '$APP_PW'" -c "SET cyrkil.readonly_password = '$RO_PW'" -f /sql/init.sql
 
-# 2. Migrations (0001–0007) + trial seed (direct endpoint)
+# 2. Migrations (0001–0009) + trial seed (direct endpoint)
 $env:DATABASE_ADMIN_URL    = $OWNER_DIRECT
 $env:DATABASE_APP_SYNC_URL = $OWNER_DIRECT.Replace("neondb_owner:<pw>", "cyrkil_app:$APP_PW")
 cd services/core-api; uv run alembic upgrade head; uv run python -m app.seed.trial_seed; cd ../..
@@ -250,7 +253,9 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 | --- | --- |
 | `DATABASE_APP_URL` | pooled string as `cyrkil_app` (`...@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`) |
 | `ANALYTICS_PG_DSN` | `host=ep-xxx.eu-central-1.aws.neon.tech port=5432 dbname=neondb user=cyrkil_readonly password=<RO_PW> sslmode=require` (direct) |
-| `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | demo login (the app returns `503` on Vercel if unset) |
+| `DEMO_USER_PASSWORDS` | **Sensitive** JSON, one strong password per demo user: `{"ahmed":"...","karim":"...","admin":"..."}` |
+| `SESSION_SECRET` | **Sensitive** session signing key (`openssl rand -hex 32`) |
+| `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | API/test login, acts as the signatory `admin`; use a new strong password (`503` on Vercel if no sign-in variable is set) |
 | `AI_PROVIDER` | `offline_fixture` (HS matching returns `NEEDS_REVIEW`; translation returns `NOT_TRANSLATED_OFFLINE_FIXTURE`) |
 | `SAM_GOV_API_KEY` | Optional; required for `SAM_GOV` live portal search/import (otherwise `SAM_GOV` shows as unavailable; `TED_EU`, `BOAMP_FR`, `WORLD_BANK` need no key) |
 | `OUTBOX_WEBHOOK_URL` | Slack incoming webhook (or compatible); unset = delivery disabled |
@@ -267,8 +272,10 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 - Live E2E (the suite resets **Neon** before and after because `DATABASE_ADMIN_URL` is set; without it, it would reset the local Docker DB):
   ```powershell
   $env:DATABASE_ADMIN_URL = $OWNER_DIRECT; $env:DATABASE_APP_SYNC_URL = "<direct cyrkil_app string>"
-  cd tests; $env:BASE_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; npx playwright test
+  cd tests; $env:BASE_URL="https://<app>.vercel.app"; $env:BASIC_AUTH_USER="..."; $env:BASIC_AUTH_PASSWORD="..."; $env:DEMO_USER_PASSWORDS='<same JSON as Vercel>'; npx playwright test
   ```
+
+**Sign-in upgrade:** run `uv run alembic upgrade head` (migration `0009`: user credentials, demo usernames `ahmed`/`karim`/`admin`) against Neon before deploying. A signed-in signatory can create more users from the header (`Users`).
 
 **Outbox delivery:** the `outbox-dispatch` schedule (root `vercel.json`) calls `/api/internal/outbox-dispatch` every 5 minutes (needs Pro: Hobby only allows 15 minutes or slower). Run `uv run alembic upgrade head` (migration `0008`) before deploying. The first runs deliver the existing due `PENDING` backlog, up to 50 events per run. Failed events retry with backoff and become `FAILED` after 5 attempts; delivery is at-least-once. Test with `npx vercel@latest schedules invoke outbox-dispatch`.
 
