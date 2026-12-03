@@ -1,13 +1,43 @@
 """Service helpers and cursor logic for tenant outbox alerts."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+import logging
+import random
+import time
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
+from app.core.metrics import OUTBOX_DELIVERED, OUTBOX_DELIVERY_FAILURES
 from app.db.models import OutboxEvent
-from app.modules.alerts import repository
+from app.modules.alerts import delivery, repository
+
+logger = logging.getLogger("cyrkil.outbox")
+
+DISPATCH_BATCH_LIMIT = 50
+# Stop picking up new events after this long, so a slow webhook cannot outlive the caller's timeout.
+DISPATCH_BUDGET_SECONDS = 40.0
+MAX_DELIVERY_ATTEMPTS = 5
+BACKOFF_BASE_SECONDS = 300
+
+
+def webhook_url() -> str:
+    return settings.outbox_webhook_url.lstrip("\ufeff").strip()
+
+
+def dispatch_token() -> str:
+    return settings.outbox_dispatch_token.lstrip("\ufeff").strip()
+
+
+def delivery_enabled() -> bool:
+    return bool(webhook_url() and dispatch_token())
+
+
+def retry_delay(attempts: int) -> timedelta:
+    """Exponential backoff (5, 10, 20, 40 minutes) plus up to 25% jitter."""
+    return timedelta(seconds=BACKOFF_BASE_SECONDS * 2 ** (attempts - 1) * (1 + random.random() / 4))
 
 
 def format_event_cursor(created_at: datetime, event_id: UUID) -> str:
@@ -64,3 +94,42 @@ class AlertsService:
         after: tuple[datetime, UUID] | None = None,
     ) -> list[OutboxEvent]:
         return await repository.list_outbox_events_after(session, tenant_id, after)
+
+    async def dispatch_pending(self, session: AsyncSession, url: str) -> tuple[int, int]:
+        """Deliver due events, one locked transaction each; return (delivered, failed) counts.
+
+        At-least-once: if the commit fails after the webhook accepted an event, it is sent again
+        (receivers can deduplicate on event.id).
+        """
+        refs = await repository.list_due_event_refs(session, DISPATCH_BATCH_LIMIT)
+        await session.commit()
+        delivered = failed = 0
+        started = time.monotonic()
+        for event_id, tenant_id in refs:
+            if time.monotonic() - started > DISPATCH_BUDGET_SECONDS:
+                break
+            event = await repository.lock_due_event(session, tenant_id, event_id)
+            if event is None:
+                await session.rollback()
+                continue
+            tender = await repository.get_tender(session, event.tender_id) if event.tender_id else None
+            error = await delivery.send_webhook(url, delivery.summarize(event, tender), serialize_event(event))
+            if error is None:
+                event.status = "DELIVERED"
+                event.delivered_at = datetime.now(UTC)
+                event.last_error = event.next_attempt_at = None
+                delivered += 1
+                OUTBOX_DELIVERED.inc()
+            else:
+                event.attempts += 1
+                event.last_error = error
+                if event.attempts >= MAX_DELIVERY_ATTEMPTS:
+                    event.status = "FAILED"
+                    event.next_attempt_at = None
+                else:
+                    event.next_attempt_at = datetime.now(UTC) + retry_delay(event.attempts)
+                failed += 1
+                OUTBOX_DELIVERY_FAILURES.inc()
+                logger.warning("outbox_delivery_failed", extra={"event_id": str(event_id), "error": error})
+            await session.commit()
+        return delivered, failed

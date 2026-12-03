@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, RefreshCw, X, CheckCircle2, Clock, Ban, Radio } from "lucide-react";
+import { AlertTriangle, Bell, RefreshCw, X, CheckCircle2, Clock, Ban, Radio } from "lucide-react";
 import { listTenderAlerts } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
@@ -22,13 +22,13 @@ function getStatusStyle(status: string): {
   Icon: typeof Clock;
 } {
   const upper = status.toUpperCase();
-  if (upper === "CANCELLED") {
+  if (upper === "CANCELLED" || upper === "FAILED") {
     return {
       badgeClass: "border-critical/40 bg-critical/10 text-critical",
-      Icon: Ban,
+      Icon: upper === "FAILED" ? AlertTriangle : Ban,
     };
   }
-  if (upper === "DISPATCHED" || upper === "SENT") {
+  if (upper === "DELIVERED") {
     return {
       badgeClass: "border-success/40 bg-success/10 text-success",
       Icon: CheckCircle2,
@@ -49,6 +49,7 @@ export function AlertsDrawer({
 }: AlertsDrawerProps) {
   const { locale, t } = useI18n();
   const [alerts, setAlerts] = useState<OutboxAlertItem[]>([]);
+  const [deliveryDisabled, setDeliveryDisabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sseConnected, setSseConnected] = useState(false);
@@ -59,6 +60,7 @@ export function AlertsDrawer({
     try {
       const res = await listTenderAlerts(tenderId);
       setAlerts(res.alerts);
+      setDeliveryDisabled(res.delivery === "disabled");
       const pendingCount = res.alerts.filter(
         (a) => a.status.toUpperCase() === "PENDING"
       ).length;
@@ -179,11 +181,13 @@ export function AlertsDrawer({
           </div>
         </div>
 
-        <div className="border-b border-border bg-surface-raised/50 px-5 py-2.5 text-[11px] leading-snug text-muted">
-          {locale === "fr"
-            ? "Les notifications sont enregistrées dans l'outbox ; la livraison n'est pas activée dans ce déploiement."
-            : "Notifications are recorded in the outbox; delivery is not enabled in this deployment."}
-        </div>
+        {deliveryDisabled ? (
+          <div className="border-b border-border bg-surface-raised/50 px-5 py-2.5 text-[11px] leading-snug text-muted">
+            {locale === "fr"
+              ? "Les notifications sont enregistrées dans l'outbox ; la livraison n'est pas activée dans ce déploiement."
+              : "Notifications are recorded in the outbox; delivery is not enabled in this deployment."}
+          </div>
+        ) : null}
 
         <div className="flex-1 space-y-3 overflow-y-auto p-5">
           {error ? (
@@ -206,8 +210,8 @@ export function AlertsDrawer({
             const statusLabel =
               alert.status.toUpperCase() === "PENDING"
                 ? locale === "fr"
-                  ? "Enregistré"
-                  : "Recorded"
+                  ? "Enregistré (en attente)"
+                  : "Recorded (pending)"
                 : codeLabel(alert.status, locale);
             const reason =
               typeof alert.payload_json?.reason === "string"

@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     http_timeout_seconds: float = 10.0
     cb_failure_threshold: int = 3
     cb_recovery_seconds: float = 30.0
+    outbox_webhook_url: str = ""
+    outbox_dispatch_token: str = ""
 
 
 settings = Settings()

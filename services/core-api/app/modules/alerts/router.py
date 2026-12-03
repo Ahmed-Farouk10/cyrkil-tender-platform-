@@ -4,10 +4,11 @@ import asyncio
 from collections.abc import AsyncIterator
 from datetime import datetime
 import json
-from typing import Any
+import secrets
+from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,9 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import AsyncSessionLocal, get_db_session
 from app.modules.alerts.service import (
     AlertsService,
+    delivery_enabled,
+    dispatch_token,
     format_event_cursor,
     parse_event_cursor,
     serialize_event,
+    webhook_url,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["alerts"])
@@ -43,6 +47,39 @@ class TenderAlertsResponse(BaseModel):
     tender_id: UUID
     total: int
     alerts: list[OutboxAlertItem]
+    delivery: Literal["enabled", "disabled"]
+
+
+class OutboxDispatchResponse(BaseModel):
+    """Outcome of one dispatch run; counts are omitted while delivery is disabled."""
+
+    delivery: Literal["enabled", "disabled"]
+    delivered: int | None = None
+    failed: int | None = None
+
+
+def require_dispatch_token(authorization: str | None = Header(default=None)) -> None:
+    """Require Bearer OUTBOX_DISPATCH_TOKEN, compared in constant time."""
+    token = dispatch_token()
+    if not token:
+        raise HTTPException(status_code=503, detail="Outbox dispatch token is not configured.")
+    if not secrets.compare_digest((authorization or "").encode(), f"Bearer {token}".encode()):
+        raise HTTPException(status_code=401, detail="Invalid dispatch token.")
+
+
+@router.post(
+    "/internal/outbox/dispatch",
+    response_model=OutboxDispatchResponse,
+    response_model_exclude_none=True,
+    dependencies=[Depends(require_dispatch_token)],
+)
+async def dispatch_outbox(session: AsyncSession = Depends(get_db_session)) -> OutboxDispatchResponse:
+    """Deliver due PENDING outbox events of all tenants to the configured webhook."""
+    url = webhook_url()
+    if not url:
+        return OutboxDispatchResponse(delivery="disabled")
+    delivered, failed = await _alerts_service.dispatch_pending(session, url)
+    return OutboxDispatchResponse(delivery="enabled", delivered=delivered, failed=failed)
 
 
 @router.get("/tenders/{tender_id}/alerts", response_model=TenderAlertsResponse)
@@ -66,7 +103,12 @@ async def list_tender_alerts(
         )
         for row in rows
     ]
-    return TenderAlertsResponse(tender_id=tender_id, total=len(alerts), alerts=alerts)
+    return TenderAlertsResponse(
+        tender_id=tender_id,
+        total=len(alerts),
+        alerts=alerts,
+        delivery="enabled" if delivery_enabled() else "disabled",
+    )
 
 
 @router.get("/alerts/stream")

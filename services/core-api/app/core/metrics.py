@@ -19,6 +19,14 @@ ROLE_DENIALS = Counter(
     "cyrkil_role_denials_total",
     "Section approvals and official exports rejected with 403 ROLE_NOT_PERMITTED.",
 )
+OUTBOX_DELIVERED = Counter(
+    "cyrkil_outbox_delivered_total",
+    "Outbox events accepted by the delivery webhook.",
+)
+OUTBOX_DELIVERY_FAILURES = Counter(
+    "cyrkil_outbox_delivery_failures_total",
+    "Failed outbox delivery attempts (retried until the event is marked FAILED).",
+)
 ADDENDUM_DIFF_DURATION = Histogram(
     "cyrkil_addendum_diff_duration_seconds",
     "Time to compute a tender version (addendum) diff.",

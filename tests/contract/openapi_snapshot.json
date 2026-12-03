@@ -6,6 +6,12 @@
         "422"
       ]
     },
+    "/api/v1/internal/outbox/dispatch": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/system/ai-worker": {
       "get": [
         "200"
@@ -671,6 +677,16 @@
         "tender_id"
       ]
     },
+    "OutboxDispatchResponse": {
+      "required": [
+        "delivery"
+      ],
+      "properties": [
+        "delivered",
+        "delivery",
+        "failed"
+      ]
+    },
     "PartnerDimensionBreakdown": {
       "required": [
         "compliance_maturity",
@@ -913,11 +929,13 @@
     "TenderAlertsResponse": {
       "required": [
         "alerts",
+        "delivery",
         "tender_id",
         "total"
       ],
       "properties": [
         "alerts",
+        "delivery",
         "tender_id",
         "total"
       ]
