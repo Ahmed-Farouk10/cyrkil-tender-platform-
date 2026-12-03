@@ -101,8 +101,9 @@ test("importing a live notice shows one Next step button", async ({ page }) => {
 
   const banner = page.getByTestId("tender-imported-banner");
   await expect(banner).toContainText(NOTICE.external_ref);
-  await expect(banner.getByRole("button", { name: /^Next step:/ })).toHaveCount(1);
-  await expect(banner.getByRole("button")).toHaveCount(2); // next step + dismiss
+  // The banner only confirms; the workspace holds the single next step.
+  await expect(banner.getByRole("button")).toHaveCount(1); // dismiss
+  await expect(page.getByRole("button", { name: /^Next step:/ })).toHaveCount(1);
   await expect(page).toHaveURL(new RegExp(`view=workspace&tender=${SEED_TENDER_ID}`));
   expectClean(m);
 });

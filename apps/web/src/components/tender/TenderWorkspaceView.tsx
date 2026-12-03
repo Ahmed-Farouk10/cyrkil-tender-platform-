@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, Ban, CheckCircle2 } from "lucide-react";
+import { Archive, ArrowRight, Ban, CheckCircle2 } from "lucide-react";
 import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
 import { AwardPanel, CheckedLine, ExternalTextLink, NoticeBadge } from "@/components/tender/NoticeFacts";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
 import { reimportedTenders } from "@/components/tender/reimported";
+import { RemoveTenderDialog } from "@/components/tender/RemoveTenderDialog";
 import { Button, EmptyState, PageHeader, Panel, Skeleton, StatusBadge } from "@/components/ui";
-import { BffHttpError, getBidReadiness, getTender } from "@/lib/bffClient";
+import { BffHttpError, getBidReadiness, getTender, restoreTender } from "@/lib/bffClient";
 import { formatBuyerDeadline, formatUserDeadline } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
@@ -19,6 +20,8 @@ interface TenderWorkspaceViewProps {
   refreshKey: number;
   onDataChanged: () => void;
   onNavigateTab?: (tab: WorkspaceTab) => void;
+  /** Called after this tender is removed from the list, before the data reloads. */
+  onRemoved: () => void;
 }
 
 const NEXT_STEPS = {
@@ -38,6 +41,7 @@ export function TenderWorkspaceView({
   refreshKey,
   onDataChanged,
   onNavigateTab,
+  onRemoved,
 }: TenderWorkspaceViewProps) {
   const { locale, t } = useI18n();
   const fr = locale === "fr";
@@ -45,6 +49,9 @@ export function TenderWorkspaceView({
   const [loading, setLoading] = useState(true);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [alreadyListed] = useState(() => reimportedTenders.has(tenderId));
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreFailed, setRestoreFailed] = useState(false);
 
   const userTimezone = useMemo(() => {
     try {
@@ -132,6 +139,20 @@ export function TenderWorkspaceView({
   );
   const next = NEXT_STEPS[nextStep(readiness)];
   const sourceUrl = tender.official_source_url?.startsWith("https://") ? tender.official_source_url : null;
+  const archived = Boolean(tender.archived_at);
+
+  const restore = async () => {
+    setRestoring(true);
+    setRestoreFailed(false);
+    try {
+      await restoreTender(tenderId);
+      onDataChanged();
+    } catch {
+      setRestoreFailed(true);
+    } finally {
+      setRestoring(false);
+    }
+  };
 
   const facts: Array<{ term: string; value: React.ReactNode; note?: string }> = [
     ...(closed
@@ -187,7 +208,7 @@ export function TenderWorkspaceView({
         actions={
           onNavigateTab ? (
             <>
-              {closed ? null : (
+              {closed || archived ? null : (
                 <Button variant="primary" data-testid="workspace-next-step" onClick={() => onNavigateTab(next.view)}>
                   {fr ? "Étape suivante : " : "Next step: "}
                   {next[locale]}
@@ -212,7 +233,31 @@ export function TenderWorkspaceView({
         </div>
       ) : null}
 
-      {alreadyListed ? (
+      {archived ? (
+        <div data-testid="tender-archived" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-caution/30 bg-caution/10 px-4 py-3 text-sm text-caution">
+          <div className="flex min-w-0 basis-64 grow items-start gap-3">
+            <Archive className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="font-semibold">{fr ? "Retiré de votre liste" : "Removed from your list"}</p>
+              <p>
+                {fr
+                  ? "L'historique et les validations sont conservés. Restaurez-le pour exporter le dossier."
+                  : "History and approvals are kept. Restore it to export the bid."}
+              </p>
+              {restoreFailed ? (
+                <p role="alert" className="font-medium text-critical">
+                  {fr ? "La restauration a échoué. Réessayez." : "Could not restore it. Try again."}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <Button size="sm" data-testid="tender-restore-btn" loading={restoring} onClick={() => void restore()}>
+            {fr ? "Restaurer" : "Restore"}
+          </Button>
+        </div>
+      ) : null}
+
+      {alreadyListed && !archived ? (
         <div role="status" data-testid="already-imported" className="flex items-start gap-3 rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm text-foreground">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
           <span>
@@ -304,6 +349,28 @@ export function TenderWorkspaceView({
           ) : null}
         </Panel>
       )}
+
+      {/* At the foot of the page, far from the primary action in the header. */}
+      {archived ? null : (
+        <div className="flex justify-end border-t border-border pt-4">
+          <Button variant="ghost" size="sm" data-testid="tender-remove-btn" onClick={() => setConfirmingRemove(true)}>
+            <Archive className="h-4 w-4" aria-hidden="true" />
+            {fr ? "Retirer de la liste" : "Remove from list"}
+          </Button>
+        </div>
+      )}
+
+      {confirmingRemove ? (
+        <RemoveTenderDialog
+          tender={{ id: tenderId, title: readiness.title }}
+          onClose={() => setConfirmingRemove(false)}
+          onRemoved={() => {
+            setConfirmingRemove(false);
+            onRemoved();
+            onDataChanged();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import hashlib
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -212,8 +212,9 @@ class TenderRepository:
         tenant_id: UUID,
         limit: int = 50,
         tender_id: UUID | None = None,
+        archived: bool = False,
     ) -> list[tuple[Tender, datetime | None, bool, str | None, str | None, MarketAwardRecord | None]]:
-        """Tenders of the tenant (live imported first, then seed), or only `tender_id`.
+        """Listed (or only the `archived`) tenders of the tenant, live imports first; or only `tender_id`.
 
         Each row: tender, active-version deadline fields and source URL, linked award record.
         """
@@ -235,11 +236,30 @@ class TenderRepository:
         )
         if tender_id is not None:
             stmt = stmt.where(Tender.id == tender_id)
+        else:
+            stmt = stmt.where(Tender.archived_at.is_not(None) if archived else Tender.archived_at.is_(None))
         rows = (await session.execute(stmt)).all()
         return [
             (tender, closing_at_utc, bool(time_published), buyer_timezone, source_url, award)
             for tender, closing_at_utc, time_published, buyer_timezone, source_url, award in rows
         ]
+
+    async def lock_tender(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> Tender | None:
+        """Lock the tender row, so concurrent archive/restore calls cannot both record the change."""
+        await set_tenant_context(session, tenant_id)
+        stmt = select(Tender).where(Tender.tenant_id == tenant_id, Tender.id == tender_id).with_for_update()
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def set_archived(
+        self, session: AsyncSession, tender_id: UUID, archived_at: datetime | None, archived_by: UUID | None
+    ) -> None:
+        """Set or clear the archive mark without moving updated_at, which orders the workspace list."""
+        await session.execute(
+            update(Tender)
+            .where(Tender.id == tender_id)
+            .values(archived_at=archived_at, archived_by=archived_by, updated_at=Tender.updated_at)
+            .execution_options(synchronize_session=False)
+        )
 
     async def get_award_notice_url(self, session: AsyncSession, tender_id: UUID) -> str | None:
         """Official URL of the newest observed award notice; call under the tenant's RLS context."""

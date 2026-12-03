@@ -41,6 +41,7 @@ import type {
   TenderSearchResponse,
   TransitionSectionRequest,
   TransitionSectionResponse,
+  TenderArchiveResponse,
 } from "@/lib/types";
 
 export class BffHttpError extends Error {
@@ -352,8 +353,21 @@ export async function aiTranslateText(
   });
 }
 
-export async function listWorkspaceTenders(): Promise<TenderListResponse> {
-  return requestBff<TenderListResponse>("/api/bff/tenders");
+export async function listWorkspaceTenders(archived = false): Promise<TenderListResponse> {
+  return requestBff<TenderListResponse>(`/api/bff/tenders${archived ? "?archived=true" : ""}`);
+}
+
+export async function archiveTender(tenderId: string, reason?: string): Promise<TenderArchiveResponse> {
+  return requestBff<TenderArchiveResponse>(`/api/bff/tenders/${encodeURIComponent(tenderId)}/archive`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function restoreTender(tenderId: string): Promise<TenderArchiveResponse> {
+  return requestBff<TenderArchiveResponse>(`/api/bff/tenders/${encodeURIComponent(tenderId)}/restore`, {
+    method: "POST",
+  });
 }
 
 export async function importLiveTender(

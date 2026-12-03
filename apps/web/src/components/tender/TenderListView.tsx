@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { CheckedLine, NoticeBadge } from "@/components/tender/NoticeFacts";
+import { RemoveTenderDialog } from "@/components/tender/RemoveTenderDialog";
 import { portalName, relativeDay } from "@/components/tender/lifecycle";
 import { Button, DataTable, EmptyState, PageHeader, Panel, Skeleton, StatusBadge, type Column } from "@/components/ui";
+import { restoreTender } from "@/lib/bffClient";
 import { formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { TenderSummaryItem } from "@/lib/types";
@@ -12,14 +14,70 @@ import type { TenderSummaryItem } from "@/lib/types";
 interface TenderListViewProps {
   /** null while loading */
   tenders: TenderSummaryItem[] | null;
+  /** Tenders removed from the list. */
+  removed: TenderSummaryItem[];
   failed: boolean;
   onOpen: (tenderId: string) => void;
   onSearch: () => void;
+  onRemoved: (tenderId: string) => void;
+  onRestored: () => void;
 }
 
-export function TenderListView({ tenders, failed, onOpen, onSearch }: TenderListViewProps) {
+/** Says what was just removed and offers Undo; takes focus, because the row that had it is gone. */
+function RemovedNotice({ title, busy, onUndo }: { title: string; busy: boolean; onUndo: () => void }) {
   const { locale } = useI18n();
   const fr = locale === "fr";
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector("button")?.focus();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      data-testid="tender-removed-notice"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm text-foreground"
+    >
+      <p role="status" className="min-w-0 basis-64 grow [overflow-wrap:anywhere]">
+        {fr ? "Retiré de votre liste : " : "Removed from your list: "}
+        <span className="font-medium">{title}</span>
+      </p>
+      <Button size="sm" data-testid="tender-undo-btn" loading={busy} onClick={onUndo}>
+        {fr ? "Annuler le retrait" : "Undo"}
+      </Button>
+    </div>
+  );
+}
+
+export function TenderListView({
+  tenders,
+  removed,
+  failed,
+  onOpen,
+  onSearch,
+  onRemoved,
+  onRestored,
+}: TenderListViewProps) {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
+  const [showRemoved, setShowRemoved] = useState(false);
+  const [confirming, setConfirming] = useState<TenderSummaryItem | null>(null);
+  const [lastRemoved, setLastRemoved] = useState<TenderSummaryItem | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+
+  const restore = async (tenderId: string) => {
+    setRestoringId(tenderId);
+    setRestoreFailed(false);
+    try {
+      await restoreTender(tenderId);
+      setLastRemoved(null);
+      onRestored();
+    } catch {
+      setRestoreFailed(true);
+    } finally {
+      setRestoringId(null);
+    }
+  };
 
   const sortedTenders = useMemo(() => {
     if (!tenders) return null;
@@ -112,9 +170,37 @@ export function TenderListView({ tenders, failed, onOpen, onSearch }: TenderList
       key: "bid",
       header: fr ? "Notre offre" : "Our bid",
       className: "sm:w-44",
-      cell: (tender) => <StatusBadge code={tender.status} />,
+      cell: (tender) => (
+        <span className="flex min-w-0 flex-col items-start gap-2 max-sm:items-end">
+          <StatusBadge code={tender.status} />
+          {showRemoved ? (
+            <Button
+              size="sm"
+              data-testid="tender-restore-btn"
+              loading={restoringId === tender.id}
+              onClick={() => void restore(tender.id)}
+              aria-label={`${fr ? "Restaurer" : "Restore"} ${tender.external_ref}`}
+            >
+              {fr ? "Restaurer" : "Restore"}
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="tender-remove-btn"
+              onClick={() => setConfirming(tender)}
+              aria-label={`${fr ? "Retirer de la liste" : "Remove from list"} ${tender.external_ref}`}
+              className="sm:-ml-3"
+            >
+              {fr ? "Retirer de la liste" : "Remove from list"}
+            </Button>
+          )}
+        </span>
+      ),
     },
   ];
+
+  const rows = showRemoved ? removed : sortedTenders;
 
   return (
     <div className="space-y-4" data-testid="tender-list-view">
@@ -126,14 +212,59 @@ export function TenderListView({ tenders, failed, onOpen, onSearch }: TenderList
             : "Open a tender to decide whether to bid, price it and get it approved."
         }
         actions={
-          <Button onClick={onSearch}>
-            <Search className="h-4 w-4" aria-hidden="true" />
-            {fr ? "Trouver d'autres appels d'offres" : "Find more tenders"}
-          </Button>
+          <>
+            <Button onClick={onSearch}>
+              <Search className="h-4 w-4" aria-hidden="true" />
+              {fr ? "Trouver d'autres appels d'offres" : "Find more tenders"}
+            </Button>
+            <Button
+              variant="ghost"
+              data-testid="show-removed-toggle"
+              aria-pressed={showRemoved}
+              onClick={() => {
+                setShowRemoved((v) => !v);
+                setLastRemoved(null);
+                setRestoreFailed(false);
+              }}
+            >
+              {showRemoved
+                ? fr
+                  ? "Revenir à ma liste"
+                  : "Back to my list"
+                : `${fr ? "Voir les appels d'offres retirés" : "Show removed tenders"} (${removed.length})`}
+            </Button>
+          </>
         }
       />
 
-      {sortedTenders === null ? (
+      {confirming ? (
+        <RemoveTenderDialog
+          tender={confirming}
+          onClose={() => setConfirming(null)}
+          onRemoved={() => {
+            setLastRemoved(confirming);
+            setConfirming(null);
+            onRemoved(confirming.id);
+          }}
+        />
+      ) : null}
+
+      {lastRemoved ? (
+        <RemovedNotice
+          key={lastRemoved.id}
+          title={lastRemoved.title}
+          busy={restoringId === lastRemoved.id}
+          onUndo={() => void restore(lastRemoved.id)}
+        />
+      ) : null}
+
+      {restoreFailed ? (
+        <p role="alert" className="rounded-lg border border-critical/30 bg-critical/10 px-4 py-3 text-sm text-critical">
+          {fr ? "La restauration a échoué. Réessayez." : "Could not restore it. Try again."}
+        </p>
+      ) : null}
+
+      {rows === null ? (
         // A failed load is reported above the view, with Retry.
         failed ? null : (
           <Panel>
@@ -141,15 +272,26 @@ export function TenderListView({ tenders, failed, onOpen, onSearch }: TenderList
           </Panel>
         )
       ) : (
-        <Panel flush>
+        <Panel flush title={showRemoved ? (fr ? "Appels d'offres retirés" : "Removed tenders") : undefined}>
           <DataTable
-            caption={fr ? "Appels d'offres suivis" : "Tracked tenders"}
+            caption={
+              showRemoved
+                ? fr
+                  ? "Appels d'offres retirés"
+                  : "Removed tenders"
+                : fr
+                  ? "Appels d'offres suivis"
+                  : "Tracked tenders"
+            }
             columns={columns}
-            rows={sortedTenders}
+            rows={rows}
             rowKey={(tender) => tender.id}
             rowTestId={(tender) => `tender-row-${tender.external_ref}`}
             onRowClick={(tender) => onOpen(tender.id)}
             empty={
+              showRemoved ? (
+                <EmptyState title={fr ? "Aucun appel d'offres retiré" : "No removed tenders"} />
+              ) : (
               <EmptyState
                 title={fr ? "Aucun appel d'offres suivi" : "No tenders tracked yet"}
                 description={fr ? "Cherchez-en un et importez-le." : "Search for one and import it."}
@@ -159,6 +301,7 @@ export function TenderListView({ tenders, failed, onOpen, onSearch }: TenderList
                   </Button>
                 }
               />
+              )
             }
           />
         </Panel>
