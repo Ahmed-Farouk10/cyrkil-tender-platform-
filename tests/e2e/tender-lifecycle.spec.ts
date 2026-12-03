@@ -96,15 +96,17 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
     await expect(cards.filter({ hasText: "AquaCore" }).getByText("COMPLIANT", { exact: true })).toBeVisible();
   });
 
-  await test.step("official export is blocked with 409 card", async () => {
+  await test.step("official export is blocked on v2, in the page and at the server", async () => {
     await page.getByTestId("nav-governance").click();
     await switchActor(page, "admin");
-    const exported = page.waitForResponse(bff("/bids/export", "POST"));
-    await page.getByTestId("export-official-btn").click();
-    expect((await exported).status()).toBe(409);
-    const blocked = page.getByTestId("export-blocked-card");
-    await expect(blocked).toBeVisible();
-    await expect(blocked).toContainText("STALE_VERSION_APPROVAL_BLOCKED · v2");
+    await expect(page.getByTestId("export-official-btn")).toHaveAttribute("aria-disabled", "true");
+    const exported = await page.request.post(`/api/bff/tenders/${SEED_TENDER_ID}/bids/export`, {
+      data: { draft_preview: false },
+    });
+    expect(exported.status()).toBe(409);
+    const detail = (await exported.json()).detail;
+    expect(detail.code).toBe("STALE_VERSION_APPROVAL_BLOCKED");
+    expect(detail.current_tender_version).toBe(2);
   });
 
   await test.step("re-approve affected sections on v2", async () => {

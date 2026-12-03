@@ -63,10 +63,13 @@ test("role-gated approval, missing-items confirm and signatory-only export", asy
 
   await test.step("official export as a non-signatory is signatory-only", async () => {
     await expect(page.getByTestId("export-role-note")).toContainText("Only the authorized signatory can export");
-    const exported = page.waitForResponse(bff("/bids/export", "POST"));
-    await page.getByTestId("export-official-btn").click();
-    expect((await exported).status()).toBe(403);
-    await expect(page.getByTestId("export-error")).toContainText("Required role: Authorized signatory");
+    // The page blocks export while sections are open; the server must refuse it on its own too.
+    await expect(page.getByTestId("export-official-btn")).toHaveAttribute("aria-disabled", "true");
+    const exported = await page.request.post(`/api/bff/tenders/${SEED_TENDER_ID}/bids/export`, {
+      data: { draft_preview: false },
+    });
+    expect(exported.status()).toBe(403);
+    expect((await exported.json()).detail.required_roles).toEqual(["AUTHORIZED_SIGNATORY"]);
     await expect(page.getByTestId("export-success-card")).toHaveCount(0);
   });
 
