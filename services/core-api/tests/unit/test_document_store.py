@@ -115,3 +115,18 @@ def test_r2_is_chosen_only_when_all_four_settings_are_present(tmp_path: Path) ->
         }
     )
     assert isinstance(document_store_from_settings(full), R2DocumentStore)
+
+
+def test_unwritable_local_folder_is_a_store_error_not_a_crash(tmp_path: Path) -> None:
+    blocker = tmp_path / "file-not-dir"
+    blocker.write_text("x")
+    store = LocalDocumentStore(blocker)  # a file where the folder should be: mkdir fails
+    with pytest.raises(DocumentStoreError):
+        asyncio.run(store.put("tenant/a/tender/b/v1/c.pdf", b"%PDF", "application/pdf"))
+
+
+def test_vercel_without_r2_keeps_files_under_tmp(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VERCEL", "1")
+    store = document_store_from_settings(Settings(document_store_dir="var/documents", cloudflare_r2_bucket=""))
+    assert isinstance(store, LocalDocumentStore)
+    assert store._root == Path("/tmp/cyrkil-documents")
