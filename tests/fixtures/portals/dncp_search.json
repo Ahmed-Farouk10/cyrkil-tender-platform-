@@ -1,0 +1,1021 @@
+{
+  "uri": "https://www.contrataciones.gov.py/datos/api/v3/doc/search/processes%3Ftender.statusDetails%3DEn%2520Convocatoria%2520%28Abierta%29%26items_per_page%3D50%26page%3D1",
+  "publishedDate": "2026-12-03T16:51:03Z",
+  "publisher": {
+    "name": "Dirección Nacional de Contrataciones Públicas, Paraguay"
+  },
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "publicationPolicy": "https://www.contrataciones.gov.py/datos/legal",
+  "version": "1.1",
+  "records": [
+    {
+      "ocid": "ocds-03ad3f-485231-1",
+      "releases": [
+        {
+          "date": "2026-12-03T16:08:13-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1796314093"
+        },
+        {
+          "date": "2026-11-26T17:57:24-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1795715844"
+        },
+        {
+          "date": "2026-11-23T07:58:49-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1795420729"
+        },
+        {
+          "date": "2026-11-18T14:49:51-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1795013391.10323"
+        },
+        {
+          "date": "2026-10-06T11:09:16-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1791284956"
+        },
+        {
+          "date": "2026-10-05T11:35:58-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1791200158"
+        },
+        {
+          "date": "2026-10-05T10:16:22-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1791195382"
+        },
+        {
+          "date": "2026-10-05T09:10:31-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1791191431"
+        },
+        {
+          "date": "2026-10-04T20:31:38-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1791145898"
+        },
+        {
+          "date": "2026-10-02T16:19:41-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1790957981"
+        },
+        {
+          "date": "2026-10-02T10:48:20-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1790938100"
+        },
+        {
+          "date": "2026-10-01T07:51:34-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1790841094"
+        },
+        {
+          "date": "2026-09-30T15:22:57-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1790781777"
+        },
+        {
+          "date": "2026-09-30T11:45:47-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1790768747"
+        },
+        {
+          "date": "2026-09-29T08:19:38-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1790669978"
+        },
+        {
+          "date": "2026-09-23T12:19:05-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f124953-1da8-6292-82d7-cfee0cde913b-1790165945"
+        }
+      ],
+      "compiledRelease": {
+        "tender": {
+          "id": "1f124953-1da8-6292-82d7-cfee0cde913b",
+          "title": "LPN N° 25/2026 ADQUISICION DE REACTIVOS, INSUMOS Y DESCARTABLES PARA LOS SERVICIOS DE BANCO DE SANGRE DEL PROGRAMA NACIONAL DE SANGRE - HOSPITAL NACIONAL Y CENSSA",
+          "statusDetails": "En Convocatoria (Abierta)",
+          "mainProcurementCategoryDetails": "Bienes - Equipos Accesorios y Suministros Medicos",
+          "tenderPeriod": {
+            "startDate": "2026-09-23T12:19:03-04:00",
+            "endDate": "2026-12-21T09:00:00-04:00",
+            "durationInDays": 88
+          },
+          "procurementMethodDetails": "Licitación Pública Nacional",
+          "procuringEntity": {
+            "id": "DNCP-SICP-CODE-306",
+            "name": "Ministerio de Salud Pública y Bienestar Social (MSPBS)"
+          }
+        },
+        "ocid": "ocds-03ad3f-485231-1",
+        "date": "2026-12-03T16:08:13-04:00",
+        "buyer": {
+          "id": "DNCP-SICP-CODE-306",
+          "name": "Ministerio de Salud Pública y Bienestar Social (MSPBS)"
+        },
+        "planning": {
+          "identifier": "485231"
+        },
+        "complaints": [
+          {
+            "id": "648"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-03ad3f-483091-1",
+      "releases": [
+        {
+          "date": "2026-12-03T15:18:02-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1796311082"
+        },
+        {
+          "date": "2026-12-01T19:42:14-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1796154134"
+        },
+        {
+          "date": "2026-12-01T14:44:01-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1796136241.553667"
+        },
+        {
+          "date": "2026-11-03T11:51:59-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1793706719"
+        },
+        {
+          "date": "2026-11-03T10:10:57-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1793700657"
+        },
+        {
+          "date": "2026-10-30T00:31:34-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1793320294"
+        },
+        {
+          "date": "2026-10-29T16:46:49-04:00",
+          "tag": [
+            "planning",
+            "tender",
+            "tenderUpdate"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1793292409.619984"
+        },
+        {
+          "date": "2026-09-01T23:47:12-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1788306432"
+        },
+        {
+          "date": "2026-08-30T22:34:02-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1788129242"
+        },
+        {
+          "date": "2026-08-28T14:21:05-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f163681-de6b-6d16-8925-3fde312b09f4-1787926865"
+        }
+      ],
+      "compiledRelease": {
+        "tender": {
+          "id": "1f163681-de6b-6d16-8925-3fde312b09f4",
+          "coveredBy": [
+            "oferta_electronica"
+          ],
+          "title": "Lp2026-26 Adquisición de Transformadores de Distribución",
+          "statusDetails": "En Convocatoria (Abierta)",
+          "mainProcurementCategoryDetails": "Bienes - Suministros componentes y accesorios electricos y de iluminacion",
+          "tenderPeriod": {
+            "startDate": "2026-08-28T14:21:04-04:00",
+            "endDate": "2026-12-14T09:00:00-04:00",
+            "durationInDays": 107
+          },
+          "procurementMethodDetails": "Licitación Pública Nacional",
+          "procuringEntity": {
+            "id": "DNCP-SICP-CODE-167",
+            "name": "Administración Nacional de Electricidad (ANDE)"
+          }
+        },
+        "ocid": "ocds-03ad3f-483091-1",
+        "date": "2026-12-03T15:18:02-04:00",
+        "buyer": {
+          "id": "DNCP-SICP-CODE-167",
+          "name": "Administración Nacional de Electricidad (ANDE)"
+        },
+        "planning": {
+          "identifier": "483091"
+        },
+        "complaints": [
+          {
+            "id": "775"
+          },
+          {
+            "id": "509"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-03ad3f-494830-1",
+      "releases": [
+        {
+          "date": "2026-12-03T14:55:01-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f1e5b29-ca24-604a-a295-6bca0516ca37-1796309701"
+        }
+      ],
+      "compiledRelease": {
+        "tender": {
+          "id": "1f1e5b29-ca24-604a-a295-6bca0516ca37",
+          "coveredBy": [
+            "ad_referendum"
+          ],
+          "title": "ADQUISICION DE MINERALES PARA LA MUNICIPALIDAD DE EDELIRA - AD REFERENDUM PRESUPUESTO 2027.-",
+          "statusDetails": "En Convocatoria (Abierta)",
+          "mainProcurementCategoryDetails": "Bienes - Materiales de Minerales y Tejidos y de Plantas y Animales no Comestibles",
+          "tenderPeriod": {
+            "startDate": "2026-12-03T14:55:00-04:00",
+            "endDate": "2026-12-16T11:00:00-04:00",
+            "durationInDays": 12
+          },
+          "procurementMethodDetails": "Menor cuantía nacional",
+          "procuringEntity": {
+            "id": "DNCP-SICP-CODE-135",
+            "name": "Municipalidad de Edelira"
+          }
+        },
+        "ocid": "ocds-03ad3f-494830-1",
+        "date": "2026-12-03T14:55:01-04:00",
+        "buyer": {
+          "id": "DNCP-SICP-CODE-135",
+          "name": "Municipalidad de Edelira"
+        },
+        "planning": {
+          "identifier": "494830"
+        }
+      }
+    },
+    {
+      "ocid": "ocds-03ad3f-494964-1",
+      "releases": [
+        {
+          "date": "2026-12-03T14:29:40-04:00",
+          "tag": [
+            "planning",
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f1e29d0-eb53-69da-ad99-21a2e5406060-1796308180"
+        }
+      ],
+      "compiledRelease": {
+        "tender": {
+          "id": "1f1e29d0-eb53-69da-ad99-21a2e5406060",
+          "coveredBy": [
+            "ad_referendum"
+          ],
+          "title": "Adquisición de combustibles para uso institucional - Ad Referendum",
+          "statusDetails": "En Convocatoria (Abierta)",
+          "mainProcurementCategoryDetails": "Bienes - Combustibles Aditivos para combustibles, Lubricantes y Materiales Anticorrosivos",
+          "tenderPeriod": {
+            "startDate": "2026-12-03T14:29:38-04:00",
+            "endDate": "2026-12-14T08:00:00-04:00",
+            "durationInDays": 10
+          },
+          "procurementMethodDetails": "Menor cuantía nacional",
+          "procuringEntity": {
+            "id": "DNCP-SICP-CODE-3",
+            "name": "Municipalidad de Villa Curuguaty"
+          }
+        },
+        "ocid": "ocds-03ad3f-494964-1",
+        "date": "2026-12-03T14:29:40-04:00",
+        "buyer": {
+          "id": "DNCP-SICP-CODE-3",
+          "name": "Municipalidad de Villa Curuguaty"
+        },
+        "planning": {
+          "identifier": "494964"
+        }
+      }
+    },
+    {
+      "ocid": "ocds-03ad3f-492034-1",
+      "releases": [
+        {
+          "date": "2026-12-03T14:22:26-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796307746"
+        },
+        {
+          "date": "2026-12-03T10:06:48-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796292408"
+        },
+        {
+          "date": "2026-12-03T08:22:42-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796286162"
+        },
+        {
+          "date": "2026-12-02T18:58:28-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796237908"
+        },
+        {
+          "date": "2026-12-02T13:56:56-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796219816"
+        },
+        {
+          "date": "2026-12-02T11:10:33-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796209833"
+        },
+        {
+          "date": "2026-12-02T08:51:33-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796201493.66708"
+        },
+        {
+          "date": "2026-12-01T14:56:45-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796137005"
+        },
+        {
+          "date": "2026-12-01T09:54:00-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796118840.016202"
+        },
+        {
+          "date": "2026-11-30T14:56:13-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796050573"
+        },
+        {
+          "date": "2026-11-30T10:01:40-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1796032900"
+        },
+        {
+          "date": "2026-11-27T09:31:59-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1795771919"
+        },
+        {
+          "date": "2026-11-26T16:28:38-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1795710518"
+        },
+        {
+          "date": "2026-11-17T09:58:24-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1794909504"
+        },
+        {
+          "date": "2026-11-16T10:02:45-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1794823365"
+        },
+        {
+          "date": "2026-11-13T08:57:47-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1794560267.624331"
+        },
+        {
+          "date": "2026-11-10T09:15:17-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1794302117"
+        },
+        {
+          "date": "2026-11-09T11:57:55-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1794225475"
+        },
+        {
+          "date": "2026-11-09T10:00:00-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1794218400"
+        },
+        {
+          "date": "2026-11-09T09:02:35-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1794214955"
+        },
+        {
+          "date": "2026-11-07T11:47:19-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1794052039"
+        },
+        {
+          "date": "2026-11-06T14:17:32-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793974652"
+        },
+        {
+          "date": "2026-11-06T09:50:34-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793958634"
+        },
+        {
+          "date": "2026-11-05T11:33:14-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793878394"
+        },
+        {
+          "date": "2026-11-04T13:39:51-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793799591"
+        },
+        {
+          "date": "2026-11-04T11:28:27-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793791707"
+        },
+        {
+          "date": "2026-11-03T18:23:01-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793730181"
+        },
+        {
+          "date": "2026-11-03T14:58:48-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793717928"
+        },
+        {
+          "date": "2026-11-02T16:24:59-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793636699"
+        },
+        {
+          "date": "2026-11-02T14:35:45-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793630145"
+        },
+        {
+          "date": "2026-11-02T10:03:41-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793613821"
+        },
+        {
+          "date": "2026-10-31T22:30:08-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793485808"
+        },
+        {
+          "date": "2026-10-30T17:29:23-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793381363"
+        },
+        {
+          "date": "2026-10-30T16:47:43-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793378863"
+        },
+        {
+          "date": "2026-10-29T17:50:51-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793296251"
+        },
+        {
+          "date": "2026-10-29T15:45:02-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793288702"
+        },
+        {
+          "date": "2026-10-29T09:41:39-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793266899"
+        },
+        {
+          "date": "2026-10-28T11:53:25-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793188405"
+        },
+        {
+          "date": "2026-10-28T08:52:55-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793177575"
+        },
+        {
+          "date": "2026-10-27T15:40:39-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793115639"
+        },
+        {
+          "date": "2026-10-27T10:54:42-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793098482"
+        },
+        {
+          "date": "2026-10-26T10:32:03-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793010723"
+        },
+        {
+          "date": "2026-10-26T10:04:50-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793009090"
+        },
+        {
+          "date": "2026-10-26T08:32:30-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1793003550"
+        },
+        {
+          "date": "2026-10-23T14:18:41-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792765121"
+        },
+        {
+          "date": "2026-10-23T11:40:59-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792755659"
+        },
+        {
+          "date": "2026-10-23T08:54:44-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792745684"
+        },
+        {
+          "date": "2026-10-22T11:12:35-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792667555"
+        },
+        {
+          "date": "2026-10-21T15:18:41-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792595921"
+        },
+        {
+          "date": "2026-10-21T11:27:56-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792582076"
+        },
+        {
+          "date": "2026-10-19T14:00:39-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792418439"
+        },
+        {
+          "date": "2026-10-19T09:27:43-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792402063.695939"
+        },
+        {
+          "date": "2026-10-15T15:48:16-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1792079296"
+        },
+        {
+          "date": "2026-10-12T14:01:26-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791813686"
+        },
+        {
+          "date": "2026-10-12T08:52:59-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791795179"
+        },
+        {
+          "date": "2026-10-10T07:41:35-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791618095.102239"
+        },
+        {
+          "date": "2026-10-09T15:38:26-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791560306"
+        },
+        {
+          "date": "2026-10-09T08:52:40-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791535960"
+        },
+        {
+          "date": "2026-10-08T11:28:27-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791458907"
+        },
+        {
+          "date": "2026-10-08T08:57:05-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791449825"
+        },
+        {
+          "date": "2026-10-07T17:26:01-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791393961"
+        },
+        {
+          "date": "2026-10-07T12:22:38-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791375758"
+        },
+        {
+          "date": "2026-10-06T17:22:38-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791307358"
+        },
+        {
+          "date": "2026-10-06T11:41:02-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791286862"
+        },
+        {
+          "date": "2026-10-05T19:15:43-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791227743"
+        },
+        {
+          "date": "2026-10-05T16:43:11-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791218591"
+        },
+        {
+          "date": "2026-10-05T11:58:21-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1791201501"
+        },
+        {
+          "date": "2026-10-02T17:32:31-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790962351"
+        },
+        {
+          "date": "2026-10-02T10:34:12-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790937252"
+        },
+        {
+          "date": "2026-10-01T16:16:14-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790871374"
+        },
+        {
+          "date": "2026-09-30T17:37:11-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790789831"
+        },
+        {
+          "date": "2026-09-30T11:22:51-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790767371"
+        },
+        {
+          "date": "2026-09-29T17:19:21-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790702361"
+        },
+        {
+          "date": "2026-09-27T12:43:41-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790513021"
+        },
+        {
+          "date": "2026-09-27T11:11:11-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790507471"
+        },
+        {
+          "date": "2026-09-25T17:13:47-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790356427"
+        },
+        {
+          "date": "2026-09-22T08:27:09-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1790065629"
+        },
+        {
+          "date": "2026-09-21T13:24:31-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1789997071"
+        },
+        {
+          "date": "2026-09-21T10:16:48-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1789985808"
+        },
+        {
+          "date": "2026-09-18T07:59:52-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1789718392"
+        },
+        {
+          "date": "2026-09-17T15:19:19-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1789658359"
+        },
+        {
+          "date": "2026-09-17T09:37:53-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1789637873"
+        },
+        {
+          "date": "2026-09-16T18:50:47-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1789584647"
+        },
+        {
+          "date": "2026-09-15T17:04:36-04:00",
+          "tag": [
+            "tender"
+          ],
+          "url": "https://www.contrataciones.gov.py/datos/api/v3/doc/ocds/releases/id/1f19d530-db12-6db2-a032-eb6bc7572411-1789491876"
+        }
+      ],
+      "compiledRelease": {
+        "tender": {
+          "id": "1f19d530-db12-6db2-a032-eb6bc7572411",
+          "title": "Lp2059-26 Proyecto de Ampliación de las Subestaciones Margen Derecha Itaipú y Villa Hayes",
+          "statusDetails": "En Convocatoria (Abierta)",
+          "mainProcurementCategoryDetails": "Obras - Servicios de Construccion y Mantenimiento",
+          "tenderPeriod": {
+            "startDate": "2026-09-15T17:04:33-04:00",
+            "endDate": "2026-12-18T09:00:00-04:00",
+            "durationInDays": 93
+          },
+          "procurementMethodDetails": "BID - Licitación Internacional",
+          "procuringEntity": {
+            "id": "DNCP-SICP-CODE-167",
+            "name": "Administración Nacional de Electricidad (ANDE)"
+          }
+        },
+        "ocid": "ocds-03ad3f-492034-1",
+        "date": "2026-12-03T14:22:26-04:00",
+        "buyer": {
+          "id": "DNCP-SICP-CODE-167",
+          "name": "Administración Nacional de Electricidad (ANDE)"
+        }
+      }
+    }
+  ],
+  "pagination": {
+    "total_items": 900,
+    "total_pages": 18,
+    "current_page": 1,
+    "items_per_page": 5,
+    "total_in_page": 5
+  }
+}
