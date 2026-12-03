@@ -72,3 +72,26 @@ export function parseDeadline(raw: string | null | undefined): {
     timezonePublished: false,
   };
 }
+
+/**
+ * `open` holds only notices whose published deadline is still ahead; `undated` counts those with no
+ * readable deadline, which cannot be confirmed open.
+ */
+export function splitByDeadline<T extends { deadline: string | null }>(
+  notices: T[],
+  now: Date = new Date()
+): { open: T[]; undated: number } {
+  const open: T[] = [];
+  let undated = 0;
+  for (const notice of notices) {
+    const raw = (notice.deadline ?? "").trim();
+    // TED also sends a date with a zone and no time ("2026-12-04+01:00"), which Date cannot parse.
+    const zoned = raw.match(/^(\d{4}-\d{2}-\d{2})(Z|[+-]\d{2}:\d{2})$/);
+    const closes = Date.parse(
+      (zoned ? `${zoned[1]}T23:59:59${zoned[2]}` : parseDeadline(raw).closingAtUtc) ?? ""
+    );
+    if (Number.isNaN(closes)) undated += 1;
+    else if (closes > now.getTime()) open.push(notice);
+  }
+  return { open, undated };
+}
