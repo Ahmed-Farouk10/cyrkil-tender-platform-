@@ -1,0 +1,22 @@
+{
+ "_note": "Hand-written from the documented response shape (https://open.gsa.gov/api/get-opportunities-public-api/); not captured from the live API.",
+ "ref": "W912-26-R-0001",
+ "responses": [
+  {
+   "totalRecords": 1,
+   "opportunitiesData": [
+    {
+     "noticeId": "0123456789abcdef0123456789abcdef",
+     "solicitationNumber": "W912-26-R-0001",
+     "title": "Pump Station Repair",
+     "postedDate": "2026-11-20",
+     "type": "Solicitation",
+     "baseType": "Solicitation",
+     "active": "Yes",
+     "responseDeadLine": "2027-02-15T17:00:00-05:00",
+     "uiLink": "https://sam.gov/opp/0123456789abcdef0123456789abcdef/view"
+    }
+   ]
+  }
+ ]
+}

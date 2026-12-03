@@ -1,0 +1,32 @@
+{
+ "ref": "BOAMP-26-106579",
+ "responses": [
+  {
+   "total_count": 2,
+   "results": [
+    {
+     "idweb": "26-117106",
+     "nature": "ANNULATION",
+     "dateparution": "2026-12-03",
+     "datelimitereponse": null,
+     "titulaire": null,
+     "annonce_lie": [
+      "26-106579"
+     ],
+     "url_avis": "https://www.boamp.fr/pages/avis/?q=idweb:26-117106",
+     "donnees": null
+    },
+    {
+     "idweb": "26-106579",
+     "nature": "APPEL_OFFRE",
+     "dateparution": "2026-11-03",
+     "datelimitereponse": "2026-12-03T12:00:00+00:00",
+     "titulaire": null,
+     "annonce_lie": null,
+     "url_avis": "https://www.boamp.fr/pages/avis/?q=idweb:26-106579",
+     "donnees": null
+    }
+   ]
+  }
+ ]
+}

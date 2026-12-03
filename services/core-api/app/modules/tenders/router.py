@@ -6,6 +6,13 @@ from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
+from app.modules.alerts.router import require_dispatch_token
+from app.modules.tenders.refresh_service import (
+    DueRefreshResponse,
+    ObservedRequest,
+    ObservedResponse,
+    RefreshService,
+)
 from app.modules.tenders.service import (
     ImportLiveTenderRequest,
     ImportLiveTenderResponse,
@@ -17,6 +24,31 @@ from app.modules.tenders.service import (
 
 router = APIRouter(prefix="/api/v1/tenders", tags=["tenders"])
 _service = TenderService()
+_refresh_service = RefreshService()
+internal_router = APIRouter(
+    prefix="/api/v1/internal/tenders",
+    tags=["tender-refresh"],
+    dependencies=[Depends(require_dispatch_token)],
+)
+
+
+@internal_router.get("/due-refresh", response_model=DueRefreshResponse)
+async def list_tenders_due_for_refresh(
+    limit: int = Query(20, ge=1, le=50),
+    session: AsyncSession = Depends(get_db_session),
+) -> DueRefreshResponse:
+    """Open imported tenders of all tenants, least recently checked first."""
+    return await _refresh_service.list_due(session, limit)
+
+
+@internal_router.post("/{tender_id}/observed", response_model=ObservedResponse)
+async def record_observed_notice(
+    tender_id: UUID,
+    payload: ObservedRequest,
+    session: AsyncSession = Depends(get_db_session),
+) -> ObservedResponse:
+    """Apply the newest official notice facts to one tender, under that tenant's RLS context."""
+    return await _refresh_service.record_observation(session, tender_id, payload)
 
 
 @router.get("", response_model=TenderListResponse)

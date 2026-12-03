@@ -24,6 +24,7 @@ _PURGE_TEST_ROWS = (
     f"DELETE FROM tender_documents WHERE tender_version_id IN ({_V})",
     f"DELETE FROM bid_sections WHERE tender_id IN ({_T})",
     f"DELETE FROM outbox_events WHERE tender_id IN ({_T})",
+    f"DELETE FROM market_award_records WHERE tender_id IN ({_T})",
     f"DELETE FROM tender_versions WHERE tender_id IN ({_T})",
     "DELETE FROM outbox_events WHERE tenant_id IN (SELECT id FROM tenants WHERE name LIKE 'TEST-Outbox %')",
     "DELETE FROM tenants WHERE name LIKE 'TEST-Outbox %'",

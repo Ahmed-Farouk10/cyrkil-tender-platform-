@@ -1,0 +1,119 @@
+{
+ "ref": "519659-2026",
+ "responses": [
+  {
+   "notices": [
+    {
+     "deadline-receipt-tender-date-lot": [
+      "2026-09-03+02:00",
+      "2026-09-03+02:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "519659-2026",
+     "publication-date": "2026-07-28+02:00",
+     "procedure-identifier": "fae1fef7-9809-4e79-9768-4c6cdc85cb06",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/519659-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/519659-2026"
+      }
+     }
+    }
+   ],
+   "totalNoticeCount": 1,
+   "iterationNextToken": null,
+   "timedOut": false
+  },
+  {
+   "notices": [
+    {
+     "notice-type": "can-standard",
+     "publication-number": "839466-2026",
+     "winner-selection-status": [
+      "selec-w",
+      "clos-nw"
+     ],
+     "total-value-cur": [
+      "PLN"
+     ],
+     "publication-date": "2026-12-03+01:00",
+     "winner-decision-date": [
+      "2026-11-04+01:00"
+     ],
+     "procedure-identifier": "fae1fef7-9809-4e79-9768-4c6cdc85cb06",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/839466-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/839466-2026"
+      }
+     },
+     "winner-name": {
+      "pol": [
+       "Driventic sp. z o.o."
+      ]
+     },
+     "total-value": 1599670,
+     "tender-value-cur": [
+      "PLN"
+     ],
+     "tender-value": [
+      "1599670"
+     ]
+    },
+    {
+     "change-reason-code": "update-add",
+     "deadline-receipt-tender-date-lot": [
+      "2026-09-22+02:00",
+      "2026-09-22+02:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "628415-2026",
+     "publication-date": "2026-09-11+02:00",
+     "procedure-identifier": "fae1fef7-9809-4e79-9768-4c6cdc85cb06",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/628415-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/628415-2026"
+      }
+     }
+    },
+    {
+     "change-reason-code": "update-add",
+     "deadline-receipt-tender-date-lot": [
+      "2026-09-16+02:00",
+      "2026-09-16+02:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "597944-2026",
+     "publication-date": "2026-08-31+02:00",
+     "procedure-identifier": "fae1fef7-9809-4e79-9768-4c6cdc85cb06",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/597944-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/597944-2026"
+      }
+     }
+    },
+    {
+     "deadline-receipt-tender-date-lot": [
+      "2026-09-03+02:00",
+      "2026-09-03+02:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "519659-2026",
+     "publication-date": "2026-07-28+02:00",
+     "procedure-identifier": "fae1fef7-9809-4e79-9768-4c6cdc85cb06",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/519659-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/519659-2026"
+      }
+     }
+    }
+   ],
+   "totalNoticeCount": 4,
+   "iterationNextToken": null,
+   "timedOut": false
+  }
+ ]
+}

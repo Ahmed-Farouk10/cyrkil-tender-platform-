@@ -20,6 +20,7 @@ from app.modules.governance.router import router as governance_router
 from app.modules.partners.router import router as partners_router
 from app.modules.readiness.router import router as readiness_router
 from app.modules.suppliers.router import router as suppliers_router
+from app.modules.tenders.router import internal_router as tender_refresh_router
 from app.modules.tenders.router import router as tenders_router
 from app.modules.users.router import router as users_router
 
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
             return JSONResponse(status_code=503, content={"ai_worker": {"status": "unreachable"}})
 
     application.include_router(tenders_router)
+    application.include_router(tender_refresh_router)
     application.include_router(governance_router)
     application.include_router(diff_router)
     application.include_router(audit_router)

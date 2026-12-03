@@ -180,6 +180,15 @@ export function pickLocalizedText(
   return null;
 }
 
+function tedUrl(notice: Record<string, unknown>, pubNum: string): string {
+  const links = notice["links"] as { html?: Record<string, string> } | undefined;
+  return (
+    links?.html?.ENG ??
+    links?.html?.FRA ??
+    `https://ted.europa.eu/en/notice/-/detail/${encodeURIComponent(pubNum)}`
+  );
+}
+
 async function fetchTedNotices(
   q: string,
   countryIso2: string,
@@ -279,11 +288,7 @@ async function fetchTedNotices(
       ? n["deadline-receipt-tender-date-lot"].map(String)
       : [];
 
-    const links = n["links"] as { html?: Record<string, string> } | undefined;
-    const officialUrl =
-      links?.html?.ENG ??
-      links?.html?.FRA ??
-      `https://ted.europa.eu/en/notice/-/detail/${encodeURIComponent(pubNum)}`;
+    const officialUrl = tedUrl(n, pubNum);
 
     return {
       id: `ted-${pubNum}`,
@@ -375,6 +380,34 @@ async function fetchBoampNotices(
   };
 }
 
+interface WorldBankNotice {
+  id?: string;
+  notice_type?: string;
+  project_id?: string;
+  project_name?: string;
+  bid_description?: string;
+  bid_reference_no?: string;
+  project_ctry_name?: string;
+  project_ctry_code?: string;
+  noticedate?: string;
+  submission_date?: string;
+  submission_deadline_date?: string;
+  submission_deadline_time?: string;
+  procurement_method_code?: string;
+  procurement_group?: string;
+  contact_organization?: string;
+}
+
+/** World Bank publishes buyer-local time with no zone, so none is appended. */
+function worldBankDeadline(n: WorldBankNotice): string | null {
+  const date = n.submission_deadline_date?.slice(0, 10) ?? null;
+  return date && n.submission_deadline_time ? `${date}T${n.submission_deadline_time}:00` : date;
+}
+
+function worldBankUrl(id: string): string {
+  return `https://projects.worldbank.org/en/projects-operations/procurement-detail/${encodeURIComponent(id)}`;
+}
+
 async function fetchWorldBankNotices(
   q: string,
   countryIso2: string,
@@ -407,24 +440,7 @@ async function fetchWorldBankNotices(
       }
     );
     if (!res.ok) throw new Error(`World Bank API returned ${res.status}`);
-    return (await res.json()) as {
-      total?: number;
-      procnotices?: Array<{
-        id?: string;
-        project_name?: string;
-        bid_description?: string;
-        bid_reference_no?: string;
-        project_ctry_name?: string;
-        project_ctry_code?: string;
-        noticedate?: string;
-        submission_date?: string;
-        submission_deadline_date?: string;
-        submission_deadline_time?: string;
-        procurement_method_code?: string;
-        procurement_group?: string;
-        contact_organization?: string;
-      }>;
-    };
+    return (await res.json()) as { total?: number; procnotices?: WorldBankNotice[] };
   };
 
   let data = await queryWb(true);
@@ -443,12 +459,7 @@ async function fetchWorldBankNotices(
       n.project_name && n.bid_description
         ? `${n.project_name} — ${n.bid_description}`
         : title;
-    const deadlineDate = n.submission_deadline_date?.slice(0, 10) ?? null;
-    // World Bank publishes buyer-local time with no zone, so none is appended.
-    const deadline =
-      deadlineDate && n.submission_deadline_time
-        ? `${deadlineDate}T${n.submission_deadline_time}:00`
-        : deadlineDate;
+    const deadline = worldBankDeadline(n);
 
     const ctry =
       countryIso2 !== "ALL"
@@ -470,7 +481,7 @@ async function fetchWorldBankNotices(
       ) as string[],
       published_on: n.submission_date?.slice(0, 10) ?? null,
       deadline,
-      official_url: `https://projects.worldbank.org/en/projects-operations/procurement-detail/${encodeURIComponent(id)}`,
+      official_url: worldBankUrl(id),
     };
   });
 
@@ -490,6 +501,12 @@ interface SamOpportunity {
   naicsCode?: string | null;
   uiLink?: string | null;
   active?: string;
+  type?: string | null;
+  award?: {
+    date?: string | null;
+    amount?: string | number | null;
+    awardee?: { name?: string | null } | null;
+  } | null;
   placeOfPerformance?: { country?: { code?: string | null } | null } | null;
 }
 
@@ -499,17 +516,18 @@ function samDate(d: Date): string {
 }
 
 /** SAM.gov Get Opportunities Public API v2: https://open.gsa.gov/api/get-opportunities-public-api/ */
-async function querySamGov(
+async function requestSamGov(
   filter: Record<string, string>,
-  limit: number
-): Promise<PortalPage> {
+  limit: number,
+  lookbackDays: number
+): Promise<{ total: number; rows: SamOpportunity[] }> {
   const apiKey = process.env.SAM_GOV_API_KEY?.trim();
   if (!apiKey) throw new Error(SAM_KEY_MISSING);
 
   const now = new Date();
   const params = new URLSearchParams({
     api_key: apiKey,
-    postedFrom: samDate(new Date(now.getTime() - SAM_LOOKBACK_DAYS * 86_400_000)),
+    postedFrom: samDate(new Date(now.getTime() - lookbackDays * 86_400_000)),
     postedTo: samDate(now),
     limit: String(Math.min(Math.max(limit, 1), 1000)), // the API rejects limit > 1000
     offset: "0",
@@ -521,7 +539,7 @@ async function querySamGov(
     `${process.env.SAM_GOV_API_BASE_URL?.trim() || "https://api.sam.gov/opportunities/v2/search"}?${params.toString()}`,
     { method: "GET", headers: { Accept: "application/json" } }
   );
-  if (res.status === 404) return { total: 0, items: [] }; // documented as "no data found"
+  if (res.status === 404) return { total: 0, rows: [] }; // documented as "no data found"
   if (!res.ok) throw new Error(`SAM.gov API returned ${res.status}`);
 
   const data = (await res.json()) as {
@@ -531,15 +549,29 @@ async function querySamGov(
   if (!Array.isArray(data.opportunitiesData)) {
     throw new Error("SAM.gov API returned an unexpected response");
   }
+  const rows = data.opportunitiesData;
+  return { total: Number(data.totalRecords ?? rows.length), rows };
+}
 
-  const items: LivePortalNotice[] = data.opportunitiesData
+function samUrl(r: SamOpportunity): string {
+  const uiLink = r.uiLink?.trim() ?? "";
+  return uiLink.startsWith("https://")
+    ? uiLink
+    : `https://sam.gov/opp/${encodeURIComponent(String(r.noticeId))}/view`;
+}
+
+async function querySamGov(
+  filter: Record<string, string>,
+  limit: number
+): Promise<PortalPage> {
+  const { total, rows } = await requestSamGov(filter, limit, SAM_LOOKBACK_DAYS);
+  const items: LivePortalNotice[] = rows
     .filter((r) => r.noticeId && r.active !== "No")
     .map((r) => {
       const id = String(r.noticeId);
       const solnum = r.solicitationNumber?.trim() ?? "";
       const title = r.title?.trim() || `SAM.gov Opportunity ${id}`;
       const org = r.fullParentPathName?.trim() || "U.S. Federal Agency";
-      const uiLink = r.uiLink?.trim() ?? "";
       return {
         id: `sam-${id}`,
         portal: "SAM_GOV",
@@ -552,13 +584,11 @@ async function querySamGov(
         cpv_codes: r.naicsCode ? [`NAICS ${r.naicsCode}`] : ["US-FED"],
         published_on: r.postedDate?.slice(0, 10) ?? null,
         deadline: r.responseDeadLine ?? null,
-        official_url: uiLink.startsWith("https://")
-          ? uiLink
-          : `https://sam.gov/opp/${encodeURIComponent(id)}/view`,
+        official_url: samUrl(r),
       };
     });
 
-  return { total: Number(data.totalRecords ?? items.length), items };
+  return { total, items };
 }
 
 function fetchSamGovNotices(q: string, limit: number): Promise<PortalPage> {
@@ -762,4 +792,334 @@ export function buildTrustedImportPayload(
     official_source_url: notice.official_url,
     clauses: aiSignals?.clauses ?? [],
   };
+}
+
+export type NoticeKind = "INITIAL" | "CORRIGENDUM" | "CANCELLED" | "AWARDED" | "ARCHIVED";
+
+export interface ObservedAward {
+  winner_name: string | null;
+  amount: string | null;
+  currency: string | null;
+  award_date: string | null;
+  notice_ref: string;
+}
+
+/** Facts read from the newest official notice of a procedure; body of core-api `/observed`. */
+export interface ObservedNotice {
+  /** null = the newest notice states no readable deadline, which never means "removed". */
+  closing_at_utc: string | null;
+  closing_time_published: boolean;
+  timezone_published: boolean;
+  notice_kind: NoticeKind;
+  source_notice_ref: string;
+  official_url: string;
+  raw_sha256: string;
+  award?: ObservedAward;
+}
+
+const LOOKUP_LIMIT = 50;
+const SAM_LOOKUP_DAYS = 364; // postedFrom/postedTo are mandatory and at most one year apart
+
+async function observe(
+  raw: unknown,
+  kind: NoticeKind,
+  ref: string,
+  url: string,
+  deadline: string | null,
+  award?: ObservedAward
+): Promise<ObservedNotice> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(raw)));
+  const dl = parseDeadline(deadline);
+  return {
+    closing_at_utc: dl.closingAtUtc,
+    closing_time_published: dl.closingTimePublished,
+    timezone_published: dl.timezonePublished,
+    notice_kind: kind,
+    source_notice_ref: ref,
+    official_url: url,
+    raw_sha256: Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join(""),
+    ...(award ? { award } : {}),
+  };
+}
+
+const asList = (value: unknown): string[] =>
+  value == null ? [] : (Array.isArray(value) ? value : [value]).map(String);
+
+const joinNames = (names: string[]): string | null =>
+  [...new Set(names.map((n) => n.trim()).filter(Boolean))].join("; ") || null;
+
+const decimalString = (value: unknown): string | null => {
+  const text = typeof value === "number" || typeof value === "string" ? String(value).trim() : "";
+  return /^\d{1,14}(\.\d+)?$/.test(text) ? text : null;
+};
+
+const isoDate = (value: unknown): string | null =>
+  typeof value === "string" ? (value.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? null) : null;
+
+async function searchTedLookup(query: string, limit: number): Promise<Array<Record<string, unknown>>> {
+  const res = await portalFetch("https://api.ted.europa.eu/v3/notices/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      query,
+      scope: "ALL",
+      fields: [
+        "publication-number",
+        "procedure-identifier",
+        "notice-type",
+        "publication-date",
+        "deadline-receipt-tender-date-lot",
+        "change-reason-code",
+        "winner-name",
+        "winner-selection-status",
+        "winner-decision-date",
+        "total-value",
+        "total-value-cur",
+        "tender-value",
+        "tender-value-cur",
+        "links",
+      ],
+      page: 1,
+      limit,
+    }),
+  });
+  if (!res.ok) throw new Error(`TED API returned ${res.status}`);
+  const data = (await res.json()) as { notices?: Array<Record<string, unknown>> };
+  return data.notices ?? [];
+}
+
+function tedAward(n: Record<string, unknown>, pubNum: string): ObservedAward {
+  const names = n["winner-name"] as Record<string, unknown> | undefined;
+  const tenderValues = asList(n["tender-value"]);
+  const [value, currencies] =
+    n["total-value"] != null
+      ? [n["total-value"], n["total-value-cur"]]
+      : [tenderValues.length === 1 ? tenderValues[0] : null, n["tender-value-cur"]];
+  const amount = decimalString(value);
+  return {
+    winner_name: joinNames(asList(Object.values(names ?? {})[0])),
+    amount,
+    currency: amount ? (asList(currencies)[0] ?? null) : null,
+    award_date: isoDate(asList(n["winner-decision-date"])[0]),
+    notice_ref: pubNum,
+  };
+}
+
+async function lookupTedUpdates(ref: string): Promise<ObservedNotice | null> {
+  if (!LIVE_PORTAL_REF_PATTERNS.TED_EU.test(ref)) return null;
+  const [own] = await searchTedLookup(`publication-number = ${ref}`, 1);
+  if (!own) return null;
+  const procedure = String(own["procedure-identifier"] ?? "");
+  const chain = /^[A-Za-z0-9-]+$/.test(procedure)
+    ? await searchTedLookup(`procedure-identifier = ${procedure} SORT BY PD DESC`, LOOKUP_LIMIT)
+    : [own]; // notices without a procedure identifier cannot be followed
+  const order = (n: Record<string, unknown>) => {
+    const [seq, year] = String(n["publication-number"]).split("-");
+    return `${isoDate(n["publication-date"])} ${year} ${seq.padStart(10, "0")}`;
+  };
+  const newest = [...chain].sort((a, b) => order(b).localeCompare(order(a)))[0] ?? own;
+
+  const pubNum = String(newest["publication-number"]);
+  const reasons = asList(newest["change-reason-code"]);
+  const winners = asList(newest["winner-selection-status"]);
+  let kind: NoticeKind = "INITIAL";
+  if (reasons.includes("cancel")) {
+    kind = "CANCELLED";
+  } else if (String(newest["notice-type"]).startsWith("can-")) {
+    // shortcut: a result notice for one lot marks the whole tender; track lots once tenders have them.
+    if (newest["winner-name"] || winners.includes("selec-w")) kind = "AWARDED";
+    else if (winners.length > 0 && winners.every((w) => w === "clos-nw")) kind = "ARCHIVED";
+  } else if (reasons.length > 0 && pubNum !== ref) {
+    kind = "CORRIGENDUM";
+  }
+  return observe(
+    newest,
+    kind,
+    pubNum,
+    tedUrl(newest, pubNum),
+    asList(newest["deadline-receipt-tender-date-lot"])[0] ?? null, // the same lot the import reads
+    kind === "AWARDED" ? tedAward(newest, pubNum) : undefined
+  );
+}
+
+interface BoampRecord {
+  idweb?: string;
+  nature?: string;
+  dateparution?: string;
+  datelimitereponse?: string | null;
+  titulaire?: string[] | null;
+  donnees?: string | null;
+  url_avis?: string | null;
+}
+
+const BOAMP_UPDATE_NATURES = ["RECTIFICATIF", "MODIFICATION", "ANNULATION", "ATTRIBUTION"];
+
+/** The new reception date, only where the MAPA schema states it as a field. */
+function boampNewDeadline(donnees: string | null | undefined): string | null {
+  // unverified: other schemas (FNSimple, eForms) give a changed deadline as free text only; not read.
+  try {
+    const infos = JSON.parse(donnees ?? "")?.MAPA?.rectificatif?.infosRectif;
+    const change = [infos].flat().find((i) => i?.rubDelais === "ReceptionOffres");
+    return typeof change?.lireDate === "string" ? change.lireDate : null;
+  } catch {
+    return null;
+  }
+}
+
+async function lookupBoampUpdates(ref: string): Promise<ObservedNotice | null> {
+  if (!LIVE_PORTAL_REF_PATTERNS.BOAMP_FR.test(ref)) return null;
+  const idweb = ref.slice("BOAMP-".length);
+  const params = new URLSearchParams({
+    where: `idweb="${idweb}" or annonce_lie="${idweb}"`,
+    select: "idweb,nature,dateparution,datelimitereponse,titulaire,annonce_lie,url_avis,donnees",
+    order_by: "dateparution DESC",
+    limit: String(LOOKUP_LIMIT),
+  });
+  const res = await portalFetch(
+    `https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?${params.toString()}`,
+    { method: "GET", headers: { Accept: "application/json" } }
+  );
+  if (!res.ok) throw new Error(`BOAMP API returned ${res.status}`);
+  const data = (await res.json()) as { results?: BoampRecord[] };
+
+  const order = (r: BoampRecord) => `${r.dateparution} ${r.idweb}`;
+  const newest = (data.results ?? [])
+    .filter((r) => r.idweb === idweb || BOAMP_UPDATE_NATURES.includes(r.nature ?? ""))
+    .sort((a, b) => order(b).localeCompare(order(a), "en", { numeric: true }))[0];
+  if (!newest?.idweb) return null;
+
+  const isOwn = newest.idweb === idweb;
+  const holders = newest.titulaire ?? [];
+  let kind: NoticeKind = "INITIAL";
+  if (newest.nature === "ANNULATION") {
+    kind = "CANCELLED";
+  } else if (newest.nature === "ATTRIBUTION" || (newest.nature === "MODIFICATION" && holders.length > 0)) {
+    kind = "AWARDED"; // a modification naming a holder is only published once the contract is awarded
+  } else if (!isOwn) {
+    kind = "CORRIGENDUM";
+  }
+
+  return observe(
+    newest,
+    kind,
+    newest.idweb,
+    newest.url_avis?.trim() || `https://www.boamp.fr/pages/avis/?q=idweb:${encodeURIComponent(newest.idweb)}`,
+    isOwn ? (newest.datelimitereponse ?? null) : boampNewDeadline(newest.donnees),
+    // unverified: award amount and decision date are not dataset fields; not read.
+    kind === "AWARDED"
+      ? { winner_name: joinNames(holders), amount: null, currency: null, award_date: null, notice_ref: newest.idweb }
+      : undefined
+  );
+}
+
+async function searchWorldBankLookup(filter: Record<string, string>): Promise<WorldBankNotice[]> {
+  const params = new URLSearchParams({
+    format: "json",
+    rows: String(LOOKUP_LIMIT),
+    srt: "noticedate",
+    order: "desc",
+    ...filter,
+  });
+  const res = await portalFetch(`https://search.worldbank.org/api/v2/procnotices?${params.toString()}`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`World Bank API returned ${res.status}`);
+  return ((await res.json()) as { procnotices?: WorldBankNotice[] }).procnotices ?? [];
+}
+
+/** Notices of one procurement share project_id + bid_reference_no. */
+async function lookupWorldBankUpdates(ref: string): Promise<ObservedNotice | null> {
+  let bidRef = ref;
+  let project: string | undefined;
+  let matches: WorldBankNotice[] = [];
+  if (/^OP\d+$/.test(ref)) {
+    const own = (await searchWorldBankLookup({ id: ref })).find((n) => n.id === ref);
+    if (!own) return null;
+    matches = [own];
+    bidRef = own.bid_reference_no?.trim() ?? "";
+    project = own.project_id;
+  }
+  if (bidRef) {
+    const found = (await searchWorldBankLookup({ qterm: bidRef })).filter(
+      (n) => n.bid_reference_no?.trim() === bidRef && (!project || n.project_id === project)
+    );
+    if (found.length > 0) matches = found;
+  }
+  // The same reference under two projects cannot be told apart from external_ref alone.
+  if (new Set(matches.map((n) => n.project_id)).size !== 1) return null;
+
+  const order = (n: WorldBankNotice) => Date.parse(n.noticedate ?? "") || 0;
+  const newest = matches.sort((a, b) => order(b) - order(a) || String(b.id).localeCompare(String(a.id)))[0];
+  const id = String(newest.id);
+  const awarded = newest.notice_type === "Contract Award";
+  return observe(
+    newest,
+    awarded ? "AWARDED" : "INITIAL",
+    id,
+    worldBankUrl(id),
+    worldBankDeadline(newest),
+    // unverified: winner and value exist only inside the notice HTML, which is not parsed.
+    awarded ? { winner_name: null, amount: null, currency: null, award_date: null, notice_ref: id } : undefined
+  );
+}
+
+async function lookupSamGovUpdates(ref: string): Promise<ObservedNotice | null> {
+  const query = async (filter: Record<string, string>) =>
+    (await requestSamGov(filter, LOOKUP_LIMIT, SAM_LOOKUP_DAYS)).rows.filter((r) => r.noticeId);
+  // external_ref is either a noticeId or a solicitation number.
+  const byId = /^[a-f0-9]{32}$/i.test(ref) ? await query({ noticeid: ref }) : [];
+  const solnum = byId.length > 0 ? byId[0].solicitationNumber?.trim() : ref;
+  const chain = solnum ? await query({ solnum }) : [];
+  const rows = (chain.length > 0 ? chain : byId).sort((a, b) =>
+    (b.postedDate ?? "").localeCompare(a.postedDate ?? "")
+  );
+  if (rows.length === 0) return null;
+
+  // The unfiltered solicitation lookup already returns award notices, so no ptype=a call is needed.
+  const awardNotice = rows.find((r) => r.type === "Award Notice");
+  const newest = awardNotice ?? rows[0];
+  const id = String(newest.noticeId);
+  // unverified: no live key, so these fields follow the documentation only. The documentation
+  // describes no cancellation marker and no award currency, so neither is read.
+  const kind: NoticeKind = awardNotice ? "AWARDED" : newest.active === "No" ? "ARCHIVED" : "INITIAL";
+  const award = awardNotice?.award;
+  return observe(
+    newest,
+    kind,
+    id,
+    samUrl(newest),
+    newest.responseDeadLine ?? null,
+    award
+      ? {
+          winner_name: award.awardee?.name?.trim() || null,
+          amount: decimalString(award.amount),
+          currency: null,
+          award_date: isoDate(award.date),
+          notice_ref: id,
+        }
+      : undefined
+  );
+}
+
+/**
+ * Newest official state of an imported procedure, or null when the portal returns nothing usable.
+ * Throws when the portal is unreachable. TED, BOAMP and World Bank lookups have no date cutoff.
+ */
+export async function lookupProcedureUpdates(
+  portal: LivePortalId,
+  externalRef: string
+): Promise<ObservedNotice | null> {
+  switch (portal) {
+    case "TED_EU":
+      return lookupTedUpdates(externalRef);
+    case "BOAMP_FR":
+      return lookupBoampUpdates(externalRef);
+    case "WORLD_BANK":
+      return lookupWorldBankUpdates(externalRef);
+    case "SAM_GOV":
+      return lookupSamGovUpdates(externalRef);
+    default:
+      return null;
+  }
 }

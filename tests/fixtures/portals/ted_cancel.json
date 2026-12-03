@@ -1,0 +1,71 @@
+{
+ "ref": "775702-2026",
+ "responses": [
+  {
+   "notices": [
+    {
+     "deadline-receipt-tender-date-lot": [
+      "2026-12-07+01:00",
+      "2026-12-07+01:00",
+      "2026-12-07+01:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "775702-2026",
+     "publication-date": "2026-11-09+01:00",
+     "procedure-identifier": "8f68a711-1df5-4175-bf5f-0e7222ece2f4",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/775702-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/775702-2026"
+      }
+     }
+    }
+   ],
+   "totalNoticeCount": 1,
+   "iterationNextToken": null,
+   "timedOut": false
+  },
+  {
+   "notices": [
+    {
+     "change-reason-code": "cancel",
+     "deadline-receipt-tender-date-lot": [
+      "2026-12-07+01:00",
+      "2026-12-07+01:00",
+      "2026-12-07+01:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "839625-2026",
+     "publication-date": "2026-12-03+01:00",
+     "procedure-identifier": "8f68a711-1df5-4175-bf5f-0e7222ece2f4",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/839625-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/839625-2026"
+      }
+     }
+    },
+    {
+     "deadline-receipt-tender-date-lot": [
+      "2026-12-07+01:00",
+      "2026-12-07+01:00",
+      "2026-12-07+01:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "775702-2026",
+     "publication-date": "2026-11-09+01:00",
+     "procedure-identifier": "8f68a711-1df5-4175-bf5f-0e7222ece2f4",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/775702-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/775702-2026"
+      }
+     }
+    }
+   ],
+   "totalNoticeCount": 2,
+   "iterationNextToken": null,
+   "timedOut": false
+  }
+ ]
+}

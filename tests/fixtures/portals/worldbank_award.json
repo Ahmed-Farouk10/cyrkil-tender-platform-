@@ -1,0 +1,47 @@
+{
+ "ref": "SO-NEC-528742-CS-CQS",
+ "responses": [
+  {
+   "rows": 50,
+   "os": "0",
+   "page": "1",
+   "total": "2",
+   "procnotices": [
+    {
+     "id": "OP00484894",
+     "notice_type": "Contract Award",
+     "noticedate": "01-Dec-2026",
+     "notice_lang_name": "English",
+     "notice_status": "Published",
+     "project_ctry_name": "Somalia, Federal Republic of",
+     "project_id": "P171160",
+     "project_name": "Somali Integrated Statistics and Economic Planning Capacity Building",
+     "bid_reference_no": "SO-NEC-528742-CS-CQS",
+     "bid_description": "Consultancy Firm for Economic Resilience under Climate Pressure Study",
+     "procurement_group": "CS",
+     "procurement_method_code": "CQS",
+     "procurement_method_name": "Consultant Qualification  Selection",
+     "submission_date": "2026-12-01T00:00:00Z"
+    },
+    {
+     "id": "OP00422555",
+     "notice_type": "Request for Expression of Interest",
+     "noticedate": "26-Jan-2026",
+     "notice_lang_name": "English",
+     "notice_status": "Published",
+     "submission_deadline_date": "2026-02-12T00:00:00Z",
+     "submission_deadline_time": "04:00",
+     "project_ctry_name": "Somalia, Federal Republic of",
+     "project_id": "P171160",
+     "project_name": "Somali Integrated Statistics and Economic Planning Capacity Building",
+     "bid_reference_no": "SO-NEC-528742-CS-CQS",
+     "bid_description": "Consultancy Firm for Economic Resilience under Climate Pressure Study",
+     "procurement_group": "CS",
+     "procurement_method_code": "CQS",
+     "procurement_method_name": "Consultant Qualification  Selection",
+     "submission_date": "2026-01-26T00:00:00Z"
+    }
+   ]
+  }
+ ]
+}

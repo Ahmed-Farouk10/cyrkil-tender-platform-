@@ -85,6 +85,7 @@ services:
       - analytics-duckdb
     environment:
       CORE_API_URL: http://core-api:8000
+      OUTBOX_DISPATCH_TOKEN: ${OUTBOX_DISPATCH_TOKEN:-}
       SAM_GOV_API_KEY: ${SAM_GOV_API_KEY:-}
       SAM_GOV_API_BASE_URL: ${SAM_GOV_API_BASE_URL:-https://api.sam.gov/opportunities/v2/search}
       ANALYTICS_URL: http://analytics-duckdb:8003

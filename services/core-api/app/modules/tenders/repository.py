@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -32,8 +33,58 @@ _DEFAULT_BID_SECTIONS = (
 )
 
 
+def normalize_buyer_name(name: str) -> str:
+    """Buyer identity within a country: trimmed, whitespace-collapsed, case-insensitive."""
+    return " ".join(name.split()).casefold()
+
+
+# Stand-in names livePortals.ts uses when a portal publishes no buyer; they identify nobody.
+PLACEHOLDER_BUYER_NAMES = frozenset(
+    normalize_buyer_name(n)
+    for n in (
+        "EU Public Contracting Authority",
+        "Acheteur Public (France)",
+        "World Bank Project Authority",
+        "U.S. Federal Agency",
+    )
+)
+
+
 class TenderRepository:
     """Repository for querying tenders, versions, and clauses."""
+
+    async def find_or_create_buyer(
+        self, session: AsyncSession, tenant_id: UUID, legal_name: str, country_code: str, external_ref: str
+    ) -> Buyer:
+        """One buyer per normalized name and country; call under the tenant's RLS context."""
+        key = normalize_buyer_name(legal_name)
+        if key in PLACEHOLDER_BUYER_NAMES:
+            # An unnamed buyer is never merged with another tender's unnamed buyer.
+            key = f"{key}|{external_ref}"
+        # shortcut: compares in Python; add a normalized column once a tenant has thousands of buyers per country.
+        stmt = (
+            select(Buyer)
+            .where(Buyer.tenant_id == tenant_id, Buyer.country_code == country_code)
+            .order_by(Buyer.vat_or_siret.is_(None), Buyer.canonical_buyer_id)
+        )
+        for buyer in (await session.execute(stmt)).scalars():
+            if "|" not in key and normalize_buyer_name(buyer.legal_name) == key:
+                return buyer
+        canonical_id = f"{country_code}-NAME-{hashlib.sha256(key.encode('utf-8')).hexdigest()[:32]}"
+        # The unique canonical id makes concurrent imports of a new buyer converge on one row.
+        await session.execute(
+            pg_insert(Buyer)
+            .values(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                canonical_buyer_id=canonical_id,
+                legal_name=legal_name,
+                country_code=country_code,
+            )
+            .on_conflict_do_nothing(index_elements=[Buyer.tenant_id, Buyer.canonical_buyer_id])
+        )
+        created = select(Buyer).where(Buyer.tenant_id == tenant_id, Buyer.canonical_buyer_id == canonical_id)
+        return (await session.execute(created)).scalar_one()
 
     async def search_tenders(
         self,
@@ -218,23 +269,9 @@ class TenderRepository:
         if existing is not None:
             return existing, False, 0
 
-        canonical_buyer_id = f"{buyer_country[:2].upper()}-{external_ref[:24]}"
-        buyer_stmt = select(Buyer).where(
-            Buyer.tenant_id == tenant_id,
-            Buyer.canonical_buyer_id == canonical_buyer_id,
+        buyer = await self.find_or_create_buyer(
+            session, tenant_id, buyer_name, buyer_country[:2].upper(), external_ref
         )
-        buyer = (await session.execute(buyer_stmt)).scalar_one_or_none()
-        if buyer is None:
-            buyer = Buyer(
-                id=uuid4(),
-                tenant_id=tenant_id,
-                canonical_buyer_id=canonical_buyer_id,
-                legal_name=buyer_name,
-                vat_or_siret=None,
-                country_code=buyer_country[:2].upper(),
-            )
-            session.add(buyer)
-            await session.flush()
 
         tender_id = uuid4()
         version_id = uuid4()

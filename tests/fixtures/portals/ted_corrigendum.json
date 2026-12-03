@@ -1,0 +1,86 @@
+{
+ "ref": "832260-2026",
+ "responses": [
+  {
+   "notices": [
+    {
+     "deadline-receipt-tender-date-lot": [
+      "2026-12-17+01:00",
+      "2026-12-17+01:00",
+      "2026-12-17+01:00",
+      "2026-12-17+01:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "832260-2026",
+     "total-value-cur": [
+      "PLN"
+     ],
+     "publication-date": "2026-12-01+01:00",
+     "procedure-identifier": "42812a2d-2661-4fc6-9c7d-a7da313fc8f3",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/832260-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/832260-2026"
+      }
+     },
+     "total-value": 5653665.3
+    }
+   ],
+   "totalNoticeCount": 1,
+   "iterationNextToken": null,
+   "timedOut": false
+  },
+  {
+   "notices": [
+    {
+     "change-reason-code": "update-add",
+     "deadline-receipt-tender-date-lot": [
+      "2026-12-17+01:00",
+      "2026-12-17+01:00",
+      "2026-12-17+01:00",
+      "2026-12-17+01:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "839595-2026",
+     "total-value-cur": [
+      "PLN"
+     ],
+     "publication-date": "2026-12-03+01:00",
+     "procedure-identifier": "42812a2d-2661-4fc6-9c7d-a7da313fc8f3",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/839595-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/839595-2026"
+      }
+     },
+     "total-value": 5653665.3
+    },
+    {
+     "deadline-receipt-tender-date-lot": [
+      "2026-12-17+01:00",
+      "2026-12-17+01:00",
+      "2026-12-17+01:00",
+      "2026-12-17+01:00"
+     ],
+     "notice-type": "cn-standard",
+     "publication-number": "832260-2026",
+     "total-value-cur": [
+      "PLN"
+     ],
+     "publication-date": "2026-12-01+01:00",
+     "procedure-identifier": "42812a2d-2661-4fc6-9c7d-a7da313fc8f3",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/832260-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/832260-2026"
+      }
+     },
+     "total-value": 5653665.3
+    }
+   ],
+   "totalNoticeCount": 2,
+   "iterationNextToken": null,
+   "timedOut": false
+  }
+ ]
+}

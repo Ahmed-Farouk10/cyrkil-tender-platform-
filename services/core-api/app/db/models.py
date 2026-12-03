@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    CHAR,
     Boolean,
     CheckConstraint,
     Computed,
@@ -80,6 +81,9 @@ class Tender(Base):
     is_simulated_seed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     seed_badge: Mapped[str | None] = mapped_column(Text, nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    notice_status: Mapped[str] = mapped_column(Text, nullable=False, default="OPEN", server_default="OPEN")
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_refresh_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
@@ -361,6 +365,37 @@ class OutboxEvent(Base):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MarketAwardRecord(Base):
+    """Award register. Rows without tender_id are public seed data; linked rows are tenant data (RLS)."""
+
+    __tablename__ = "market_award_records"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tender_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=True)
+    notice_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    buyer_name: Mapped[str] = mapped_column(Text, nullable=False)
+    buyer_country: Mapped[str] = mapped_column(CHAR(2), nullable=False)
+    cpv_code: Mapped[str] = mapped_column(Text, nullable=False)
+    hs_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    notice_published_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    awarded_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    quantity_requested: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    quantity_unit: Mapped[str] = mapped_column(Text, nullable=False, server_default="UNIT")
+    quantity_awarded: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    award_status: Mapped[str] = mapped_column(Text, nullable=False)
+    winner_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    winner_country: Mapped[str | None] = mapped_column(CHAR(2), nullable=True)
+    awarded_value: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    currency: Mapped[str | None] = mapped_column(CHAR(3), nullable=True)
+    bidders_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    official_award_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    official_exclusion_reasons: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_simulated_seed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    seed_badge: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_dataset: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class HsTariffCatalog(Base):
