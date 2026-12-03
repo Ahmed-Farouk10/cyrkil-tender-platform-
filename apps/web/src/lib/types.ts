@@ -823,6 +823,18 @@ export interface TenderArchiveResponse {
   archived_at: string | null;
 }
 
+/** A reminder still queued for the current version; kind separates the closing and the enquiry deadline. */
+export interface ScheduledReminder {
+  kind: "CLOSING" | "ENQUIRY";
+  scheduled_for_utc: string;
+}
+
+export interface TenderRemindersResponse {
+  /** Days before each deadline, sorted from the largest. */
+  lead_days: number[];
+  scheduled: ScheduledReminder[];
+}
+
 export type NoticeStatus = "OPEN" | "CANCELLED" | "AWARDED" | "CLOSED";
 
 /** Award facts linked to a tender, as published; absent facts stay null. */

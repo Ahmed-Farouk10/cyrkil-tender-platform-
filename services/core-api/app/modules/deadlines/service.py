@@ -1,10 +1,11 @@
 """Timezone-safe deadline conversion without guessing unpublished times or zones."""
 
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from app.db.models import TenderVersion
+from app.db.models import OutboxEvent, Tender, TenderVersion
 
 
 def _resolve_zone(tz_name: str | None) -> ZoneInfo | None:
@@ -81,3 +82,54 @@ def format_deadline(version: TenderVersion, user_timezone: str = "UTC") -> dict[
         "deadline_status": version.deadline_status,
         "warning": None,
     }
+
+
+def reminder_events(
+    tender: Tender, version: TenderVersion, lead_days: list[int], now: datetime
+) -> list[OutboxEvent]:
+    """Pending reminder outbox rows for one version: lead days before its closing and enquiry deadlines.
+
+    Deterministic. A reminder already in the past is skipped; a null deadline gets none. An unpublished
+    closing time is still reminded (the date is published), with closing_time_published false in the payload.
+    """
+    deadlines = [
+        ("CLOSING", f"DEADLINE_REMINDER_V{version.version_number}", version.closing_at_utc, "closing_at_utc"),
+        (
+            "ENQUIRY",
+            f"DEADLINE_REMINDER_ENQUIRY_V{version.version_number}",
+            version.enquiry_deadline_utc,
+            "enquiry_deadline_utc",
+        ),
+    ]
+    # A cancelled, awarded or closed notice has no deadline left to remind about.
+    if tender.notice_status not in (None, "OPEN"):  # None: a new tender not yet flushed
+        return []
+    events: list[OutboxEvent] = []
+    for kind, event_type, deadline, key in deadlines:
+        if deadline is None:
+            continue
+        deadline = deadline.astimezone(UTC)
+        for days in lead_days:
+            scheduled = deadline - timedelta(days=days)
+            if scheduled < now:
+                continue
+            payload: dict[str, Any] = {
+                "version_number": version.version_number,
+                key: deadline.isoformat(),
+                "lead_days": days,
+                "kind": kind,
+            }
+            if kind == "CLOSING":
+                payload["closing_time_published"] = version.closing_time_published
+            events.append(
+                OutboxEvent(
+                    id=uuid4(),
+                    tenant_id=tender.tenant_id,
+                    tender_id=tender.id,
+                    event_type=event_type,
+                    payload_json=payload,
+                    status="PENDING",
+                    scheduled_for_utc=scheduled,
+                )
+            )
+    return events

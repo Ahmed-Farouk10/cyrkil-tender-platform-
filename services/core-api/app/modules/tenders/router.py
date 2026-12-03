@@ -19,6 +19,8 @@ from app.modules.tenders.service import (
     ArchiveTenderRequest,
     ImportLiveTenderRequest,
     ImportLiveTenderResponse,
+    ReminderLeadDaysRequest,
+    RemindersResponse,
     TenderArchiveResponse,
     TenderClausesResponse,
     TenderDetailResponse,
@@ -180,3 +182,28 @@ async def restore_tender(
 ) -> TenderArchiveResponse:
     """Put a removed tender back on the list."""
     return await _service.set_archived(session, x_tenant_id, x_actor_id, tender_id, idempotency_key, archive=False)
+
+
+@router.get("/{tender_id}/reminders", response_model=RemindersResponse)
+async def get_tender_reminders(
+    tender_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> RemindersResponse:
+    """Reminder lead days and the pending reminders of the current version."""
+    return await _service.get_reminders(session, x_tenant_id, tender_id)
+
+
+@router.put("/{tender_id}/reminders", response_model=RemindersResponse)
+async def set_tender_reminders(
+    tender_id: UUID,
+    payload: ReminderLeadDaysRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> RemindersResponse:
+    """Replace the reminder lead days; pending reminders are re-queued for the current version."""
+    return await _service.set_reminders(
+        session, x_tenant_id, x_actor_id, tender_id, idempotency_key, payload.lead_days
+    )

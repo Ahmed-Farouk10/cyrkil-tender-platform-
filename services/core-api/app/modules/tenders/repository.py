@@ -1,7 +1,7 @@
 """Data access repository for tender full-text and multi-field search under tenant RLS."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 import hashlib
 from typing import Any
 from uuid import UUID, uuid4
@@ -24,6 +24,7 @@ from app.db.models import (
 )
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
+from app.modules.deadlines.service import reminder_events
 from app.modules.items.schemas import DeliveryPlace, OfficialItem, official_item_row, placeholder_item_row
 from app.modules.tenders.sectors import cpv_prefixes_for_sector, sector_title_regex
 
@@ -314,6 +315,29 @@ class TenderRepository:
             .execution_options(synchronize_session=False)
         )
 
+    async def get_tender(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> Tender | None:
+        await set_tenant_context(session, tenant_id)
+        stmt = select(Tender).where(Tender.tenant_id == tenant_id, Tender.id == tender_id)
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def get_current_version(self, session: AsyncSession, tender: Tender) -> TenderVersion | None:
+        if tender.current_version_id is None:
+            return None
+        return await session.get(TenderVersion, tender.current_version_id)
+
+    async def list_pending_reminders(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> list[OutboxEvent]:
+        stmt = (
+            select(OutboxEvent)
+            .where(
+                OutboxEvent.tenant_id == tenant_id,
+                OutboxEvent.tender_id == tender_id,
+                OutboxEvent.status == "PENDING",
+                OutboxEvent.event_type.like("DEADLINE_REMINDER%"),
+            )
+            .order_by(OutboxEvent.scheduled_for_utc)
+        )
+        return list((await session.execute(stmt)).scalars())
+
     async def get_delivery_place(self, session: AsyncSession, tender: Tender) -> list[dict[str, Any]] | None:
         """Delivery places of the active version; call under the tenant's RLS context."""
         stmt = select(TenderVersion.delivery_place).where(TenderVersion.id == tender.current_version_id)
@@ -388,6 +412,7 @@ class TenderRepository:
             is_simulated_seed=False,
             seed_badge=None,
             version=1,
+            reminder_lead_days=[7, 1],
         )
         session.add(tender)
         await session.flush()
@@ -410,6 +435,7 @@ class TenderRepository:
         )
         session.add(version)
         await session.flush()
+        session.add_all(reminder_events(tender, version, tender.reminder_lead_days, datetime.now(UTC)))
 
         doc = TenderDocument(
             id=uuid4(),

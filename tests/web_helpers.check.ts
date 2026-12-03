@@ -51,6 +51,8 @@ assert.equal(appHref("search", null, { query: "solar", country: "ALL" }), "/?vie
 
 assert.equal(codeLabel("CONDITIONAL_GO", "en"), "Go, with conditions");
 assert.equal(codeLabel("DEADLINE_REMINDER_V2", "en"), "Deadline reminder");
+assert.equal(codeLabel("DEADLINE_REMINDER_ENQUIRY_V2", "fr"), "Rappel de date limite");
+assert.equal(codeLabel("REMINDERS_UPDATED", "en"), "Reminders changed");
 assert.equal(codeLabel("SOMETHING_NEW", "fr"), "SOMETHING_NEW");
 
 console.log("web helpers OK");

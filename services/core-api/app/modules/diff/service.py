@@ -21,7 +21,7 @@ from app.db.models import (
 )
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
-from app.modules.deadlines.service import format_deadline
+from app.modules.deadlines.service import format_deadline, reminder_events
 from app.modules.diff.repository import DiffRepository
 from app.modules.diff.rules import evaluate_supplier_certs
 from app.modules.items.schemas import MAX_ITEMS, DeliveryPlace, OfficialItem, official_item_row, to_quantity
@@ -437,21 +437,7 @@ class DiffService:
                 status="PENDING",
             )
         )
-        if payload.closing_at_utc is not None:
-            session.add(
-                OutboxEvent(
-                    id=uuid4(),
-                    tenant_id=tenant_id,
-                    tender_id=tender.id,
-                    event_type=f"DEADLINE_REMINDER_V{next_version_number}",
-                    payload_json={
-                        "version_number": next_version_number,
-                        "closing_at_utc": payload.closing_at_utc.astimezone(UTC).isoformat(),
-                    },
-                    status="PENDING",
-                    scheduled_for_utc=payload.closing_at_utc - timedelta(days=7),
-                )
-            )
+        session.add_all(reminder_events(tender, new_version, tender.reminder_lead_days, datetime.now(UTC)))
 
         # 6. Append hash-chained audit events
         await self._audit.append_audit_event(
