@@ -71,24 +71,8 @@ const KIND: Record<SourceKind, Text> = {
 function useCountryNames(locale: Locale) {
   return useMemo(() => {
     const names = new Intl.DisplayNames([locale], { type: "region" });
-    return (code: string) => (code === "PS" ? "Palestine" : (names.of(code) ?? code));
+    return (code: string) => names.of(code) ?? code;
   }, [locale]);
-}
-
-/** Palestine is labelled with its flag (inline SVG: Windows shows flag emoji as letters). */
-function CountryName({ code, name }: { code: string; name: string }) {
-  if (code !== "PS") return <>{name}</>;
-  return (
-    <span className="inline-flex items-center gap-2">
-      <svg viewBox="0 0 6 3" className="h-3 w-6 shrink-0 rounded-[1px] ring-1 ring-border" aria-hidden="true">
-        <rect width="6" height="1" fill="#000" />
-        <rect y="1" width="6" height="1" fill="#fff" />
-        <rect y="2" width="6" height="1" fill="#149954" />
-        <path d="M0 0 L2 1.5 L0 3 Z" fill="#e4312b" />
-      </svg>
-      {name}
-    </span>
-  );
 }
 
 /** All countries with their coverage level; choosing one opens its page. */
@@ -104,7 +88,7 @@ function CountryPicker({ onSelect }: { onSelect: (code: string) => void }) {
       .sort((a, b) => a.name.localeCompare(b.name, locale));
   }, [filter, locale, name]);
   const columns: Column<(typeof rows)[number]>[] = [
-    { key: "name", header: fr ? "Pays" : "Country", cell: (r) => <span className="font-medium text-foreground"><CountryName code={r.code} name={r.name} /></span> },
+    { key: "name", header: fr ? "Pays" : "Country", cell: (r) => <span className="font-medium text-foreground">{r.name}</span> },
     {
       key: "level",
       header: fr ? "Couverture" : "Coverage",
@@ -276,7 +260,7 @@ export function CountryView({
   return (
     <div className="space-y-6" data-testid="country-view">
       <PageHeader
-        title={<CountryName code={country} name={name(country)} />}
+        title={name(country)}
         description={LEVEL[level].explain[locale]}
         meta={<StatusBadge code={`COVERAGE_${level}`} label={LEVEL[level].label[locale]} tone={LEVEL[level].tone} data-testid="country-coverage" />}
         actions={

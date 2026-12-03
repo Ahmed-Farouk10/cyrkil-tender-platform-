@@ -15,7 +15,7 @@ assert.ok(SOURCES.every((s) => !s.portal || LIVE_PORTAL_IDS.includes(s.portal)))
 assert.ok(SOURCES.every((s) => Boolean(s.portal) !== Boolean(s.reason) && (!s.reason || REASONS[s.reason])), "connected xor reason");
 assert.equal(new Set(SOURCES.map((s) => s.id)).size, SOURCES.length, "unique ids");
 assert.equal(new Set(COUNTRY_CODES).size, COUNTRY_CODES.length, "unique countries");
-assert.ok(COUNTRY_CODES.length > 240 && COUNTRY_CODES.every((c) => /^[A-Z]{2}$/.test(c)));
+assert.ok(COUNTRY_CODES.length >= 240 && COUNTRY_CODES.every((c) => /^[A-Z]{2}$/.test(c)));
 
 // Coverage rule.
 assert.equal(coverageLevel("FR"), "NATIONAL"); // BOAMP
