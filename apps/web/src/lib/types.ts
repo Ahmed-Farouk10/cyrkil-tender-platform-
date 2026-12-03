@@ -711,13 +711,15 @@ export interface AskGroundedResponse {
 
 export interface LiveMarketAwardItem {
   id: string;
-  portal: "TED_EU" | "WORLD_BANK";
+  portal: "TED_EU" | "WORLD_BANK" | "AUSTENDER_AU";
   notice_ref: string;
   title: string;
   buyer_name: string;
   country: string;
   winner_name: string | null;
   awarded_value: string | null;
+  /** ISO 4217, where the feed publishes it. */
+  currency?: string | null;
   published_on: string | null;
   official_url: string;
   reason_disclosure: string;

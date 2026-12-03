@@ -44,6 +44,7 @@ const PORTAL_NAMES: Record<string, string> = {
   PROZORRO_UA: "Prozorro (Ukraine)",
   SECOP_CO: "SECOP II (Colombia)",
   DNCP_PY: "DNCP (Paraguay)",
+  AUSTENDER_AU: "AusTender (Australia)",
 };
 
 export const portalName = (portal: string) => PORTAL_NAMES[portal] ?? portal.replace(/_/g, " ");

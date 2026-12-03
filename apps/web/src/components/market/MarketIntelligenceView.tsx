@@ -16,6 +16,7 @@ import {
   Tabs,
   type Column,
 } from "@/components/ui";
+import { portalName } from "@/components/tender/lifecycle";
 import { BffHttpError, getLiveMarketAwards, getMarketAwards, getMarketDemand } from "@/lib/bffClient";
 import { formatMoney, formatQty, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -406,7 +407,7 @@ export function MarketIntelligenceView({
         <div className="min-w-0 space-y-1">
           <div className="font-medium text-foreground">{la.title}</div>
           <div className="text-xs text-muted">
-            <span className="font-mono">{la.notice_ref}</span> · {la.portal} · {la.country} ·{" "}
+            <span className="font-mono">{la.notice_ref}</span> · {portalName(la.portal)} · {la.country} ·{" "}
             {la.buyer_name}
           </div>
           <p className="text-xs text-muted">{la.reason_disclosure}</p>
@@ -429,7 +430,7 @@ export function MarketIntelligenceView({
       cell: (la) => (
         <div className="space-y-0.5 text-right">
           <div className="text-foreground">{la.winner_name ?? "—"}</div>
-          <div className="text-xs tabular-nums text-secondary">{la.awarded_value ?? "—"}</div>
+          <div className="text-xs tabular-nums text-secondary">{la.awarded_value ? (la.currency ? formatMoney(la.awarded_value, la.currency, locale) : la.awarded_value) : "—"}</div>
         </div>
       ),
     },
@@ -715,11 +716,11 @@ export function MarketIntelligenceView({
               <p className="text-sm text-secondary">
                 {isLiveTender && activeTender
                   ? isFr
-                    ? `Avis réels interrogés depuis EU TED et la Banque mondiale pour ${activeTender.external_ref} (${derivedTopic}).`
-                    : `Real-time award notices queried from EU TED and the World Bank for ${activeTender.external_ref} (${derivedTopic}).`
+                    ? `Avis réels interrogés depuis EU TED, la Banque mondiale et AusTender pour ${activeTender.external_ref} (${derivedTopic}).`
+                    : `Real-time award notices queried from EU TED, the World Bank and AusTender for ${activeTender.external_ref} (${derivedTopic}).`
                   : isFr
-                    ? "Avis d'attribution réels interrogés en direct depuis EU TED et la Banque mondiale."
-                    : "Real-time award notices queried directly from EU TED and the World Bank."}
+                    ? "Avis d'attribution réels interrogés en direct depuis EU TED, la Banque mondiale et AusTender."
+                    : "Real-time award notices queried directly from EU TED, the World Bank and AusTender."}
               </p>
             </div>
 

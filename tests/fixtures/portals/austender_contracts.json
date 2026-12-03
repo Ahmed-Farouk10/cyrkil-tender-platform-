@@ -1,0 +1,209 @@
+{
+  "releases": [
+    {
+      "ocid": "prod-b545f044263d4c8fb8c362fbc47f297a",
+      "id": "prod-b545f044263d4c8fb8c362fbc47f297a-1c0a1e98f2ae3ba9b95b24df89a2bba8",
+      "date": "2026-12-03T06:10:08Z",
+      "parties": [
+        {
+          "name": "The Trustee for KM Unit Trust T/As KordaMentha Pty Ltd",
+          "roles": [
+            "supplier"
+          ]
+        },
+        {
+          "name": "Department of Social Services",
+          "roles": [
+            "procuringEntity"
+          ]
+        }
+      ],
+      "awards": [
+        {
+          "id": "CN4292299-79c7a3ee9551438c95f6681261d0557f",
+          "suppliers": [
+            {
+              "name": "The Trustee for KM Unit Trust T/As KordaMentha Pty Ltd"
+            }
+          ]
+        }
+      ],
+      "contracts": [
+        {
+          "id": "CN4292299",
+          "awardID": "CN4292299-79c7a3ee9551438c95f6681261d0557f",
+          "description": "Management Advisory Services",
+          "dateSigned": "2026-12-03T06:10:08Z",
+          "value": {
+            "amount": "423430.00",
+            "currency": "AUD"
+          }
+        }
+      ]
+    },
+    {
+      "ocid": "prod-fe4d9ac5d08e4db9bbeaea2a648bf8f8",
+      "id": "prod-fe4d9ac5d08e4db9bbeaea2a648bf8f8-f388b93c11633ca5a5d1060be76682ff",
+      "date": "2026-12-03T05:53:28Z",
+      "parties": [
+        {
+          "name": "Ned Marlow-Weir",
+          "roles": [
+            "supplier"
+          ]
+        },
+        {
+          "name": "Australian Taxation Office",
+          "roles": [
+            "procuringEntity"
+          ]
+        }
+      ],
+      "awards": [
+        {
+          "id": "CN4293023-ffebb2c6b33f484995c6a59a89b4295e",
+          "suppliers": [
+            {
+              "name": "Ned Marlow-Weir"
+            }
+          ]
+        }
+      ],
+      "contracts": [
+        {
+          "id": "CN4293023",
+          "awardID": "CN4293023-ffebb2c6b33f484995c6a59a89b4295e",
+          "description": "Provision of Legal Services",
+          "dateSigned": "2026-12-03T05:53:28Z",
+          "value": {
+            "amount": "13405.00",
+            "currency": "AUD"
+          }
+        }
+      ]
+    },
+    {
+      "ocid": "prod-f364b7805cad4b12b2440be88e6e4ba8",
+      "id": "prod-f364b7805cad4b12b2440be88e6e4ba8-eb43399b366137db9d53fbde32f0ac2a",
+      "date": "2026-12-03T05:53:26Z",
+      "parties": [
+        {
+          "name": "Ben McEniery",
+          "roles": [
+            "supplier"
+          ]
+        },
+        {
+          "name": "Australian Taxation Office",
+          "roles": [
+            "procuringEntity"
+          ]
+        }
+      ],
+      "awards": [
+        {
+          "id": "CN4293022-65aeb87f89164fccacf814326b553708",
+          "suppliers": [
+            {
+              "name": "Ben McEniery"
+            }
+          ]
+        }
+      ],
+      "contracts": [
+        {
+          "id": "CN4293022",
+          "awardID": "CN4293022-65aeb87f89164fccacf814326b553708",
+          "description": "Provision of Legal Services",
+          "dateSigned": "2026-12-03T05:53:26Z",
+          "value": {
+            "amount": "49500.00",
+            "currency": "AUD"
+          }
+        }
+      ]
+    },
+    {
+      "ocid": "prod-547a4b82c1a347c58cc153c4b61a0294",
+      "id": "prod-547a4b82c1a347c58cc153c4b61a0294-3c12121b74a63847bb4f4bb96259c823",
+      "date": "2026-12-03T05:42:49Z",
+      "parties": [
+        {
+          "name": "Neoteric Consulting Pty Ltd",
+          "roles": [
+            "supplier"
+          ]
+        },
+        {
+          "name": "National Capital Authority",
+          "roles": [
+            "procuringEntity"
+          ]
+        }
+      ],
+      "awards": [
+        {
+          "id": "CN4293018-be76cb9e64cb4adcb9a85584e8c0fea6",
+          "suppliers": [
+            {
+              "name": "Neoteric Consulting Pty Ltd"
+            }
+          ]
+        }
+      ],
+      "contracts": [
+        {
+          "id": "CN4293018",
+          "awardID": "CN4293018-be76cb9e64cb4adcb9a85584e8c0fea6",
+          "description": "Tech1 System Administration Support",
+          "dateSigned": "2026-12-03T05:42:49Z",
+          "value": {
+            "amount": "70000.00",
+            "currency": "AUD"
+          }
+        }
+      ]
+    },
+    {
+      "ocid": "prod-4b75b355eb3d415791e30c991690a5da",
+      "id": "prod-4b75b355eb3d415791e30c991690a5da-d27abff7f9c73b5c8fb800d1b67f7496",
+      "date": "2026-12-03T05:12:36Z",
+      "parties": [
+        {
+          "name": "CHIEF FLUID SYSTEMS PTY LTD",
+          "roles": [
+            "supplier"
+          ]
+        },
+        {
+          "name": "Department of Defence",
+          "roles": [
+            "procuringEntity"
+          ]
+        }
+      ],
+      "awards": [
+        {
+          "id": "CN4292965-bd2c638715db46ed85796ebfdfbe0f86",
+          "suppliers": [
+            {
+              "name": "CHIEF FLUID SYSTEMS PTY LTD"
+            }
+          ]
+        }
+      ],
+      "contracts": [
+        {
+          "id": "CN4292965",
+          "awardID": "CN4292965-bd2c638715db46ed85796ebfdfbe0f86",
+          "description": "Hose Assemblies",
+          "dateSigned": "2026-12-03T05:12:36Z",
+          "value": {
+            "amount": "14500.75",
+            "currency": "AUD"
+          }
+        }
+      ]
+    }
+  ]
+}
