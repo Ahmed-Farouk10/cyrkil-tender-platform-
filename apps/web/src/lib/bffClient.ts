@@ -46,6 +46,11 @@ import type {
   TenderArchiveResponse,
   TenderRemindersResponse,
   ImportedAnalyticsResponse,
+  ConsortiumCoverageResponse,
+  QualificationDocument,
+  QualificationFile,
+  SupplierType,
+  FactStatus,
   SavedSearch,
   SavedSearchListResponse,
   SavedSearchQuery,
@@ -499,6 +504,62 @@ export async function addTenderSupplier(
       method: "POST",
       body: JSON.stringify(payload),
     }
+  );
+}
+
+export async function getQualificationFile(supplierId: string): Promise<QualificationFile> {
+  return requestBff<QualificationFile>(`/api/bff/suppliers/${encodeURIComponent(supplierId)}/qualification`);
+}
+
+export interface QualificationFactsRequest {
+  supplier_type: SupplierType | null;
+  capacity_status: FactStatus;
+  quantity_status: FactStatus;
+  lead_time_status: FactStatus;
+}
+
+export async function saveQualificationFacts(
+  supplierId: string,
+  facts: QualificationFactsRequest,
+  idempotencyKey: string
+): Promise<QualificationFile> {
+  return requestBff<QualificationFile>(`/api/bff/suppliers/${encodeURIComponent(supplierId)}/qualification`, {
+    method: "PUT",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(facts),
+  });
+}
+
+export interface QualificationDocumentRequest {
+  doc_type: string;
+  issuer: string;
+  issued_on: string;
+  expires_on: string;
+  factory_scope: string;
+  product_scope: string;
+  verified: boolean;
+}
+
+export async function addQualificationDocument(
+  supplierId: string,
+  document: QualificationDocumentRequest,
+  idempotencyKey: string
+): Promise<QualificationDocument> {
+  return requestBff<QualificationDocument>(`/api/bff/suppliers/${encodeURIComponent(supplierId)}/documents`, {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(document),
+  });
+}
+
+export async function getConsortiumCoverage(
+  tenderId: string,
+  supplierIds: string[]
+): Promise<ConsortiumCoverageResponse> {
+  const params = new URLSearchParams();
+  for (const id of supplierIds) params.append("supplier_id", id);
+  return requestBff<ConsortiumCoverageResponse>(
+    `/api/bff/tenders/${encodeURIComponent(tenderId)}/consortium-coverage?${params.toString()}`
   );
 }
 

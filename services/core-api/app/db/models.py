@@ -210,6 +210,7 @@ class Supplier(Base):
             "sanctions_screening_status IN ('NEEDS_REVIEW', 'CLEAR', 'FLAGGED', 'BLOCKED')",
             name="ck_suppliers_sanctions_status",
         ),
+        CheckConstraint("supplier_type IN ('FACTORY', 'TRADER', 'AGENT')", name="ck_suppliers_supplier_type"),
     )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
@@ -223,6 +224,10 @@ class Supplier(Base):
     )
     sanctions_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sanctions_source: Mapped[str | None] = mapped_column(Text, nullable=True)
+    supplier_type: Mapped[str | None] = mapped_column(Text, nullable=True)
+    capacity_status: Mapped[str] = mapped_column(Text, nullable=False, server_default="TO_CONFIRM")
+    quantity_status: Mapped[str] = mapped_column(Text, nullable=False, server_default="TO_CONFIRM")
+    lead_time_status: Mapped[str] = mapped_column(Text, nullable=False, server_default="TO_CONFIRM")
 
 
 class SupplierCertificate(Base):
@@ -479,3 +484,22 @@ class SavedSearchHit(Base):
     external_ref: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SupplierDocument(Base):
+    """One document of a supplier's reusable qualification file, valid only for the factory and product it names."""
+
+    __tablename__ = "supplier_documents"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    supplier_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("suppliers.id"), nullable=False)
+    doc_type: Mapped[str] = mapped_column(Text, nullable=False)
+    issuer: Mapped[str] = mapped_column(Text, nullable=False)
+    issued_on: Mapped[date] = mapped_column(Date, nullable=False)
+    expires_on: Mapped[date] = mapped_column(Date, nullable=False)
+    factory_scope: Mapped[str] = mapped_column(Text, nullable=False)
+    product_scope: Mapped[str] = mapped_column(Text, nullable=False)
+    verified_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

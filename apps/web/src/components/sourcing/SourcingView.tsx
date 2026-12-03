@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { BidReadinessCard } from "@/components/sourcing/BidReadinessCard";
+import { ConsortiumCoveragePanel } from "@/components/sourcing/ConsortiumCoveragePanel";
 import { LandedCostCalculator } from "@/components/sourcing/LandedCostCalculator";
 import { PartnerConsortiumPanel } from "@/components/sourcing/PartnerConsortiumPanel";
 import { SupplierComparisonMatrix } from "@/components/sourcing/SupplierComparisonMatrix";
+import { SupplierQualificationPanel } from "@/components/sourcing/SupplierQualificationPanel";
 import { Button, PageHeader, StatusBadge } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import type { TenderSummaryItem } from "@/lib/types";
@@ -64,6 +66,8 @@ export function SourcingView({
         onDataChanged={onDataChanged}
       />
       <PartnerConsortiumPanel tenderId={tenderId} refreshKey={refreshKey} />
+      <SupplierQualificationPanel tenderId={tenderId} />
+      <ConsortiumCoveragePanel tenderId={tenderId} />
       <LandedCostCalculator
         tenderId={tenderId}
         open={calculatorOpen}

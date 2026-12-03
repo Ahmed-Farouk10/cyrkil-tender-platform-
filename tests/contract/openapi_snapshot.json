@@ -69,6 +69,22 @@
         "200"
       ]
     },
+    "/api/v1/suppliers/{supplier_id}/documents": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/suppliers/{supplier_id}/qualification": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "put": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/system/ai-worker": {
       "get": [
         "200"
@@ -159,6 +175,12 @@
       ]
     },
     "/api/v1/tenders/{tender_id}/clauses": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/consortium-coverage": {
       "get": [
         "200",
         "422"
@@ -288,6 +310,25 @@
     }
   },
   "schemas": {
+    "AddDocumentRequest": {
+      "required": [
+        "doc_type",
+        "expires_on",
+        "factory_scope",
+        "issued_on",
+        "issuer",
+        "product_scope"
+      ],
+      "properties": [
+        "doc_type",
+        "expires_on",
+        "factory_scope",
+        "issued_on",
+        "issuer",
+        "product_scope",
+        "verified"
+      ]
+    },
     "AddPartnerRequest": {
       "required": [
         "country",
@@ -606,6 +647,20 @@
         "hs_code"
       ]
     },
+    "ConsortiumCoverageResponse": {
+      "required": [
+        "missing_count",
+        "partners",
+        "requirements",
+        "tender_id"
+      ],
+      "properties": [
+        "missing_count",
+        "partners",
+        "requirements",
+        "tender_id"
+      ]
+    },
     "CountryDemand": {
       "required": [
         "country",
@@ -614,6 +669,20 @@
       "properties": [
         "country",
         "tender_count"
+      ]
+    },
+    "CoverageRequirement": {
+      "required": [
+        "certificates",
+        "covered_by",
+        "item",
+        "missing"
+      ],
+      "properties": [
+        "certificates",
+        "covered_by",
+        "item",
+        "missing"
       ]
     },
     "CreateEnquiryRequest": {
@@ -741,6 +810,32 @@
         "filename",
         "id",
         "sha256"
+      ]
+    },
+    "DocumentItem": {
+      "required": [
+        "doc_type",
+        "expired",
+        "expires_on",
+        "factory_scope",
+        "id",
+        "issued_on",
+        "issuer",
+        "product_scope",
+        "verified",
+        "verified_at"
+      ],
+      "properties": [
+        "doc_type",
+        "expired",
+        "expires_on",
+        "factory_scope",
+        "id",
+        "issued_on",
+        "issuer",
+        "product_scope",
+        "verified",
+        "verified_at"
       ]
     },
     "DocumentUploadResponse": {
@@ -1427,6 +1522,28 @@
         "title"
       ]
     },
+    "QualificationFile": {
+      "required": [
+        "capacity_status",
+        "documents",
+        "documents_status",
+        "lead_time_status",
+        "legal_name",
+        "quantity_status",
+        "supplier_id",
+        "supplier_type"
+      ],
+      "properties": [
+        "capacity_status",
+        "documents",
+        "documents_status",
+        "lead_time_status",
+        "legal_name",
+        "quantity_status",
+        "supplier_id",
+        "supplier_type"
+      ]
+    },
     "RecordMatchesRequest": {
       "required": [
         "notices",
@@ -2001,6 +2118,20 @@
         "requested_count",
         "requested_total",
         "unit"
+      ]
+    },
+    "UpdateQualificationRequest": {
+      "required": [
+        "capacity_status",
+        "lead_time_status",
+        "quantity_status",
+        "supplier_type"
+      ],
+      "properties": [
+        "capacity_status",
+        "lead_time_status",
+        "quantity_status",
+        "supplier_type"
       ]
     },
     "UserListResponse": {
