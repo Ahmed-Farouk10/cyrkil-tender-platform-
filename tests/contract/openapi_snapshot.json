@@ -1023,7 +1023,9 @@
       "properties": [
         "buyer_country",
         "buyer_name",
+        "buyer_timezone",
         "closing_at_utc",
+        "closing_time_published",
         "sector_code",
         "title"
       ]

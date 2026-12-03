@@ -207,11 +207,17 @@ class DocumentHistoryService:
         actor_id: UUID,
         tender_id: UUID,
         section_key: str,
+        idempotency_key: str,
         payload: AssignReviewerRequest,
     ) -> AssignReviewerResponse:
         """Set who reviews a section. The reviewer must be a user of this tenant with a stored role."""
+        endpoint = f"PUT:/api/v1/tenders/{tender_id}/bid-sections/{section_key}/reviewer"
+        request_hash = self._idempotency.compute_request_hash(payload.model_dump(mode="json"))
         await set_tenant_context(session, tenant_id)
         await self._authorize(session, tenant_id, actor_id)
+        cached = await self._cached(session, tenant_id, idempotency_key, endpoint, request_hash)
+        if cached is not None:
+            return AssignReviewerResponse.model_validate(cached)
         await self._require_tender(session, tenant_id, tender_id)
         section = await self._repository.get_section(session, tenant_id, tender_id, section_key)
         if section is None:
@@ -230,8 +236,10 @@ class DocumentHistoryService:
             section.id,
             {"section_key": section_key, "reviewer_id": str(payload.reviewer_id)},
         )
+        result = AssignReviewerResponse(section_key=section_key, assigned_reviewer_id=payload.reviewer_id)
+        await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
         await session.commit()
-        return AssignReviewerResponse(section_key=section_key, assigned_reviewer_id=payload.reviewer_id)
+        return result
 
     async def _require_tender(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> None:
         if await self._repository.get_tender(session, tenant_id, tender_id) is None:

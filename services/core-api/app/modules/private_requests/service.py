@@ -67,7 +67,14 @@ class PrivateRequestsService:
                 "notice_status": "OPEN",
             },
         )
-        version = await self._repository.add_first_version(session, tenant_id, tender.id, payload.closing_at_utc)
+        version = await self._repository.add_first_version(
+            session,
+            tenant_id,
+            tender.id,
+            payload.closing_at_utc,
+            payload.closing_time_published,
+            payload.buyer_timezone,
+        )
         tender.current_version_id = version.id
         await session.flush()
 

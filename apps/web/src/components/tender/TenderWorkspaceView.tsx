@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, ArrowRight, Ban, CheckCircle2 } from "lucide-react";
 import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
+import { BidFilePanel } from "@/components/tender/BidFilePanel";
+import { DocumentHistoryPanel } from "@/components/tender/DocumentHistoryPanel";
 import { formatDeliveryPlaces, ItemsPanel } from "@/components/tender/ItemsPanel";
 import { AwardPanel, CheckedLine, ExternalTextLink, NoticeBadge } from "@/components/tender/NoticeFacts";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
 import { RemindersPanel } from "@/components/tender/RemindersPanel";
+import { ShippingRequirementsPanel } from "@/components/tender/ShippingRequirementsPanel";
 import { reimportedTenders } from "@/components/tender/reimported";
 import { RemoveTenderDialog } from "@/components/tender/RemoveTenderDialog";
 import { Button, EmptyState, PageHeader, Panel, Skeleton, StatusBadge } from "@/components/ui";
@@ -338,6 +341,14 @@ export function TenderWorkspaceView({
       {closed || archived ? null : <RemindersPanel tenderId={tenderId} refreshKey={refreshKey} />}
 
       <ItemsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
+
+      {archived ? null : (
+        <>
+          <DocumentHistoryPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
+          <BidFilePanel tenderId={tenderId} refreshKey={refreshKey} />
+          <ShippingRequirementsPanel tenderId={tenderId} refreshKey={refreshKey} />
+        </>
+      )}
 
       <PipelineStepper readiness={readiness} />
 

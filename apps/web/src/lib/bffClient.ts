@@ -2,6 +2,30 @@
 
 import type { ImportMarketsResponse } from "@/lib/comtrade";
 import type {
+  BidCardResponse,
+  BidDecisionItem,
+  BidDecisionValue,
+  BidDraftResponse,
+  CompareDocumentVersionsResponse,
+  CompareQuotesResponse,
+  CreatePrivateTenderRequest,
+  DocumentVersionListResponse,
+  EnquiryDraftItem,
+  EnquiryReplyItem,
+  Incoterm,
+  AssignReviewerResponse,
+  MakeCurrentResponse,
+  OriginEligibilityItem,
+  PrivateTenderItem,
+  QuoteItem,
+  RequirementItem,
+  RequirementStatus,
+  RequirementsResponse,
+  RfqItem,
+  SupplyOptionItem,
+  SupplyOptionsResponse,
+} from "@/lib/types";
+import type {
   ProductSearchResponse,
   AddendumIngestRequest,
   AddendumIngestResponse,
@@ -595,6 +619,194 @@ export async function createTenantUser(
 ): Promise<TenantUserSummary> {
   return requestBff<TenantUserSummary>("/api/bff/users", {
     method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+// ---- Bid file, shipping requirements, document history and private tenders ----
+
+const idempotent = (key: string): HeadersInit => ({ "Idempotency-Key": key });
+
+export async function getBidCard(tenderId: string): Promise<BidCardResponse> {
+  return requestBff<BidCardResponse>(`${tenderPath(tenderId)}/bid-card`);
+}
+
+export async function recordBidDecision(
+  tenderId: string,
+  payload: { decision: BidDecisionValue; rationale: string },
+  idempotencyKey: string
+): Promise<BidDecisionItem> {
+  return requestBff<BidDecisionItem>(`${tenderPath(tenderId)}/bid-decision`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listRfqs(tenderId: string): Promise<RfqItem[]> {
+  return requestBff<RfqItem[]>(`${tenderPath(tenderId)}/rfqs`);
+}
+
+export async function createRfq(tenderId: string, supplierId: string, idempotencyKey: string): Promise<RfqItem> {
+  return requestBff<RfqItem>(`${tenderPath(tenderId)}/rfqs`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify({ supplier_id: supplierId }),
+  });
+}
+
+export async function recordQuote(
+  tenderId: string,
+  payload: { rfq_id: string; unit_price: string; quantity: string; currency: string; incoterm: Incoterm; valid_until: string },
+  idempotencyKey: string
+): Promise<QuoteItem> {
+  return requestBff<QuoteItem>(`${tenderPath(tenderId)}/quotes`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Rates are units of base currency per one unit of each other currency, typed in by the user. */
+export async function compareQuotes(
+  tenderId: string,
+  baseCurrency: string,
+  ratesToBase: Record<string, string>
+): Promise<CompareQuotesResponse> {
+  return requestBff<CompareQuotesResponse>(`${tenderPath(tenderId)}/quotes/compare`, {
+    method: "POST",
+    body: JSON.stringify({ base_currency: baseCurrency, rates_to_base: ratesToBase }),
+  });
+}
+
+export async function listEnquiryDrafts(
+  tenderId: string
+): Promise<{ tender_id: string; total: number; items: EnquiryDraftItem[] }> {
+  return requestBff(`${tenderPath(tenderId)}/enquiries`);
+}
+
+export async function replyToEnquiry(
+  tenderId: string,
+  enquiryId: string,
+  payload: { official_reply: string; addendum_version_id: string | null },
+  idempotencyKey: string
+): Promise<EnquiryReplyItem> {
+  return requestBff<EnquiryReplyItem>(`${tenderPath(tenderId)}/enquiries/${encodeURIComponent(enquiryId)}/reply`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getBidDraft(tenderId: string): Promise<BidDraftResponse> {
+  return requestBff<BidDraftResponse>(`${tenderPath(tenderId)}/bid-draft`);
+}
+
+export async function listSupplyOptions(tenderId: string, requiredBy?: string): Promise<SupplyOptionsResponse> {
+  const query = requiredBy ? `?required_by=${encodeURIComponent(requiredBy)}` : "";
+  return requestBff<SupplyOptionsResponse>(`${tenderPath(tenderId)}/supply-options${query}`);
+}
+
+export async function createSupplyOption(
+  tenderId: string,
+  payload: Record<string, unknown>,
+  idempotencyKey: string
+): Promise<SupplyOptionItem> {
+  return requestBff<SupplyOptionItem>(`${tenderPath(tenderId)}/supply-options`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listOriginEligibility(tenderId: string): Promise<OriginEligibilityItem[]> {
+  return requestBff<OriginEligibilityItem[]>(`${tenderPath(tenderId)}/origin-eligibility`);
+}
+
+export async function recordOriginEligibility(
+  tenderId: string,
+  country: string,
+  payload: { eligible: boolean; source_note: string },
+  idempotencyKey: string
+): Promise<OriginEligibilityItem> {
+  return requestBff<OriginEligibilityItem>(`${tenderPath(tenderId)}/origin-eligibility/${encodeURIComponent(country)}`, {
+    method: "PUT",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listRequirements(tenderId: string): Promise<RequirementsResponse> {
+  return requestBff<RequirementsResponse>(`${tenderPath(tenderId)}/requirements`);
+}
+
+export async function createRequirement(
+  tenderId: string,
+  payload: { label: string; official_url: string | null },
+  idempotencyKey: string
+): Promise<RequirementItem> {
+  return requestBff<RequirementItem>(`${tenderPath(tenderId)}/requirements`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function checkRequirement(
+  tenderId: string,
+  requirementId: string,
+  payload: { status: RequirementStatus; official_url: string | null; last_checked_on: string },
+  idempotencyKey: string
+): Promise<RequirementItem> {
+  return requestBff<RequirementItem>(
+    `${tenderPath(tenderId)}/requirements/${encodeURIComponent(requirementId)}/check`,
+    { method: "POST", headers: idempotent(idempotencyKey), body: JSON.stringify(payload) }
+  );
+}
+
+export async function listDocumentVersions(tenderId: string): Promise<DocumentVersionListResponse> {
+  return requestBff<DocumentVersionListResponse>(`${tenderPath(tenderId)}/document-versions`);
+}
+
+export async function compareDocumentVersions(
+  tenderId: string,
+  fromVersionId: string,
+  toVersionId: string
+): Promise<CompareDocumentVersionsResponse> {
+  const query = new URLSearchParams({ from_version_id: fromVersionId, to_version_id: toVersionId });
+  return requestBff<CompareDocumentVersionsResponse>(`${tenderPath(tenderId)}/document-versions/compare?${query}`);
+}
+
+export async function makeDocumentVersionCurrent(
+  tenderId: string,
+  versionId: string,
+  idempotencyKey: string
+): Promise<MakeCurrentResponse> {
+  return requestBff<MakeCurrentResponse>(
+    `${tenderPath(tenderId)}/document-versions/${encodeURIComponent(versionId)}/make-current`,
+    { method: "POST", headers: idempotent(idempotencyKey) }
+  );
+}
+
+export async function assignSectionReviewer(
+  tenderId: string,
+  sectionKey: string,
+  reviewerId: string,
+  idempotencyKey: string
+): Promise<AssignReviewerResponse> {
+  return requestBff<AssignReviewerResponse>(
+    `${tenderPath(tenderId)}/bid-sections/${encodeURIComponent(sectionKey)}/reviewer`,
+    { method: "PUT", headers: idempotent(idempotencyKey), body: JSON.stringify({ reviewer_id: reviewerId }) }
+  );
+}
+
+export async function createPrivateTender(
+  payload: CreatePrivateTenderRequest,
+  idempotencyKey: string
+): Promise<PrivateTenderItem> {
+  return requestBff<PrivateTenderItem>("/api/bff/private-tenders", {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
     body: JSON.stringify(payload),
   });
 }

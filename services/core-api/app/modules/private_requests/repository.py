@@ -21,6 +21,8 @@ class PrivateRequestsRepository:
         tenant_id: UUID,
         tender_id: UUID,
         closing_at_utc: datetime | None,
+        closing_time_published: bool,
+        buyer_timezone: str | None,
     ) -> TenderVersion:
         version = TenderVersion(
             id=uuid4(),
@@ -29,8 +31,9 @@ class PrivateRequestsRepository:
             version_number=1,
             change_type="PRIVATE_CREATED",
             closing_at_utc=closing_at_utc,
-            closing_time_published=False,
-            timezone_published=False,
+            closing_time_published=closing_time_published,
+            buyer_timezone=buyer_timezone,
+            timezone_published=buyer_timezone is not None,
             bid_validity_days=120,
             deadline_status="ACTIVE",
             official_source_url=None,

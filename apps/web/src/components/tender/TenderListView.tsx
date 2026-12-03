@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { CheckedLine, NoticeBadge } from "@/components/tender/NoticeFacts";
+import { NewPrivateTenderDialog } from "@/components/tender/NewPrivateTenderDialog";
 import { RemoveTenderDialog } from "@/components/tender/RemoveTenderDialog";
 import { portalName, relativeDay } from "@/components/tender/lifecycle";
 import { Button, DataTable, EmptyState, PageHeader, Panel, Skeleton, StatusBadge, type Column } from "@/components/ui";
@@ -21,6 +22,8 @@ interface TenderListViewProps {
   onSearch: () => void;
   onRemoved: (tenderId: string) => void;
   onRestored: () => void;
+  /** A private tender was created: open it. */
+  onCreated?: (tenderId: string) => void;
 }
 
 /** Says what was just removed and offers Undo; takes focus, because the row that had it is gone. */
@@ -56,6 +59,7 @@ export function TenderListView({
   onSearch,
   onRemoved,
   onRestored,
+  onCreated,
 }: TenderListViewProps) {
   const { locale } = useI18n();
   const fr = locale === "fr";
@@ -64,6 +68,7 @@ export function TenderListView({
   const [lastRemoved, setLastRemoved] = useState<TenderSummaryItem | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [restoreFailed, setRestoreFailed] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const restore = async (tenderId: string) => {
     setRestoringId(tenderId);
@@ -213,6 +218,11 @@ export function TenderListView({
         }
         actions={
           <>
+            {onCreated ? (
+              <Button variant="secondary" data-testid="new-private-tender-btn" onClick={() => setCreating(true)}>
+                {fr ? "Nouvelle demande privée" : "New private request"}
+              </Button>
+            ) : null}
             <Button onClick={onSearch}>
               <Search className="h-4 w-4" aria-hidden="true" />
               {fr ? "Trouver d'autres appels d'offres" : "Find more tenders"}
@@ -306,6 +316,16 @@ export function TenderListView({
           />
         </Panel>
       )}
+      {onCreated ? (
+        <NewPrivateTenderDialog
+          open={creating}
+          onClose={() => setCreating(false)}
+          onCreated={(tenderId) => {
+            setCreating(false);
+            onCreated(tenderId);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

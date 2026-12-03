@@ -160,6 +160,10 @@ function Home() {
             handleDataChanged();
           }}
           onRestored={handleDataChanged}
+          onCreated={(id) => {
+            handleDataChanged();
+            go("workspace", id);
+          }}
         />
       ) : view === "search" ? (
         <SearchView

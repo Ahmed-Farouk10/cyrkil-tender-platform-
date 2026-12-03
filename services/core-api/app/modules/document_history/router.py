@@ -75,7 +75,10 @@ async def assign_section_reviewer(
     payload: AssignReviewerRequest,
     x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
     x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
     session: AsyncSession = Depends(get_db_session),
 ) -> AssignReviewerResponse:
     """Assign a validated tenant user to review a bid section."""
-    return await _service.assign_reviewer(session, x_tenant_id, x_actor_id, tender_id, section_key, payload)
+    return await _service.assign_reviewer(
+        session, x_tenant_id, x_actor_id, tender_id, section_key, idempotency_key, payload
+    )
