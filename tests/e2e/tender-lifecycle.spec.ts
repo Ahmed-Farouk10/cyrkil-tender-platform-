@@ -135,6 +135,7 @@ test("CYRKIL tender lifecycle: v1 approve → Addendum v2 → 409 block → re-a
     await expect(demand).toContainText("Qty requested in tenders");
     await expect(demand).toContainText("Qty proven awarded");
 
+    await page.getByTestId("market-tab-awards").click();
     const awards = page.getByTestId("market-awards-panel");
     await expect(awards).toBeVisible();
     const unpublished = page.getByTestId("award-SIM-AWD-2025-0014");
