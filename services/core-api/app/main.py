@@ -19,6 +19,7 @@ from app.modules.diff.router import router as diff_router
 from app.modules.governance.router import router as governance_router
 from app.modules.partners.router import router as partners_router
 from app.modules.readiness.router import router as readiness_router
+from app.modules.sources.router import router as sources_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.tenders.router import internal_router as tender_refresh_router
 from app.modules.tenders.router import router as tenders_router
@@ -70,6 +71,7 @@ def create_app() -> FastAPI:
 
     application.include_router(tenders_router)
     application.include_router(tender_refresh_router)
+    application.include_router(sources_router)
     application.include_router(governance_router)
     application.include_router(diff_router)
     application.include_router(audit_router)

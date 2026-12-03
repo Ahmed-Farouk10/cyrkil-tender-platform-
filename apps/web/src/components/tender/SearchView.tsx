@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ClauseSearchPanel } from "@/components/tender/ClauseSearchPanel";
 import { ConnectorRegistryPanel } from "@/components/tender/ConnectorRegistryPanel";
 
@@ -17,23 +16,16 @@ export function SearchView({
   onOpenMarket: () => void;
   onTenderImported: (tenderId: string, meta?: { externalRef: string; title: string }) => void;
 }) {
-  const [country, setCountry] = useState<string | undefined>(undefined);
   return (
     <div className="space-y-4">
       <ClauseSearchPanel
         initialQuery={initialQuery}
         initialCountry={initialCountry}
         onSearch={onSearch}
-        externalCountry={country}
         onOpenMarket={onOpenMarket}
         onTenderImported={onTenderImported}
       />
-      <ConnectorRegistryPanel
-        onSelectCountry={(code) => {
-          setCountry(code);
-          window.scrollTo({ top: 0 });
-        }}
-      />
+      <ConnectorRegistryPanel />
     </div>
   );
 }

@@ -616,7 +616,7 @@ export interface MarketAwardsResponse {
 
 export interface LivePortalNotice {
   id: string;
-  portal: "TED_EU" | "BOAMP_FR" | "WORLD_BANK" | "SAM_GOV";
+  portal: import("@/lib/livePortals").LivePortalId;
   external_ref: string;
   title: string;
   description?: string;
@@ -635,6 +635,9 @@ export interface LivePortalSearchResponse {
   total_boamp: number;
   total_worldbank: number;
   total_sam: number;
+  total_ukcf: number;
+  total_prozorro: number;
+  total_secop: number;
   checked_at_utc: string;
   items: LivePortalNotice[];
   sources: {
@@ -642,6 +645,9 @@ export interface LivePortalSearchResponse {
     boamp: "ok" | "error" | "skipped";
     worldbank: "ok" | "error" | "skipped";
     sam: "ok" | "error" | "skipped";
+    ukcf: "ok" | "error" | "skipped";
+    prozorro: "ok" | "error" | "skipped";
+    secop: "ok" | "error" | "skipped";
   };
 }
 

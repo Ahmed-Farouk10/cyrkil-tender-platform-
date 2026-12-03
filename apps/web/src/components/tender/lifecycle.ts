@@ -40,6 +40,9 @@ const PORTAL_NAMES: Record<string, string> = {
   BOAMP_FR: "BOAMP",
   WORLD_BANK: "World Bank",
   SAM_GOV: "SAM.gov",
+  UK_CONTRACTS_FINDER: "Contracts Finder (UK)",
+  PROZORRO_UA: "Prozorro (Ukraine)",
+  SECOP_CO: "SECOP II (Colombia)",
 };
 
 export const portalName = (portal: string) => PORTAL_NAMES[portal] ?? portal.replace(/_/g, " ");
@@ -51,6 +54,9 @@ export const SOURCE_PORTALS = {
   boamp: "BOAMP_FR",
   worldbank: "WORLD_BANK",
   sam: "SAM_GOV",
+  ukcf: "UK_CONTRACTS_FINDER",
+  prozorro: "PROZORRO_UA",
+  secop: "SECOP_CO",
 } as const satisfies Record<SourceKey, string>;
 
 /** The same search on the portal's own site, for the results beyond the ones listed here. */
@@ -74,6 +80,12 @@ export function portalSearchUrl(source: SourceKey, query: string): string {
           "sfm[simpleSearch][keywordTags][0][value]": q,
         }),
       });
+    case "ukcf":
+      return url("https://www.contractsfinder.service.gov.uk/Search/Results", q ? { keywords: q } : {});
+    case "prozorro":
+      return url("https://prozorro.gov.ua/search/tender", q ? { text: q } : {});
+    case "secop":
+      return "https://community.secop.gov.co/Public/Tendering/ContractNoticeManagement/Index";
   }
 }
 

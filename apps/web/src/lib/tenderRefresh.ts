@@ -1,3 +1,4 @@
+import { cleanEnv } from "@/lib/authSession";
 import { getCoreApiBaseUrl } from "@/lib/coreApi";
 import { lookupProcedureUpdates, type LivePortalId } from "@/lib/livePortals";
 
@@ -31,6 +32,26 @@ export async function callCoreInternal(path: string, token: string, body?: unkno
   });
 }
 
+export interface SourceOutcome {
+  source_id: string;
+  ok: boolean;
+  at?: string;
+  item_count?: number;
+  error?: string;
+}
+
+/** Records whether each official source answered, for the coverage view. Never throws or blocks a search. */
+export async function recordSourceOutcomes(outcomes: SourceOutcome[]): Promise<void> {
+  const token = cleanEnv(process.env.OUTBOX_DISPATCH_TOKEN);
+  if (!token || outcomes.length === 0) return;
+  try {
+    const res = await callCoreInternal("/api/v1/internal/sources/status", token, { outcomes });
+    if (!res.ok) console.warn("source_status_rejected", res.status);
+  } catch {
+    console.warn("source_status_core_unreachable");
+  }
+}
+
 /** Never throws, so one portal or one tender failing does not stop a batch. */
 export async function refreshTender(tender: DueTender, token: string): Promise<RefreshOutcome> {
   const post = (observed: unknown) =>
@@ -48,6 +69,7 @@ export async function refreshTender(tender: DueTender, token: string): Promise<R
       // Portal error messages carry a status only, never a URL or key.
       console.warn("tender_refresh_lookup_failed", tender.id, err instanceof Error ? err.message : "error");
     }
+    await recordSourceOutcomes([{ source_id: tender.source_portal, ok: !failed, ...(failed && { error: "lookup failed" }) }]);
     let res = await post(observed);
     if (!res.ok && observed) {
       failed = true;

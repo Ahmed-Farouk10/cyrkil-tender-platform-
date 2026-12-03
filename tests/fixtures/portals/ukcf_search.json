@@ -1,0 +1,209 @@
+{
+    "hitCount": 5,
+    "noticeList": [
+        {
+            "score": 1,
+            "item": {
+                "id": "a16287bc-8c1a-4feb-8805-0b9daea49e80",
+                "parentId": null,
+                "noticeIdentifier": "BIP916125578",
+                "title": "Service and Maintenance of Ground Source and Air Source Heat Pumps",
+                "description": "PA invites organisations to participate in a 60-month DPS for the provision of Service and Maintenance of ground and air source heat pumps in domestic and/or commercial properties.  The DPS will be accessible by all current and future Clients of PA which include NHS Trusts, Social Housing Providers, Local Authorities, Blue Light Services, Education and Charities.\r\n      \r\n      Clients may specify different types of service and maintenance of ground and air source heat pumps. These may be specific, or a combination of\r\n      different types of services. The DPS requires relevant qualified service providers to provide services, in one, or\r\n      multiples of the following:\r\n      Category 1 - Service and Maintenance of Air Source Heat Pumps\r\n      Category 2 - Service and Maintenance of Ground Source Heat Pumps\r\n      Category 3 - Service and Maintenance of Ground and Air Source Heat Pumps\r\n      \r\n      The services required under each category may include, but are are not limited to:\r\n      Servicing and Maintenance\r\n      Remedial Repairs\r\n      \r\n      Procurement Assist is publishing this Notice of Amendment made pursuant to the original Notice 2022/S 000-028593 to extend the DPS to 31 May 2029.  The remaining information in relation to this DPS is unchanged.",
+                "cpvDescription": "Repair and maintenance services of central heating",
+                "cpvDescriptionExpanded": "Repair and maintenance services, Repair and maintenance services of building installations",
+                "publishedDate": "2025-01-10T10:55:04Z",
+                "deadlineDate": "2029-05-31T17:00:00+01:00",
+                "awardedDate": null,
+                "awardedValue": 0,
+                "awardedSupplier": null,
+                "approachMarketDate": null,
+                "valueLow": 300000000,
+                "valueHigh": 0,
+                "postcode": "",
+                "coordinates": "0,0",
+                "isSubNotice": false,
+                "noticeType": "Contract",
+                "noticeStatus": "Open",
+                "isSuitableForSme": true,
+                "isSuitableForVco": false,
+                "lastNotifableUpdate": "2025-01-10T10:55:04Z",
+                "organisationName": "Procurement Assist Limited c/o Integrated Facilities Management Bolton Ltd (iFM Bolton)",
+                "sector": "",
+                "cpvCodes": "50720000",
+                "cpvCodesExtended": "50000000 50700000",
+                "region": "Any region",
+                "regionText": "Any region",
+                "start": "2029-06-01T00:00:00+01:00",
+                "end": "2029-06-02T00:00:00+01:00"
+            }
+        },
+        {
+            "score": 1,
+            "item": {
+                "id": "e1411c3b-7f94-47fc-908e-37992bccaca3",
+                "parentId": null,
+                "noticeIdentifier": "BROMFORD001-DN429178-50210994",
+                "title": "DPS for the provision of Non-Domestic Ground Source Heat Pump Systems Installation Works",
+                "description": "Bromford Housing Group as a central purchasing body on behalf of itself and any of its current or future subsidiaries (together \"Bromford\") wishes to invite interested companies to participate in a dynamic purchasing system for the provision of ground source heat pump system installation works.\r\nBromford is a group of registered providers of social housing and support services. Bromford owns and manages around 42,000 homes in the West Midlands, Gloucestershire, South Gloucestershire and Bristol..This tender process is being carried out in accordance with the provisions of Regulation 34 of the Public Contracts Regulations (PCR) 2015 relating to the procurement of a Dynamic Purchasing System (DPS). This DPS is open to potential suppliers throughout the period of validity, the maximum term for which is 15 years. Please note teh contract start date and end date on this notice do not reflect the actual dates for contracts that will be awarded from the DPS.\r\nBromford envisages a requirement for approximately 2 installation contracts per annum, each with an estimated value of &pound;400,000 to &pound;500,000. The total estimated value of the DPS for the maximum term of 15 years is estimated to be between &pound;7.5 million and &pound;15 million..The scope of the works for each contract may include:\r\n&bull; Design a suitable GSHP space and hot water system..Include for borehole design accounting for specific ground conditions of the site.\r\n&bull; Supply and install a ground source heat pump suitable for providing space and hot water heating.\r\n&bull; Supply and install the hot water cylinder\r\n&bull; Supply all machinery and equipment necessary to form boreholes, vertical ground loop array with fill and flushmanifold left above ground ready for connection into the property or subterranean manifolds as designed.\r\n&bull; Supply and install an expansion vessel for the ground array\r\n&bull; Supply and install any controls or metering equipment only where applicable to meet the technicalrequirements of the Non-Domestic RHI scheme or grant funding provision.\r\n&bull; Provide room-by-room radiator output specification.\r\nThe intended award criteria for each tender are set out in the Template Request for Works and these will be formulated more precisely in each Request for Works.",
+                "cpvDescription": "Heat pumps and Ancillary works for pipelines and cables and Construction works for power plants and heating plants and Heating, ventilation and air-conditioning installation work",
+                "cpvDescriptionExpanded": "Industrial machinery, Cooling and ventilation equipment, Heat-exchange units, air-conditioning and refrigerating equipment, and filtering machinery, Heat-exchange units and machinery for liquefying air or other gases, Construction work, Works for complete or part construction and civil engineering work, Construction work for pipelines, communication and power lines, for highways, roads, airfields and railways; flatwork, Construction works for plants, mining and manufacturing and for buildings relating to the oil and gas industry, Building installation work, Plumbing and sanitary works",
+                "publishedDate": "2019-10-31T09:04:29Z",
+                "deadlineDate": "2034-10-29T00:00:00+01:00",
+                "awardedDate": null,
+                "awardedValue": 0,
+                "awardedSupplier": null,
+                "approachMarketDate": null,
+                "valueLow": 7500000,
+                "valueHigh": 15000000,
+                "postcode": "",
+                "coordinates": "0,0",
+                "isSubNotice": false,
+                "noticeType": "Contract",
+                "noticeStatus": "Open",
+                "isSuitableForSme": true,
+                "isSuitableForVco": false,
+                "lastNotifableUpdate": "2019-10-31T09:04:29Z",
+                "organisationName": "Bromford Housing Group Ltd",
+                "sector": "",
+                "cpvCodes": "42511110 45232000 45251000 45331000",
+                "cpvCodesExtended": "42000000 42500000 42510000 42511000 45000000 45200000 45230000 45250000 45300000 45330000",
+                "region": "Any region",
+                "regionText": "Any region",
+                "start": "2034-10-30T00:00:00Z",
+                "end": "2034-12-12T00:00:00Z"
+            }
+        },
+        {
+            "score": 1,
+            "item": {
+                "id": "c11d0dd9-5c86-47a7-b5d7-626bdc7fb080",
+                "parentId": null,
+                "noticeIdentifier": "PFRU2-2025-877",
+                "title": "Procurement of Pumping Equipment",
+                "description": "Partnership Fund for a Resilient Ukraine Phase 2 (PFRU-2) is a multi-year, multi-donor-funded programme managed by the UK&#039;s Foreign, Commonwealth and Development Office.\r\nAs part of its project activities, PFRU-2 is seeking an organization to supply the Pumping Equipment.\r\n \r\nPlease note the following important tender provisions:\r\nthe deadline for submitting proposals is December 21, 2026, at 15:00 Kyiv time;\r\nall questions regarding the tender conditions must be submitted no later than December 14, 2026, at 18:00 Kyiv time;\r\nPrice proposals must be submitted either in Ukrainian or English;\r\nAll tender-related communication must be conducted exclusively in writing via email at pfruprocurement@chemonics.com;\r\nThe PFRU-2 project is exempt from taxes, fees, and VAT in the partner country. Therefore, PFRU-2 will make payments for services excluding VAT;\r\nEmail for submitting proposals: pfruprocurement@chemonics.com;\r\nWhen sending proposals or inquiries via email, it is mandatory to include the tender number PFRU2-2025-877 in the email subject line.\r\n \r\nProposal Submission Instructions:\r\n \r\nITT_PFRU2-2025-877 - review the tender conditions;\r\nVolume 3_Terms of Reference - complete the document and sign the original scan/convert to PDF and sign electronically and submit the completed Excel file and the signed document as part of the proposal.\r\nAnnex 1 - complete either the English or Ukrainian version and sign the original and scan/convert to PDF and sign electronically and include it in the proposal submission.\r\n \r\nRegistration documents that follow the laws of your country must be part of the proposal.",
+                "cpvDescription": "Water pumps",
+                "cpvDescriptionExpanded": "Industrial machinery, Machinery for the production and use of mechanical power, Pumps and compressors, Pumps",
+                "publishedDate": "2026-12-03T08:18:41Z",
+                "deadlineDate": "2026-12-21T20:00:00Z",
+                "awardedDate": null,
+                "awardedValue": 0,
+                "awardedSupplier": null,
+                "approachMarketDate": null,
+                "valueLow": 1,
+                "valueHigh": 0,
+                "postcode": null,
+                "coordinates": "0,0",
+                "isSubNotice": false,
+                "noticeType": "Contract",
+                "noticeStatus": "Open",
+                "isSuitableForSme": true,
+                "isSuitableForVco": false,
+                "lastNotifableUpdate": "2026-12-03T08:18:41Z",
+                "organisationName": "Chemonics International, Inc.",
+                "sector": null,
+                "cpvCodes": "42122130",
+                "cpvCodesExtended": "42000000 42100000 42120000 42122000",
+                "region": "Ukraine",
+                "regionText": "Ukraine",
+                "start": "2027-01-21T00:00:00Z",
+                "end": "2028-01-21T00:00:00Z"
+            }
+        }
+    ],
+    "maxHits": 3,
+    "byRegion": {
+        "items": [
+            {
+                "key": "Any region",
+                "value": "2"
+            },
+            {
+                "key": "South East",
+                "value": "2"
+            },
+            {
+                "key": "Ukraine",
+                "value": "1"
+            },
+            {
+                "key": "North East",
+                "value": "1"
+            },
+            {
+                "key": "North West",
+                "value": "1"
+            },
+            {
+                "key": "Yorkshire and The Humber",
+                "value": "1"
+            },
+            {
+                "key": "East Midlands",
+                "value": "1"
+            },
+            {
+                "key": "West Midlands",
+                "value": "1"
+            },
+            {
+                "key": "East of England",
+                "value": "1"
+            },
+            {
+                "key": "London",
+                "value": "1"
+            },
+            {
+                "key": "South West",
+                "value": "1"
+            },
+            {
+                "key": "Scotland",
+                "value": "1"
+            },
+            {
+                "key": "Wales",
+                "value": "1"
+            },
+            {
+                "key": "Northern Ireland",
+                "value": "1"
+            }
+        ],
+        "other": 0
+    },
+    "byType": {
+        "items": [
+            {
+                "key": "Contract",
+                "value": "5"
+            },
+            {
+                "key": "Pipeline",
+                "value": "0"
+            },
+            {
+                "key": "PreProcurement",
+                "value": "0"
+            }
+        ],
+        "other": 0
+    },
+    "byStatus": {
+        "items": [
+            {
+                "key": "Open",
+                "value": "5"
+            },
+            {
+                "key": "Closed",
+                "value": "0"
+            },
+            {
+                "key": "Awarded",
+                "value": "0"
+            }
+        ],
+        "other": 0
+    }
+}

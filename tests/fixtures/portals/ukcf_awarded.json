@@ -1,0 +1,130 @@
+{
+    "id": "3bdff444-fbeb-49f4-a859-7c7e932d7038",
+    "notice": {
+        "id": "3bdff444-fbeb-49f4-a859-7c7e932d7038",
+        "parentId": null,
+        "parentIdentifier": "",
+        "linkReason": "",
+        "version": 1,
+        "contactDetails": {
+            "name": "Debbie Todd",
+            "email": "debbie.todd@sellafieldsites.com",
+            "address1": "Sir Christopher Harding House, North Shore Road",
+            "address2": "",
+            "town": "Whitehaven",
+            "postcode": "CA28 7XY",
+            "country": "GB",
+            "phone": "",
+            "webAddress": ""
+        },
+        "identifier": "CF-0108400D4L000000iAvzUAE",
+        "title": "1050573 Obsolete Intercompartmental Transfer Pumps",
+        "description": "Design and specification of replacement for EDT Obsolete Intercompartmental Pumps &amp; new Trickle\r\nPump, generally in accordance with Sellafield Ltd. Specification No. SP/B315/PROJ/00084.\r\nIncluding:\r\n\r\n• Procurement of Zenit DRX 75/2/G32V A0CT5 Submersible Pump.\r\n\r\nModification of COTS Zenit DRX 75 to create two prototype variants:\r\n\r\n1) Standard Duty Intercompartmental Transfer Pump:\r\n\r\n• Nominal duties required for &#039;Standard&#039; Intercompartmental Pump: flowrate of 21m3/hr at a discharge head of 1.3m. Note a performance deviation of +/-10% is acceptable.\r\n• Pump must fit within 186mm Diameter Guide Tube (SL Drawing   0NF 232747).\r\n• Power supply to be 415V / 3 phase / 50 Hz.\r\n\r\n2) Standard Duty Intercompartmental Transfer Pump:\r\n\r\n• Nominal duties required for the Trickle Flow Pump: Flow rate: 1-5m3/hr at a discharge head 1.3.Pump must fit within 186mm Diameter Guide Tube (SL Drawing  0NF 232747).\r\n• Power supply to be 415V / 3 phase / 50 Hz - suitable for VSD control. Liaison with Sellafield Electrical design team to confirm any electrical modifications required.\r\n• Pump impellor to be trimmed if necessary to achieve reduction in flowrate.\r\n\r\nNote: the Vendor is permitted to use a single prototype pump unit for variants tests if required, with the further permanent modifications needed to achieve the trickle pump duty point undertaken only after successful testing and acceptance of the standard duty prototype.\r\n\r\nThe Vendor must provide the following in regard to both prototypes:\r\n\r\n• Initial design (suitable for proof of pump concept purposes) of Rubber Skirt / Seals for Top and Bottom of selected Pump, to ensure correct sealing within the guide tube.\r\n• Procurement / manufacture of Rubber Skirt / Seals as required.\r\n• Modification of COTS pump, to include for fitment of new Seals and installation &#039;Top Plate&#039; and the provision of cabling to suit test requirements.\r\n• Manufacture / assembly of suitable Pump Test Rig incorporating the details of the existing site &#039;Guide Tube&#039; from previous testing.\r\n\r\nThe Testing / Trialling activities for the pump prototypes must include:\r\no Records of flowrates / pressures as required to fully define the performance of the prototype units\r\no Records of the electrical Power Drawn from the Motor for both prototype units.\r\no Checking for any noticeable leaks from the Pump Seals within the Guide Tube (where\r\nfeasible) 100 stop starts with flow recording, in line with manufacturer guide lines for stop starts per hour.\r\no Control / monitoring of Pump Speed (for Trickle Flow Pump) via vendor supplied variable speed drive unit.\r\nVendor must provide the following documentation:\r\no Report from Trials showing test configuration, test results and summary of findings for both prototypes.\r\no Initial Drawings detailing modification work required to enable the Zenit Pump and associated Rubber Seals to fit within the Guide Tube.",
+        "cpvDescription": "Parts of fuel, hand and concrete pumps",
+        "publishedDate": "2023-12-04T13:10:25Z",
+        "approachMarketDate": "",
+        "deadlineDate": "2023-10-17T12:00:00+01:00",
+        "valueLow": 34621.25,
+        "valueHigh": 39621.25,
+        "postcode": "CA20 1PG",
+        "region": "North West",
+        "nationwide": false,
+        "location": {
+            "lat": 54.41,
+            "lon": -3.461
+        },
+        "start": "2023-11-17T00:00:00Z",
+        "end": "2024-03-31T00:00:00Z",
+        "type": "Contract",
+        "cpvCodes": [
+            "42124210"
+        ],
+        "spendProfile": null,
+        "status": "Awarded",
+        "isSuitableForSme": false,
+        "isSuitableForVco": false,
+        "supplyChain": false,
+        "lastNotifiableUpdate": "2023-12-04T13:10:25Z",
+        "organisationName": "Sellafield Ltd",
+        "sector": "",
+        "procedureType": "Other",
+        "procedureTypeOther": "",
+        "procedureAcceleratedJustification": "",
+        "ojeuContractType": "Products",
+        "isFrameworkAgreement": false,
+        "isExtensionPossible": false,
+        "annexDOption": null,
+        "reasonContractLawful": null
+    },
+    "createdByUser": "joe.beech@atamis.co.uk",
+    "createdDate": "2023-12-04T13:10:13Z",
+    "lastUpdatedbyUser": "joe.beech@atamis.co.uk",
+    "lastUpdatedDate": "2023-12-04T13:10:25Z",
+    "awards": [
+        {
+            "id": "627707",
+            "noticeId": "3bdff444-fbeb-49f4-a859-7c7e932d7038",
+            "parentId": null,
+            "value": 34621.25,
+            "supplierName": "NW Total Engineered Solutions Ltd.",
+            "supplierAddress": "Andrews Way, Barrow-in-Furness, LA14 2UE",
+            "contact": null,
+            "dunsNumber": "null",
+            "supplierAwardedValue": null,
+            "referenceType": "NONE",
+            "reference": "",
+            "startDate": "2023-11-17T00:00:00Z",
+            "endDate": "2024-03-31T00:00:00Z",
+            "awardedDate": "2023-11-17T00:00:00Z",
+            "awardedProcedureType": "Other",
+            "awardedProcedureTypeOther": "",
+            "awardedProcedureAcceleratedJustification": "",
+            "annexDOptionType": "",
+            "reasonContractLawful": "null",
+            "additionalDetails": "",
+            "awardedToSME": null,
+            "awardedToVCSO": null,
+            "awardGuid": "null"
+        }
+    ],
+    "isPublished": true,
+    "isPreAwarded": true,
+    "organisation": {
+        "name": "Sellafield Ltd"
+    },
+    "additionalDetails": [
+        {
+            "id": "3bdff444-fbeb-49f4-a859-7c7e932d7038",
+            "noticeId": "3bdff444-fbeb-49f4-a859-7c7e932d7038",
+            "description": "Additional Text",
+            "dataType": "AdditionalText",
+            "textData": "",
+            "mimeType": null,
+            "awardGuid": null
+        }
+    ],
+    "withdrawnDate": "",
+    "withdrawnReason": "",
+    "withdrawnByUser": null,
+    "cpvCodes": [
+        {
+            "code": "42124210",
+            "description": "Parts of fuel, hand and concrete pumps",
+            "parentCode": "42124000",
+            "hasChildren": false
+        }
+    ],
+    "publishedVersion": [
+        {
+            "changedByUser": "joe.beech@atamis.co.uk",
+            "dateChanged": "2023-12-04T13:10:25Z",
+            "id": "765072",
+            "noticeStatus": "Awarded",
+            "noticeType": "Contract",
+            "publishedNoticeId": "3bdff444-fbeb-49f4-a859-7c7e932d7038",
+            "versionNumber": 1,
+            "visibleToPublic": true
+        }
+    ],
+    "numberOfViews": "299"
+}

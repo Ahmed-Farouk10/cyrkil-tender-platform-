@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Cpu,
   FileSearch,
+  Globe,
   List,
   LogOut,
   Menu,
@@ -29,7 +30,7 @@ import { useTheme } from "@/lib/theme";
 import type { DemoActor, Locale, TenderSummaryItem } from "@/lib/types";
 
 const NAV_GROUPS: Array<{ heading: string; items: Array<[WorkspaceTab, typeof List]> }> = [
-  { heading: "nav.find", items: [["tenders", List], ["search", Search]] },
+  { heading: "nav.find", items: [["tenders", List], ["search", Search], ["countries", Globe]] },
   { heading: "nav.current", items: [["workspace", FileSearch], ["sourcing", Scale], ["governance", ShieldCheck]] },
   { heading: "nav.research", items: [["market", BarChart3], ["ai-lab", Cpu]] },
 ];

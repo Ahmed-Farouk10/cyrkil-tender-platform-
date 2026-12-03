@@ -1,0 +1,113 @@
+{
+    "id": "a16287bc-8c1a-4feb-8805-0b9daea49e80",
+    "notice": {
+        "id": "a16287bc-8c1a-4feb-8805-0b9daea49e80",
+        "parentId": null,
+        "parentIdentifier": "",
+        "linkReason": "",
+        "version": 1,
+        "contactDetails": {
+            "name": "",
+            "email": "tenders@procurementassist.co.uk",
+            "address1": "Royal Bolton Hospital",
+            "address2": "Minerva Road",
+            "town": "Bolton",
+            "postcode": "BL4 0JR",
+            "country": "UK",
+            "phone": "+443301281336",
+            "webAddress": ""
+        },
+        "identifier": "BIP916125578",
+        "title": "Service and Maintenance of Ground Source and Air Source Heat Pumps",
+        "description": "PA invites organisations to participate in a 60-month DPS for the provision of Service and Maintenance of ground and air source heat pumps in domestic and/or commercial properties.  The DPS will be accessible by all current and future Clients of PA which include NHS Trusts, Social Housing Providers, Local Authorities, Blue Light Services, Education and Charities.\r\n      \r\n      Clients may specify different types of service and maintenance of ground and air source heat pumps. These may be specific, or a combination of\r\n      different types of services. The DPS requires relevant qualified service providers to provide services, in one, or\r\n      multiples of the following:\r\n      Category 1 - Service and Maintenance of Air Source Heat Pumps\r\n      Category 2 - Service and Maintenance of Ground Source Heat Pumps\r\n      Category 3 - Service and Maintenance of Ground and Air Source Heat Pumps\r\n      \r\n      The services required under each category may include, but are are not limited to:\r\n      Servicing and Maintenance\r\n      Remedial Repairs\r\n      \r\n      Procurement Assist is publishing this Notice of Amendment made pursuant to the original Notice 2022/S 000-028593 to extend the DPS to 31 May 2029.  The remaining information in relation to this DPS is unchanged.",
+        "cpvDescription": "Repair and maintenance services of central heating",
+        "publishedDate": "2025-01-10T10:55:04Z",
+        "approachMarketDate": "",
+        "deadlineDate": "2029-05-31T17:00:00+01:00",
+        "valueLow": 300000000,
+        "valueHigh": 0,
+        "postcode": "",
+        "region": "Any region",
+        "nationwide": false,
+        "location": {
+            "lat": 0,
+            "lon": 0
+        },
+        "start": "2029-06-01T00:00:00+01:00",
+        "end": "2029-06-02T00:00:00+01:00",
+        "type": "Contract",
+        "cpvCodes": [
+            "50720000"
+        ],
+        "spendProfile": null,
+        "status": "Open",
+        "isSuitableForSme": true,
+        "isSuitableForVco": false,
+        "supplyChain": false,
+        "lastNotifiableUpdate": "2025-01-10T10:55:04Z",
+        "organisationName": "Procurement Assist Limited c/o Integrated Facilities Management Bolton Ltd (iFM Bolton)",
+        "sector": "",
+        "procedureType": "Restricted",
+        "procedureTypeOther": "",
+        "procedureAcceleratedJustification": "",
+        "ojeuContractType": "Services",
+        "isFrameworkAgreement": false,
+        "isExtensionPossible": false,
+        "annexDOption": null,
+        "reasonContractLawful": null
+    },
+    "createdByUser": "sean.groundwater@bipsolutions.com",
+    "createdDate": "2025-01-10T10:55:04Z",
+    "lastUpdatedbyUser": "sean.groundwater@bipsolutions.com",
+    "lastUpdatedDate": "2025-01-10T10:55:04Z",
+    "awards": [],
+    "isPublished": true,
+    "isPreAwarded": false,
+    "organisation": {
+        "name": "Procurement Assist Limited c/o Integrated Facilities Management Bolton Ltd (iFM Bolton)"
+    },
+    "additionalDetails": [
+        {
+            "id": "a16287bc-8c1a-4feb-8805-0b9daea49e80",
+            "noticeId": "a16287bc-8c1a-4feb-8805-0b9daea49e80",
+            "description": "Additional Text",
+            "dataType": "AdditionalText",
+            "textData": "",
+            "mimeType": null,
+            "awardGuid": null
+        },
+        {
+            "id": "d687c4d3-ea7d-411f-a753-7a48100ba175",
+            "noticeId": "a16287bc-8c1a-4feb-8805-0b9daea49e80",
+            "description": "Please follow this link to view the notice.",
+            "dataType": "Link",
+            "link": "https://www.delta-esourcing.com/tenders/UK-UK-Bolton:-Repair-and-maintenance-services-of-central-heating./4G422QAAX6",
+            "mimeType": null,
+            "awardGuid": null
+        }
+    ],
+    "withdrawnDate": "",
+    "withdrawnReason": "",
+    "withdrawnByUser": null,
+    "cpvCodes": [
+        {
+            "code": "50720000",
+            "description": "Repair and maintenance services of central heating",
+            "parentCode": "50700000",
+            "hasChildren": true
+        }
+    ],
+    "publishedVersion": [
+        {
+            "changedByUser": "sean.groundwater@bipsolutions.com",
+            "dateChanged": "2025-01-10T10:55:04Z",
+            "id": "870864",
+            "noticeStatus": "Open",
+            "noticeType": "Contract",
+            "publishedNoticeId": "a16287bc-8c1a-4feb-8805-0b9daea49e80",
+            "versionNumber": 1,
+            "visibleToPublic": false
+        }
+    ],
+    "numberOfViews": "9205"
+}
