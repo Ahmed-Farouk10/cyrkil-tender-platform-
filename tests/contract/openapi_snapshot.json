@@ -12,6 +12,12 @@
         "422"
       ]
     },
+    "/api/v1/internal/sources/status": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/internal/tenders/due-refresh": {
       "get": [
         "200",
@@ -22,6 +28,11 @@
       "post": [
         "200",
         "422"
+      ]
+    },
+    "/api/v1/sources/status": {
+      "get": [
+        "200"
       ]
     },
     "/api/v1/system/ai-worker": {
@@ -957,6 +968,22 @@
         "sector_execution"
       ]
     },
+    "RecordOutcomesRequest": {
+      "required": [
+        "outcomes"
+      ],
+      "properties": [
+        "outcomes"
+      ]
+    },
+    "RecordOutcomesResponse": {
+      "required": [
+        "recorded"
+      ],
+      "properties": [
+        "recorded"
+      ]
+    },
     "SanctionsGateSummaryDTO": {
       "required": [
         "blocked_count",
@@ -987,6 +1014,43 @@
         "section_key",
         "status",
         "version"
+      ]
+    },
+    "SourceOutcome": {
+      "required": [
+        "ok",
+        "source_id"
+      ],
+      "properties": [
+        "at",
+        "error",
+        "item_count",
+        "ok",
+        "source_id"
+      ]
+    },
+    "SourceStatusItem": {
+      "required": [
+        "last_error",
+        "last_error_at",
+        "last_item_count",
+        "last_success_at",
+        "source_id"
+      ],
+      "properties": [
+        "last_error",
+        "last_error_at",
+        "last_item_count",
+        "last_success_at",
+        "source_id"
+      ]
+    },
+    "SourceStatusResponse": {
+      "required": [
+        "items"
+      ],
+      "properties": [
+        "items"
       ]
     },
     "SupplierCertificateDTO": {

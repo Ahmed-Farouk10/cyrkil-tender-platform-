@@ -8,6 +8,7 @@ const VIEWS = [
   "governance",
   "market",
   "ai-lab",
+  "countries",
 ] as const;
 
 export type WorkspaceTab = (typeof VIEWS)[number];

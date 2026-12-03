@@ -322,6 +322,18 @@ export async function searchLivePortals(
   );
 }
 
+export interface SourceStatusItem {
+  source_id: string;
+  last_success_at: string | null;
+  last_error_at: string | null;
+  last_error: string | null;
+  last_item_count: number | null;
+}
+
+export async function getSourceStatus(): Promise<{ items: SourceStatusItem[] }> {
+  return requestBff<{ items: SourceStatusItem[] }>("/api/bff/sources/status");
+}
+
 export async function getAiWorkerHealth(): Promise<AiWorkerHealthResponse> {
   return requestBff<AiWorkerHealthResponse>("/api/bff/system/ai-worker");
 }

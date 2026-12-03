@@ -9,6 +9,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { ImportedBanner } from "@/components/shell/ImportedBanner";
 import { InlineError } from "@/components/shell/InlineError";
 import { SourcingView } from "@/components/sourcing/SourcingView";
+import { CountryView } from "@/components/tender/CountryView";
 import { SearchView } from "@/components/tender/SearchView";
 import { TenderListView } from "@/components/tender/TenderListView";
 import { TenderWorkspaceView } from "@/components/tender/TenderWorkspaceView";
@@ -191,6 +192,13 @@ function Home() {
         />
       ) : view === "market" ? (
         <MarketIntelligenceView refreshKey={refreshKey} activeTender={activeTender} />
+      ) : view === "countries" ? (
+        <CountryView
+          country={/^[A-Z]{2}$/.test(params.get("country") ?? "") ? params.get("country") : null}
+          onSelectCountry={(code) => router.push(`/?view=countries${code ? `&country=${code}` : ""}`)}
+          onOpenTender={(id) => go("workspace", id)}
+          onSearchCountry={(code) => router.push(appHref("search", chosenTenderId, { query: "all", country: code }))}
+        />
       ) : view === "ai-lab" ? (
         <AiDocumentLabView activeTender={activeTender} activeTenderTitle={activeTender?.title} />
       ) : (

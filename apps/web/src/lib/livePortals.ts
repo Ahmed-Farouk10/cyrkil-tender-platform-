@@ -1,12 +1,29 @@
 import { countryToIso2, iso3ToIso2, parseDeadline } from "./portalNormalize";
+import { fetchProzorroNotice, lookupProzorroUpdates, searchProzorro } from "./portals/prozorro";
+import { fetchSecopNotice, lookupSecopUpdates, searchSecop } from "./portals/secop";
+import {
+  fetchUkContractsFinderNotice,
+  lookupUkContractsFinderUpdates,
+  searchUkContractsFinder,
+} from "./portals/ukContractsFinder";
 
-export type LivePortalId = "TED_EU" | "BOAMP_FR" | "WORLD_BANK" | "SAM_GOV";
+export type LivePortalId =
+  | "TED_EU"
+  | "BOAMP_FR"
+  | "WORLD_BANK"
+  | "SAM_GOV"
+  | "UK_CONTRACTS_FINDER"
+  | "PROZORRO_UA"
+  | "SECOP_CO";
 
 export const LIVE_PORTAL_IDS: readonly LivePortalId[] = [
   "TED_EU",
   "BOAMP_FR",
   "WORLD_BANK",
   "SAM_GOV",
+  "UK_CONTRACTS_FINDER",
+  "PROZORRO_UA",
+  "SECOP_CO",
 ];
 
 export const LIVE_PORTAL_REF_PATTERNS: Record<LivePortalId, RegExp> = {
@@ -14,6 +31,9 @@ export const LIVE_PORTAL_REF_PATTERNS: Record<LivePortalId, RegExp> = {
   BOAMP_FR: /^BOAMP-[A-Za-z0-9_-]{3,40}$/,
   WORLD_BANK: /^[A-Za-z0-9][A-Za-z0-9._/-]{1,95}$/,
   SAM_GOV: /^[A-Za-z0-9][A-Za-z0-9._/-]{1,95}$/,
+  UK_CONTRACTS_FINDER: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  PROZORRO_UA: /^[0-9a-f]{32}$/i,
+  SECOP_CO: /^CO1\.[A-Z]{2,6}\.\d{1,12}$/,
 };
 
 export class PortalUnavailableError extends Error {
@@ -65,6 +85,9 @@ export interface LivePortalSearchResult {
   total_boamp: number;
   total_worldbank: number;
   total_sam: number;
+  total_ukcf: number;
+  total_prozorro: number;
+  total_secop: number;
   checked_at_utc: string;
   items: LivePortalNotice[];
   sources: {
@@ -72,6 +95,9 @@ export interface LivePortalSearchResult {
     boamp: "ok" | "error" | "skipped";
     worldbank: "ok" | "error" | "skipped";
     sam: "ok" | "error" | "skipped";
+    ukcf: "ok" | "error" | "skipped";
+    prozorro: "ok" | "error" | "skipped";
+    secop: "ok" | "error" | "skipped";
   };
   /** Why a source is "error", where the reason is ours to state (e.g. missing configuration). */
   source_reasons?: { sam?: string };
@@ -84,7 +110,7 @@ const CACHE_TTL_MS = 60_000;
 const CACHE_MAX_ENTRIES = 100;
 
 /** Strict per-attempt timeout; one jittered retry on network errors, 429 and 5xx only. */
-async function portalFetch(url: string, init: RequestInit): Promise<Response> {
+export async function portalFetch(url: string, init: RequestInit): Promise<Response> {
   const attempt = () =>
     fetch(url, {
       ...init,
@@ -101,7 +127,7 @@ async function portalFetch(url: string, init: RequestInit): Promise<Response> {
   return attempt();
 }
 
-interface PortalPage {
+export interface PortalPage {
   total: number;
   items: LivePortalNotice[];
 }
@@ -626,8 +652,12 @@ export async function searchAllLivePortals(options: {
   const includeBoamp = isGlobal || isFr;
   const includeSam = isGlobal || isUs;
   const includeWb = isGlobal || (!isUs && !isEu);
+  const includeUkcf = isGlobal || country === "GB";
+  // Prozorro has no keyword search, so it is only read when Ukraine is asked for.
+  const includeProzorro = country === "UA";
+  const includeSecop = isGlobal || country === "CO";
 
-  const activeCount = [includeTed, includeBoamp, includeSam, includeWb].filter(
+  const activeCount = [includeTed, includeBoamp, includeSam, includeWb, includeUkcf, includeProzorro, includeSecop].filter(
     Boolean
   ).length;
   const perPortal = Math.max(2, Math.ceil(limit / Math.max(1, activeCount)));
@@ -647,14 +677,22 @@ export async function searchAllLivePortals(options: {
   };
   const samUnconfigured = includeSam && !process.env.SAM_GOV_API_KEY?.trim();
 
-  const [tedRes, boampRes, wbRes, samRes] = await Promise.allSettled([
+  const [tedRes, boampRes, wbRes, samRes, ukcfRes, prozorroRes, secopRes] = await Promise.allSettled([
     run("TED_EU", includeTed, () => fetchTedNotices(q, country, perPortal)),
     run("BOAMP_FR", includeBoamp, () => fetchBoampNotices(q, perPortal)),
     run("WORLD_BANK", includeWb, () => fetchWorldBankNotices(q, country, perPortal)),
     samUnconfigured
       ? Promise.reject(new Error(SAM_KEY_MISSING))
       : run("SAM_GOV", includeSam, () => fetchSamGovNotices(q, perPortal)),
+    run("UK_CONTRACTS_FINDER", includeUkcf, () => searchUkContractsFinder(q, perPortal)),
+    run("PROZORRO_UA", includeProzorro, () => searchProzorro(q, perPortal)),
+    run("SECOP_CO", includeSecop, () => searchSecop(q, perPortal)),
   ]);
+  const pageOf = (res: PromiseSettledResult<PortalPage>): PortalPage =>
+    res.status === "fulfilled" ? res.value : { total: 0, items: [] };
+  const statusOf = (include: boolean, res: PromiseSettledResult<PortalPage>) =>
+    !include ? "skipped" : res.status === "fulfilled" ? "ok" : "error";
+  const [ukcfData, prozorroData, secopData] = [pageOf(ukcfRes), pageOf(prozorroRes), pageOf(secopRes)];
 
   const tedData =
     tedRes.status === "fulfilled"
@@ -678,6 +716,9 @@ export async function searchAllLivePortals(options: {
     ...boampData.items,
     ...wbData.items,
     ...samData.items,
+    ...ukcfData.items,
+    ...prozorroData.items,
+    ...secopData.items,
   ]
     .sort((a, b) => (b.published_on ?? "").localeCompare(a.published_on ?? ""))
     .slice(0, limit);
@@ -689,6 +730,9 @@ export async function searchAllLivePortals(options: {
     total_boamp: boampData.total,
     total_worldbank: wbData.total,
     total_sam: samData.total,
+    total_ukcf: ukcfData.total,
+    total_prozorro: prozorroData.total,
+    total_secop: secopData.total,
     // The oldest upstream call behind these results, so cached data is not stamped as fresh.
     checked_at_utc: new Date(
       fetchedAt.length ? Math.min(...fetchedAt) : Date.now()
@@ -715,6 +759,9 @@ export async function searchAllLivePortals(options: {
         : samRes.status === "fulfilled"
           ? "ok"
           : "error",
+      ukcf: statusOf(includeUkcf, ukcfRes),
+      prozorro: statusOf(includeProzorro, prozorroRes),
+      secop: statusOf(includeSecop, secopRes),
     },
     ...(samUnconfigured ? { source_reasons: { sam: SAM_KEY_MISSING } } : {}),
   };
@@ -738,6 +785,15 @@ export async function fetchVerifiedPortalNotice(
         break;
       case "SAM_GOV":
         result = await lookupSamGovNotice(externalRef, 10);
+        break;
+      case "UK_CONTRACTS_FINDER":
+        result = await fetchUkContractsFinderNotice(externalRef);
+        break;
+      case "PROZORRO_UA":
+        result = await fetchProzorroNotice(externalRef);
+        break;
+      case "SECOP_CO":
+        result = await fetchSecopNotice(externalRef);
         break;
     }
   } catch (err: unknown) {
@@ -820,7 +876,7 @@ export interface ObservedNotice {
 const LOOKUP_LIMIT = 50;
 const SAM_LOOKUP_DAYS = 364; // postedFrom/postedTo are mandatory and at most one year apart
 
-async function observe(
+export async function observe(
   raw: unknown,
   kind: NoticeKind,
   ref: string,
@@ -848,12 +904,12 @@ const asList = (value: unknown): string[] =>
 const joinNames = (names: string[]): string | null =>
   [...new Set(names.map((n) => n.trim()).filter(Boolean))].join("; ") || null;
 
-const decimalString = (value: unknown): string | null => {
+export const decimalString = (value: unknown): string | null => {
   const text = typeof value === "number" || typeof value === "string" ? String(value).trim() : "";
   return /^\d{1,14}(\.\d+)?$/.test(text) ? text : null;
 };
 
-const isoDate = (value: unknown): string | null =>
+export const isoDate = (value: unknown): string | null =>
   typeof value === "string" ? (value.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? null) : null;
 
 async function searchTedLookup(query: string, limit: number): Promise<Array<Record<string, unknown>>> {
@@ -1119,6 +1175,12 @@ export async function lookupProcedureUpdates(
       return lookupWorldBankUpdates(externalRef);
     case "SAM_GOV":
       return lookupSamGovUpdates(externalRef);
+    case "UK_CONTRACTS_FINDER":
+      return lookupUkContractsFinderUpdates(externalRef);
+    case "PROZORRO_UA":
+      return lookupProzorroUpdates(externalRef);
+    case "SECOP_CO":
+      return lookupSecopUpdates(externalRef);
     default:
       return null;
   }
