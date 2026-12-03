@@ -1,0 +1,49 @@
+# AI boundary
+
+The deterministic core (tenders, bid file, shipping, requirements, document history, governance, audit) decides what
+the product says and what a person must do. AI may propose. It never decides, and its output never enters the
+deterministic core without a human confirmation.
+
+Enforcement: `services/core-api/tests/unit/test_ai_boundary.py` scans every file under `app/modules` and fails if a
+deterministic module imports `app.core.ai_client`, names `AiWorkerClient`, addresses the worker (`ai-worker`,
+`AI_WORKER_URL`), or imports a model provider SDK. Only `app/main.py` and the health probe touch the AI client.
+
+## Features
+
+Status: **Live** means the route exists today. **Planned** means the phase named in the table delivers it.
+
+| Feature | Worker endpoint | AI may | Human decision point | Status |
+|---|---|---|---|---|
+| Clause extraction | `POST /extract/clauses` | Propose clause candidates from document text | A person confirms each clause before it reaches the bid file | Live route; confirmation gate Planned (P14) |
+| Item extraction | `POST /extract/items` | Propose line items from the tender document | A person confirms each item (`items/{itemId}/confirm`) | Live |
+| HS code match | `POST /extract/hs-match` | Rank HS code suggestions | A person picks one; suggestions are never applied automatically | Live route; ranking as suggestions Planned (P16) |
+| Translation | `POST /translate` | Translate tender text | Output is labelled as machine translation; no decision rests on it | Live route; label Planned (P14) |
+| Grounded Q&A | `POST /ask-grounded` | Answer a question from retrieved document passages, with citations | A person reads the cited quote; the answer stays NEEDS_REVIEW until audited | Live route; verifier Planned (P15) |
+| Bid / no-bid | none | Nothing. The decision is a human act | An `AUTHORIZED_SIGNATORY` records BID or NO_BID; the record is append-only | Live (P8) |
+| Shipping, origin, requirement checks | none | Nothing. Rules are deterministic | Requirement status is set by a person from the official source | Live (P9) |
+
+## Zero-hallucination contract
+
+Planned for P15 and enforced before any AI answer is shown or stored. Until P15 ships, the grounded Q&A route is not
+a trusted source of facts, and the UI must not present its output as one.
+
+1. **Verifier.** A planned function `verify_claim` checks every claim against the retrieved source text, not against
+   the model's own account of it. A claim is kept only if:
+   - its quoted span is a verbatim substring of a retrieved passage;
+   - every number, date and proper noun in the claim also appears in the cited quote;
+   - the cited passage belongs to the retrieved set and to the requested document version.
+   A claim that fails any rule is dropped, and the drop is counted.
+2. **Abstention.** When no claim survives, the answer is exactly:
+   `I don't know: this is not in the tender documents I have.`
+3. **Labelling.** Every surviving AI sentence is marked `AI wording: check the quote` and shows its citation.
+4. **Review gate.** Nothing AI-produced is trusted until a person confirms it. Confirmation is audited.
+5. **Structured fields.** A field the verifier cannot ground is stored as `Not published`, never guessed.
+6. **Deterministic core.** The core never reads unverified AI output. The only path in is a verified, confirmed record.
+
+Each rule above has a unit test per drop rule, and an end-to-end test runs the offline fixture provider with a
+fabricated claim, which must be dropped.
+
+## Known limits
+
+- The static scan does not see dynamic imports (`importlib`, `__import__`). Review covers those.
+- The scan checks the deterministic modules only. `app/main.py` and `app/core/ai_client.py` are intentionally outside it.
