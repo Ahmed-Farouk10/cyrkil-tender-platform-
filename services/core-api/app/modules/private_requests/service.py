@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
+from app.db.models import OutboxEvent
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
 from app.modules.governance.repository import GovernanceRepository
@@ -77,6 +78,7 @@ class PrivateRequestsService:
         )
         tender.current_version_id = version.id
         await session.flush()
+        await self._repository.add_items(session, tenant_id, version.id, payload.items)
 
         result = PrivateTenderItem(
             tender_id=tender.id,
@@ -94,7 +96,22 @@ class PrivateRequestsService:
             action="PRIVATE_TENDER_CREATED",
             entity_type="tender",
             entity_id=tender.id,
-            payload={"external_ref": tender.external_ref, "sector_code": payload.sector_code},
+            payload={
+                "external_ref": tender.external_ref,
+                "sector_code": payload.sector_code,
+                "items_entered": len(payload.items),
+            },
+        )
+        # Same transaction as the tender and its audit row: the outbox is how other parts learn of the new tender.
+        session.add(
+            OutboxEvent(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                tender_id=tender.id,
+                event_type="PRIVATE_TENDER_CREATED",
+                payload_json={"entity_type": "tender", "entity_id": str(tender.id), "external_ref": tender.external_ref},
+                status="PENDING",
+            )
         )
         await self._idempotency.save_response(
             session=session,

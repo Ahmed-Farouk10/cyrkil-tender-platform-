@@ -1,11 +1,14 @@
 """HTTP routes of document version history and section re-review. No logic here: delegates to DocumentHistoryService."""
 
+from urllib.parse import unquote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
+from app.modules.document_history.service import DocumentHistoryService
+from app.modules.items.documents import MAX_UPLOAD_BYTES, reject
 from app.modules.document_history.schemas import (
     AddVersionRequest,
     AssignReviewerRequest,
@@ -32,6 +35,40 @@ async def add_document_version(
 ) -> VersionItem:
     """Record a new version of a document: its date, source, change note, sha256 and text. Not current until made so."""
     return await _service.add_version(session, x_tenant_id, x_actor_id, tender_id, idempotency_key, payload)
+
+
+@router.post("/api/v1/tenders/{tender_id}/documents/{document_id}/versions", response_model=VersionItem)
+async def add_document_version_from_upload(
+    tender_id: UUID,
+    document_id: UUID,
+    request: Request,
+    filename: str = Query(..., min_length=1, max_length=300),
+    x_change_note: str = Header(default="", max_length=2000, alias="X-Change-Note"),
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> VersionItem:
+    """Record the uploaded file as the next version of a document. The request body is the file itself.
+
+    The change note travels percent-encoded in X-Change-Note so it never lands in the URL. The sha256 is computed here.
+    """
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.")
+    return await _service.add_version_from_upload(
+        session,
+        x_tenant_id,
+        x_actor_id,
+        tender_id,
+        document_id,
+        idempotency_key,
+        filename,
+        bytes(data),
+        unquote(x_change_note),
+    )
 
 
 @router.get("/api/v1/tenders/{tender_id}/document-versions", response_model=VersionListResponse)

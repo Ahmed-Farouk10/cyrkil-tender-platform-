@@ -19,17 +19,21 @@ from app.modules.audit.service import AuditService
 from app.modules.bid_file.repository import BidFileRepository
 from app.modules.bid_file.rules import (
     BidFacts,
+    ClauseFacts,
     QuoteFacts,
     SkeletonClause,
     completeness_checklist,
     draft_skeleton,
     rank_quotes,
+    split_clauses,
 )
 from app.modules.bid_file.schemas import (
+    AddendumItem,
     BidCardResponse,
     BidDecisionItem,
     BidDecisionRequest,
     ChecklistItem,
+    ClauseCardItem,
     CompareQuotesRequest,
     CompareQuotesResponse,
     CreateRfqRequest,
@@ -37,7 +41,9 @@ from app.modules.bid_file.schemas import (
     EnquiryItem,
     EnquiryReplyRequest,
     QuoteItem,
+    QuoteListItem,
     RankedQuoteItem,
+    RateUsedItem,
     RecordQuoteRequest,
     RfqItem,
 )
@@ -65,7 +71,16 @@ def _quote_item(row: Any) -> QuoteItem:
         incoterm=row.incoterm,
         valid_until=row.valid_until,
         received_at=row.received_at,
+        basis=row.basis,
+        quote_ref=row.quote_ref,
     )
+
+
+def _clause_items(clauses: tuple[ClauseFacts, ...]) -> list[ClauseCardItem]:
+    return [
+        ClauseCardItem(clause_ref=c.clause_ref, page=c.page_number, text=c.requirement_text, verification_status=c.verification_status)
+        for c in clauses
+    ]
 
 
 def _note(rank: int | None, expired: bool, rate_missing: bool, currency: str) -> str:
@@ -106,6 +121,19 @@ class BidFileService:
             quotes_recorded=len(quotes),
             has_decision=latest is not None,
         )
+        split = split_clauses(
+            [
+                ClauseFacts(
+                    clause_ref=c.clause_ref,
+                    page_number=c.page_number,
+                    category=c.category,
+                    requirement_text=c.requirement_text,
+                    verbatim_quote=c.verbatim_quote,
+                    verification_status=c.verification_status,
+                )
+                for c in clauses
+            ]
+        )
         return BidCardResponse(
             tender_id=tender_id,
             latest_decision=_decision_item(latest) if latest is not None else None,
@@ -115,6 +143,10 @@ class BidFileService:
             sections_unapproved=unapproved,
             clauses_unverified=unverified,
             quotes_recorded=len(quotes),
+            mandatory_conditions=_clause_items(split.mandatory_conditions),
+            other_requirements=_clause_items(split.other_requirements),
+            evaluation_criteria=_clause_items(split.evaluation_criteria),
+            required_forms=_clause_items(split.required_forms),
         )
 
     async def record_decision(
@@ -220,6 +252,8 @@ class BidFileService:
                 "currency": payload.currency,
                 "incoterm": payload.incoterm,
                 "valid_until": payload.valid_until,
+                "basis": payload.basis,
+                "quote_ref": payload.quote_ref,
             },
         )
         result = _quote_item(row)
@@ -236,6 +270,10 @@ class BidFileService:
         await self._require_tender(session, tenant_id, tender_id)
         rows = await self._repository.quotes_for_tender(session, tenant_id, tender_id)
         rates: dict[str, Decimal] = {**payload.rates_to_base, payload.base_currency: Decimal("1")}
+        rates_used = [RateUsedItem(currency=payload.base_currency, rate_to_base=Decimal("1"), source="BASE")] + [
+            RateUsedItem(currency=currency, rate_to_base=rate, source="USER_ENTERED")
+            for currency, rate in sorted(payload.rates_to_base.items())
+        ]
         facts = [
             QuoteFacts(
                 quote_id=str(quote.id),
@@ -252,6 +290,7 @@ class BidFileService:
                 quote_id=quote.id,
                 legal_name=name,
                 currency=quote.currency,
+                basis=quote.basis,
                 goods_value_base=ranked[str(quote.id)].goods_value_base,
                 expired=ranked[str(quote.id)].expired,
                 rank=ranked[str(quote.id)].rank,
@@ -265,7 +304,19 @@ class BidFileService:
             for quote, name in rows
         ]
         items.sort(key=lambda item: (item.rank is None, item.rank or 0, str(item.quote_id)))
-        return CompareQuotesResponse(tender_id=tender_id, base_currency=payload.base_currency, quotes=items)
+        return CompareQuotesResponse(
+            tender_id=tender_id, base_currency=payload.base_currency, rates_used=rates_used, quotes=items
+        )
+
+    async def list_quotes(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> list[QuoteListItem]:
+        """Read-only. Every quote recorded on the tender, newest first."""
+        await set_tenant_context(session, tenant_id)
+        await self._require_tender(session, tenant_id, tender_id)
+        rows = await self._repository.quotes_for_tender(session, tenant_id, tender_id)
+        newest_first = sorted(rows, key=lambda row: (row[0].received_at, str(row[0].id)), reverse=True)
+        return [
+            QuoteListItem(**_quote_item(quote).model_dump(), supplier_name=name) for quote, name in newest_first
+        ]
 
     async def reply_to_enquiry(
         self,
@@ -317,6 +368,22 @@ class BidFileService:
         await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
         await session.commit()
         return result
+
+    async def list_addenda(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> list[AddendumItem]:
+        """Read-only. Addendum versions of the tender, oldest first, with their reference and change summary."""
+        await set_tenant_context(session, tenant_id)
+        await self._require_tender(session, tenant_id, tender_id)
+        rows = await self._repository.addenda(session, tenant_id, tender_id)
+        return [
+            AddendumItem(
+                version_id=version.id,
+                version_number=version.version_number,
+                addendum_ref=payload.get("addendum_ref"),
+                published_at=version.published_at,
+                change_summary=[str(line) for line in payload.get("changes_summary") or []],
+            )
+            for version, payload in rows
+        ]
 
     async def draft(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> DraftResponse:
         """Skeleton of the response, built from the current clauses with each clause's verbatim quote."""

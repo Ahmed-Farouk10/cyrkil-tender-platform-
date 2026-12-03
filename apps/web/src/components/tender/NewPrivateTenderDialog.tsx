@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Button, Dialog, Field, Input, Select } from "@/components/ui";
 import { BffHttpError, createPrivateTender } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
-import { buildPrivateTenderPayload, type PrivateTenderForm } from "@/lib/privateTender";
+import { buildPrivateTenderPayload, MAX_PRIVATE_ITEMS, type PrivateItemForm, type PrivateTenderForm } from "@/lib/privateTender";
 import { COUNTRY_CODES } from "@/lib/sourceRegistry";
 import { SECTORS } from "@/lib/sectors";
 
@@ -16,7 +16,10 @@ const EMPTY: PrivateTenderForm = {
   closeDate: "",
   closeTime: "",
   timeZone: "",
+  items: [],
 };
+
+const BLANK_ITEM: PrivateItemForm = { description: "", quantity: "", unit: "" };
 
 function detectedTimeZone(): string {
   try {
@@ -48,6 +51,9 @@ export function NewPrivateTenderDialog({
   );
 
   const update = (patch: Partial<PrivateTenderForm>) => setForm((current) => ({ ...current, ...patch }));
+  const items = form.items ?? [];
+  const updateItem = (index: number, patch: Partial<PrivateItemForm>) =>
+    update({ items: items.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -58,7 +64,11 @@ export function NewPrivateTenderDialog({
           ? fr ? "Indiquez le fuseau horaire de l'heure limite." : "Choose the time zone of the deadline."
           : built.error === "TIMEZONE_INVALID"
             ? fr ? "Fuseau horaire inconnu." : "Unknown time zone."
-            : fr ? "Date ou heure invalide." : "Invalid date or time."
+            : built.error === "ITEM_INVALID"
+              ? fr
+                ? `Vérifiez les articles : chaque quantité a besoin d'une description, et doit être supérieure à 0 avec 4 décimales au plus (${MAX_PRIVATE_ITEMS} articles au maximum).`
+                : `Check the items: each quantity needs a description, and must be above 0 with at most 4 decimals (${MAX_PRIVATE_ITEMS} items at most).`
+              : fr ? "Date ou heure invalide." : "Invalid date or time."
       );
       return;
     }
@@ -142,6 +152,50 @@ export function NewPrivateTenderDialog({
             {detectedTimeZone() ? <option value={detectedTimeZone()} /> : null}
           </datalist>
         </Field>
+
+        <fieldset className="space-y-3 sm:col-span-2" data-testid="private-items">
+          <legend className="text-sm font-medium text-foreground">{fr ? "Articles (facultatif)" : "Items (optional)"}</legend>
+          <p className="text-xs text-muted">
+            {fr
+              ? "Saisissez seulement ce que vous connaissez. Une quantité ou une unité laissée vide reste vide."
+              : "Enter only what you know. A quantity or unit left empty stays empty."}
+          </p>
+          {items.map((row, index) => (
+            <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_7rem_6rem_auto]" data-testid="private-item-row">
+              <Input
+                aria-label={fr ? `Description, article ${index + 1}` : `Description, item ${index + 1}`}
+                maxLength={500}
+                value={row.description}
+                onChange={(e) => updateItem(index, { description: e.target.value })}
+              />
+              <Input
+                aria-label={fr ? `Quantité, article ${index + 1}` : `Quantity, item ${index + 1}`}
+                inputMode="decimal"
+                value={row.quantity}
+                onChange={(e) => updateItem(index, { quantity: e.target.value })}
+              />
+              <Input
+                aria-label={fr ? `Unité, article ${index + 1}` : `Unit, item ${index + 1}`}
+                maxLength={32}
+                value={row.unit}
+                onChange={(e) => updateItem(index, { unit: e.target.value })}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={fr ? `Retirer l'article ${index + 1}` : `Remove item ${index + 1}`}
+                onClick={() => update({ items: items.filter((_, i) => i !== index) })}
+              >
+                {fr ? "Retirer" : "Remove"}
+              </Button>
+            </div>
+          ))}
+          {items.length < MAX_PRIVATE_ITEMS ? (
+            <Button variant="secondary" size="sm" data-testid="private-item-add" onClick={() => update({ items: [...items, BLANK_ITEM] })}>
+              {fr ? "Ajouter un article" : "Add item"}
+            </Button>
+          ) : null}
+        </fieldset>
         {error ? (
           <p role="alert" data-testid="private-tender-error" className="text-sm font-medium text-critical sm:col-span-2">
             {error}

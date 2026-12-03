@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
 from app.modules.bid_file.schemas import (
+    AddendumItem,
     BidCardResponse,
     BidDecisionItem,
     BidDecisionRequest,
@@ -17,6 +18,7 @@ from app.modules.bid_file.schemas import (
     EnquiryItem,
     EnquiryReplyRequest,
     QuoteItem,
+    QuoteListItem,
     RecordQuoteRequest,
     RfqItem,
 )
@@ -71,6 +73,16 @@ async def create_rfq(
     return await _service.create_rfq(session, x_tenant_id, x_actor_id, tender_id, idempotency_key, payload)
 
 
+@router.get("/api/v1/tenders/{tender_id}/quotes", response_model=list[QuoteListItem])
+async def list_quotes(
+    tender_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> list[QuoteListItem]:
+    """Every quote recorded on the tender, newest first, with its basis (estimate or confirmed)."""
+    return await _service.list_quotes(session, x_tenant_id, tender_id)
+
+
 @router.post("/api/v1/tenders/{tender_id}/quotes", response_model=QuoteItem)
 async def record_quote(
     tender_id: UUID,
@@ -108,6 +120,16 @@ async def reply_to_enquiry(
     return await _service.reply_to_enquiry(
         session, x_tenant_id, x_actor_id, tender_id, enquiry_id, idempotency_key, payload
     )
+
+
+@router.get("/api/v1/tenders/{tender_id}/addenda", response_model=list[AddendumItem])
+async def list_addenda(
+    tender_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> list[AddendumItem]:
+    """Addendum versions of the tender, oldest first. An enquiry reply can be linked to one of them."""
+    return await _service.list_addenda(session, x_tenant_id, tender_id)
 
 
 @router.get("/api/v1/tenders/{tender_id}/bid-draft", response_model=DraftResponse)

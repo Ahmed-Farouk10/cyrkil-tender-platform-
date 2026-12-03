@@ -219,40 +219,9 @@ class ItemService:
         sha256 = hashlib.sha256(data).hexdigest()
 
         async def store() -> DocumentUploadResponse:
-            tender, version = await self._active(session, tenant_id, tender_id, lock=True)
-            document = await self._repository.find_upload(session, version.id, sha256)
-            already = document is not None
-            if document is None:
-                document_id = uuid4()
-                extension = extension_of(filename)
-                content_type = content_type_of(extension)
-                key = document_key(tenant_id, tender.id, version.version_number, sha256, extension)
-                # Written before the row, so a row never points at a file that was not stored. The key is
-                # content-addressed, so a retry after a failed commit overwrites identical bytes.
-                try:
-                    await self._files.put(key, data, content_type)
-                except DocumentStoreError as exc:
-                    raise _store_unavailable() from exc
-                document = TenderDocument(
-                    id=document_id,
-                    tenant_id=tenant_id,
-                    tender_version_id=version.id,
-                    filename=filename,
-                    doc_kind=UPLOAD_KIND,
-                    sha256_hash=sha256,
-                    is_restricted=False,
-                    storage_uri=f"{self._files.scheme}://{key}",
-                    storage_key=key,
-                    content_type=content_type,
-                    size_bytes=len(data),
-                    extracted_text=text,
-                )
-                session.add(document)
-                await session.flush()
-                await self._record(
-                    session, tender, actor_id, "TENDER_DOCUMENT_UPLOADED", "tender_document", document.id,
-                    {"filename": filename, "sha256": sha256},
-                )
+            document, already, version = await self.store_document_file(
+                session, tenant_id, actor_id, tender_id, filename, data, text, sha256
+            )
             return DocumentUploadResponse(
                 document_id=document.id,
                 document_version_id=version.id,
@@ -267,6 +236,56 @@ class ItemService:
             session, tenant_id, actor_id, idempotency_key, f"POST:/api/v1/tenders/{tender_id}/documents",
             {"filename": filename, "sha256": sha256}, DocumentUploadResponse, store,
         )
+
+    async def store_document_file(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        filename: str,
+        data: bytes,
+        text: str,
+        sha256: str,
+    ) -> tuple[TenderDocument, bool, TenderVersion]:
+        """Keep an uploaded file and its text on the current version. Adds rows but never commits: the caller does.
+
+        Returns the document, whether it was already uploaded, and the version it sits on.
+        """
+        tender, version = await self._active(session, tenant_id, tender_id, lock=True)
+        document = await self._repository.find_upload(session, version.id, sha256)
+        if document is not None:
+            return document, True, version
+        extension = extension_of(filename)
+        content_type = content_type_of(extension)
+        key = document_key(tenant_id, tender.id, version.version_number, sha256, extension)
+        # Written before the row, so a row never points at a file that was not stored. The key is
+        # content-addressed, so a retry after a failed commit overwrites identical bytes.
+        try:
+            await self._files.put(key, data, content_type)
+        except DocumentStoreError as exc:
+            raise _store_unavailable() from exc
+        document = TenderDocument(
+            id=uuid4(),
+            tenant_id=tenant_id,
+            tender_version_id=version.id,
+            filename=filename,
+            doc_kind=UPLOAD_KIND,
+            sha256_hash=sha256,
+            is_restricted=False,
+            storage_uri=f"{self._files.scheme}://{key}",
+            storage_key=key,
+            content_type=content_type,
+            size_bytes=len(data),
+            extracted_text=text,
+        )
+        session.add(document)
+        await session.flush()
+        await self._record(
+            session, tender, actor_id, "TENDER_DOCUMENT_UPLOADED", "tender_document", document.id,
+            {"filename": filename, "sha256": sha256},
+        )
+        return document, False, version
 
     async def download_document(
         self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, document_id: UUID

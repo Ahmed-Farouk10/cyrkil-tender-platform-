@@ -2,12 +2,14 @@
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
+    AuditLog,
     BidDecision,
     BidEnquiry,
     BidSection,
@@ -18,6 +20,9 @@ from app.db.models import (
     TenderClause,
     TenderVersion,
 )
+
+# Set by the diff service when an addendum is ingested.
+ADDENDUM_CHANGE_TYPE = "OFFICIAL_CORRIGENDUM"
 
 
 class BidFileRepository:
@@ -125,6 +130,31 @@ class BidFileRepository:
             .order_by(SupplierQuote.received_at, SupplierQuote.id)
         )
         return list((await session.execute(stmt)).all())
+
+    async def addenda(
+        self, session: AsyncSession, tenant_id: UUID, tender_id: UUID
+    ) -> list[tuple[TenderVersion, dict[str, Any]]]:
+        """Addendum versions in order, each with the payload of its ADDENDUM_INGESTED audit row (ref and summary)."""
+        versions = (
+            await session.execute(
+                select(TenderVersion)
+                .where(
+                    TenderVersion.tenant_id == tenant_id,
+                    TenderVersion.tender_id == tender_id,
+                    TenderVersion.change_type == ADDENDUM_CHANGE_TYPE,
+                )
+                .order_by(TenderVersion.version_number)
+            )
+        ).scalars().all()
+        audits = await session.execute(
+            select(AuditLog.entity_id, AuditLog.payload_json).where(
+                AuditLog.tenant_id == tenant_id,
+                AuditLog.tender_id == tender_id,
+                AuditLog.action == "ADDENDUM_INGESTED",
+            )
+        )
+        payload_by_version = {entity_id: payload for entity_id, payload in audits.all()}
+        return [(version, payload_by_version.get(version.id, {})) for version in versions]
 
     async def get_enquiry(self, session: AsyncSession, tenant_id: UUID, enquiry_id: UUID) -> BidEnquiry | None:
         stmt = select(BidEnquiry).where(BidEnquiry.tenant_id == tenant_id, BidEnquiry.id == enquiry_id)

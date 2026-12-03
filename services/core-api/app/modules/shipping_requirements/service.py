@@ -44,6 +44,7 @@ def _option_item(row: SupplyOption, lines: list[CostLineItem]) -> SupplyOptionIt
         origin_country=row.origin_country,
         currency=row.currency,
         basis=row.basis,
+        quote_ref=row.quote_ref,
         ship_on=row.ship_on,
         transit_days=row.transit_days,
         arrival_on=row.arrival_on,
@@ -107,6 +108,7 @@ class ShippingRequirementsService:
                 "origin_country": payload.origin_country,
                 "currency": payload.currency,
                 "basis": payload.basis,
+                "quote_ref": payload.quote_ref,
                 "ship_on": payload.ship_on,
                 "transit_days": payload.transit_days,
                 "arrival_on": payload.arrival_on,
@@ -142,10 +144,14 @@ class ShippingRequirementsService:
                 option_id=str(option.id),
                 origin_country=option.origin_country,
                 basis=option.basis,
-                lines=tuple(CostLineFacts(kind=line.kind, amount=line.amount) for line in lines_by_option.get(option.id, [])),
+                lines=tuple(
+                    CostLineFacts(kind=line.kind, amount=line.amount, currency=option.currency)
+                    for line in lines_by_option.get(option.id, [])
+                ),
                 ship_on=option.ship_on,
                 transit_days=option.transit_days,
                 arrival_on=option.arrival_on,
+                currency=option.currency,
             )
             for option in options
         ]
@@ -157,7 +163,9 @@ class ShippingRequirementsService:
             items.append(
                 RankedSupplyOptionItem(
                     option=_option_item(option, option_lines),
-                    landed_total=str(row.landed_total),
+                    landed_total=str(row.landed_total) if row.landed_total is not None else None,
+                    landed_total_currency=row.landed_total_currency,
+                    landed_total_reason=row.landed_total_reason,
                     origin_status=row.origin_status,
                     arrival_on=row.arrival_on,
                     arrives_before_required=row.arrives_before_required,

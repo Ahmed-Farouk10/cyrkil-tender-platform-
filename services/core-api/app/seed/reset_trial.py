@@ -57,6 +57,8 @@ def reset_trial_to_v1() -> None:
                 "DELETE FROM boq_items WHERE source = 'DOCUMENT' AND tender_version_id = :v1",
                 "UPDATE boq_items SET verification_status = 'NEEDS_REVIEW', confirmed_by = NULL, confirmed_at = NULL, "
                 "details_json = '{}' WHERE tender_version_id = :v1",
+                # Versions recorded from uploads point at their file; they go before the files they point at.
+                "DELETE FROM document_versions WHERE tender_id = :tid AND tender_document_id IS NOT NULL",
                 "DELETE FROM tender_documents WHERE doc_kind = 'BYOT_UPLOAD' AND tender_version_id = :v1",
                 "DELETE FROM tender_clauses WHERE tender_version_id != :v1 AND tenant_id = :t",
                 "DELETE FROM tender_documents WHERE tender_version_id != :v1 AND tenant_id = :t",

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ExternalTextLink } from "@/components/tender/NoticeFacts";
-import { Button, Dialog, EmptyState, Field, Input, Panel, Select, StatusBadge } from "@/components/ui";
+import { Button, Dialog, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge } from "@/components/ui";
 import {
   BffHttpError,
   checkRequirement,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/bffClient";
 import { formatMoney, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type {
   CostKind,
   OriginEligibilityItem,
@@ -41,13 +42,8 @@ function errorText(err: unknown, fr: boolean): string {
   return fr ? "Enregistrement impossible. Réessayez." : "Could not save. Try again.";
 }
 
-function OriginStatusBadge({ status, fr }: { status: OriginStatus; fr: boolean }) {
-  const label: Record<OriginStatus, string> = {
-    ELIGIBLE: fr ? "Éligible" : "Eligible",
-    NOT_ELIGIBLE: fr ? "Non éligible" : "Not eligible",
-    NOT_PUBLISHED: fr ? "Non publié" : "Not published",
-  };
-  return <StatusBadge code={status} label={label[status]} />;
+function OriginStatusBadge({ status }: { status: OriginStatus }) {
+  return <StatusBadge code={status} />;
 }
 
 function AddOptionDialog({
@@ -63,7 +59,16 @@ function AddOptionDialog({
 }) {
   const { locale } = useI18n();
   const fr = locale === "fr";
-  const blank = { label: "", origin: "", currency: "", basis: "ESTIMATE" as SupplyBasis, shipOn: "", arrivalOn: "", transit: "" };
+  const blank = {
+    label: "",
+    origin: "",
+    currency: "",
+    basis: "ESTIMATE" as SupplyBasis,
+    quoteRef: "",
+    shipOn: "",
+    arrivalOn: "",
+    transit: "",
+  };
   const [form, setForm] = useState(blank);
   const [lines, setLines] = useState<Array<{ kind: CostKind; amount: string; note: string }>>([
     { kind: "FREIGHT", amount: "", note: "" },
@@ -82,6 +87,11 @@ function AddOptionDialog({
       setError(fr ? "Montant invalide : jusqu'à 4 décimales." : "Invalid amount: up to 4 decimals.");
       return;
     }
+    const quoteRef = form.quoteRef.trim();
+    if (form.basis === "CONFIRMED" && !quoteRef) {
+      setError(fr ? "Une option confirmée exige la référence de l'offre écrite du fournisseur." : "A confirmed option needs the reference of the supplier's written quote.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -92,6 +102,7 @@ function AddOptionDialog({
           origin_country: form.origin,
           currency: form.currency,
           basis: form.basis,
+          quote_ref: quoteRef || null,
           ship_on: form.shipOn || null,
           arrival_on: form.arrivalOn || null,
           transit_days: form.transit ? Number(form.transit) : null,
@@ -144,9 +155,15 @@ function AddOptionDialog({
         </Field>
         <Field label={fr ? "Base du chiffrage" : "Basis"} hint={fr ? "Estimation ou prix confirmé par écrit." : "An estimate, or a price confirmed in writing."}>
           <Select data-testid="supply-basis" value={form.basis} onChange={(e) => setForm({ ...form, basis: e.target.value as SupplyBasis })}>
-            <option value="ESTIMATE">{fr ? "Estimation" : "Estimate"}</option>
-            <option value="CONFIRMED">{fr ? "Confirmé" : "Confirmed"}</option>
+            <option value="ESTIMATE">{codeLabel("ESTIMATE", locale)}</option>
+            <option value="CONFIRMED">{codeLabel("CONFIRMED", locale)}</option>
           </Select>
+        </Field>
+        <Field
+          label={fr ? "Référence de l'offre" : "Quote reference"}
+          hint={form.basis === "CONFIRMED" ? (fr ? "Obligatoire pour une option confirmée." : "Required for a confirmed option.") : (fr ? "Facultatif." : "Optional.")}
+        >
+          <Input data-testid="supply-quote-ref" maxLength={120} value={form.quoteRef} onChange={(e) => setForm({ ...form, quoteRef: e.target.value })} />
         </Field>
         <Field label={fr ? "Date d'expédition" : "Ship on"}>
           <Input type="date" value={form.shipOn} onChange={(e) => setForm({ ...form, shipOn: e.target.value })} />
@@ -168,7 +185,7 @@ function AddOptionDialog({
                 onChange={(e) => setLines(lines.map((l, i) => (i === index ? { ...l, kind: e.target.value as CostKind } : l)))}
               >
                 {COST_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>{kind}</option>
+                  <option key={kind} value={kind}>{codeLabel(kind, locale)}</option>
                 ))}
               </Select>
               <Input
@@ -371,7 +388,7 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
       {loadFailed && !supply ? (
         <EmptyState tone="error" title={fr ? "Impossible de charger ces données" : "Could not load this section"} action={<Button onClick={() => void load()}>{fr ? "Réessayer" : "Retry"}</Button>} />
       ) : !supply || !origins || !requirements ? (
-        <p className="text-sm text-muted">{fr ? "Chargement…" : "Loading…"}</p>
+        <Skeleton lines={4} />
       ) : (
         <div className="space-y-6">
           <section aria-labelledby="supply-heading" className="space-y-3">
@@ -395,10 +412,10 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
                   <caption className="sr-only">{fr ? "Options d'approvisionnement" : "Supply options"}</caption>
                   <thead className="text-left text-xs text-muted">
                     <tr>
-                      <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Rang" : "Rank"}</th>
+                      <th scope="col" className="py-2 pr-3 text-right font-medium">{fr ? "Rang" : "Rank"}</th>
                       <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Option" : "Option"}</th>
                       <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Base" : "Basis"}</th>
-                      <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Total rendu" : "Landed total"}</th>
+                      <th scope="col" className="py-2 pr-3 text-right font-medium">{fr ? "Total rendu" : "Landed total"}</th>
                       <th scope="col" className="py-2 pr-3 font-medium">{fr ? "Origine" : "Origin"}</th>
                       <th scope="col" className="py-2 font-medium">{fr ? "Arrivée" : "Arrival"}</th>
                     </tr>
@@ -406,14 +423,25 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
                   <tbody className="divide-y divide-border">
                     {options.map((row) => (
                       <tr key={row.option.id} data-testid="supply-option-row">
-                        <td className="py-2 pr-3 tabular-nums">{row.rank ?? "—"}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{row.rank ?? "—"}</td>
                         <td className="py-2 pr-3 [overflow-wrap:anywhere]">
                           {row.option.label}
                           <span className="block text-xs text-muted">{row.option.origin_country} · {row.option.currency}</span>
+                          {row.option.quote_ref ? (
+                            <span className="block font-mono text-xs text-muted">{`${fr ? "Réf. offre" : "Quote ref"} ${row.option.quote_ref}`}</span>
+                          ) : null}
                         </td>
                         <td className="py-2 pr-3"><StatusBadge code={row.option.basis} /></td>
-                        <td className="py-2 pr-3 tabular-nums">{formatMoney(row.landed_total, row.option.currency, locale, { exact: true })}</td>
-                        <td className="py-2 pr-3"><OriginStatusBadge status={row.origin_status} fr={fr} /></td>
+                        <td className="py-2 pr-3 text-right tabular-nums">
+                          {row.landed_total !== null && row.landed_total_currency !== null ? (
+                            formatMoney(row.landed_total, row.landed_total_currency, locale, { exact: true })
+                          ) : (
+                            <span className="block max-w-[28ch] whitespace-normal text-left text-xs text-caution" data-testid="landed-total-reason">
+                              {row.landed_total_reason ?? (fr ? "Non calculé." : "Not calculated.")}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 pr-3"><OriginStatusBadge status={row.origin_status} /></td>
                         <td className="py-2 text-xs">
                           {row.arrival_on ? formatReadableDate(row.arrival_on, { locale }) : "—"}
                           {row.arrives_before_required === false ? (
@@ -432,7 +460,10 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
           <section aria-labelledby="origin-heading" className="space-y-3">
             <h3 id="origin-heading" className="text-sm font-semibold">{fr ? "Éligibilité des pays d'origine" : "Origin eligibility"}</h3>
             {origins.length === 0 ? (
-              <p className="text-sm text-muted">{fr ? "Aucun pays enregistré." : "No origin country recorded."}</p>
+              <EmptyState
+                title={fr ? "Aucun pays enregistré" : "No origin country recorded"}
+                description={fr ? "Enregistrez si les marchandises d'un pays sont éligibles, avec la règle qui le dit." : "Record whether goods from a country are eligible, with the rule that says so."}
+              />
             ) : (
               <ul className="divide-y divide-border rounded-md border border-border" data-testid="origin-list">
                 {origins.map((origin) => (
@@ -466,7 +497,10 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
           <section aria-labelledby="checklist-heading" className="space-y-3">
             <h3 id="checklist-heading" className="text-sm font-semibold">{fr ? "Liste des exigences" : "Requirements checklist"}</h3>
             {requirements.length === 0 ? (
-              <p className="text-sm text-muted">{fr ? "Aucune exigence." : "No requirements yet."}</p>
+              <EmptyState
+                title={fr ? "Aucune exigence" : "No requirements yet"}
+                description={fr ? "Ajoutez une exigence ci-dessous, avec la page officielle où la vérifier." : "Add a requirement below, with the official page it is checked against."}
+              />
             ) : (
               <ul className="divide-y divide-border rounded-md border border-border" data-testid="requirements-list">
                 {requirements.map((item) => (
