@@ -1,22 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { CheckCircle2, Eye, EyeOff, RefreshCw } from "lucide-react";
 import {
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  KeyRound,
-  RefreshCw,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
-import {
-  BffHttpError,
-  createTenantUser,
-  listTenantUsers,
-} from "@/lib/bffClient";
+  Button,
+  Dialog,
+  EmptyState,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+} from "@/components/ui";
+import { BffHttpError, createTenantUser, listTenantUsers } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
+import { codeLabel } from "@/lib/labels";
 import type { TenantUserSummary, UserRole } from "@/lib/types";
 
 interface CreateUserModalProps {
@@ -25,33 +22,14 @@ interface CreateUserModalProps {
 }
 
 const USERNAME_RE = /^[a-z0-9._-]{2,40}$/;
-
-const ROLE_LABELS: Record<UserRole, { en: string; fr: string }> = {
-  TECHNICAL_BID_LEAD: {
-    en: "Technical Bid Lead",
-    fr: "Responsable Technique",
-  },
-  COMMERCIAL_LEAD: {
-    en: "Commercial Lead",
-    fr: "Responsable Commercial",
-  },
-  AUTHORIZED_SIGNATORY: {
-    en: "Authorized Signatory",
-    fr: "Signataire Habilité",
-  },
-};
-
-function formatRoleLabel(role: string, fr: boolean): string {
-  if (role in ROLE_LABELS) {
-    return fr
-      ? ROLE_LABELS[role as UserRole].fr
-      : ROLE_LABELS[role as UserRole].en;
-  }
-  return role;
-}
+const ROLES: UserRole[] = [
+  "TECHNICAL_BID_LEAD",
+  "COMMERCIAL_LEAD",
+  "AUTHORIZED_SIGNATORY",
+];
 
 export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const fr = locale === "fr";
 
   const [users, setUsers] = useState<TenantUserSummary[]>([]);
@@ -81,7 +59,7 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
           ? err.message
           : fr
             ? "Impossible de charger la liste des utilisateurs."
-            : "Unable to load tenant users."
+            : "Unable to load users."
       );
     } finally {
       setLoadingList(false);
@@ -94,17 +72,6 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
     setSuccessMsg(null);
     void fetchUsers();
   }, [open, fetchUsers]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -124,9 +91,7 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
       return;
     }
     if (!cleanFullName) {
-      setFormError(
-        fr ? "Le nom complet est requis." : "Full name is required."
-      );
+      setFormError(fr ? "Le nom complet est requis." : "Full name is required.");
       return;
     }
     if (!cleanEmail.includes("@") || !cleanEmail.split("@")[1]?.includes(".")) {
@@ -172,23 +137,21 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
         if (code === "USERNAME_ALREADY_EXISTS") {
           setFormError(
             fr
-              ? "Cet identifiant est déjà utilisé dans ce tenant."
-              : "This username already exists in this tenant."
+              ? "Cet identifiant est déjà utilisé."
+              : "This username already exists."
           );
         } else if (code === "ROLE_NOT_PERMITTED") {
           setFormError(
             fr
-              ? "Seul un Signataire Habilité peut créer des comptes utilisateurs."
-              : "Only an Authorized Signatory can create user accounts."
+              ? "Seul un signataire habilité peut créer des comptes utilisateurs."
+              : "Only an authorized signatory can create user accounts."
           );
         } else {
           setFormError(err.message);
         }
       } else {
         setFormError(
-          fr
-            ? "Échec de la création du compte utilisateur."
-            : "Failed to create user account."
+          fr ? "Échec de la création du compte." : "Failed to create user account."
         );
       }
     } finally {
@@ -197,295 +160,206 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-user-modal-title"
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={t("header.users")}
+      description={
+        fr
+          ? "Consultez les comptes actifs ou créez un nouvel accès."
+          : "Review active accounts or create a new user login."
+      }
       data-testid="create-user-modal"
     >
-      <div className="glass-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-              <Users className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h2
-                id="create-user-modal-title"
-                className="font-display text-sm font-semibold text-foreground sm:text-base"
-              >
-                {fr ? "Utilisateurs du tenant" : "Tenant Users"}
-              </h2>
-              <p className="text-xs text-secondary">
-                {fr
-                  ? "Comptes DB isolés par tenant (RLS) avec hachage scrypt."
-                  : "Tenant-scoped DB accounts (RLS) with salted scrypt credentials."}
-              </p>
-            </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-foreground">
+              {fr ? `Comptes actifs (${users.length})` : `Active accounts (${users.length})`}
+            </h3>
+            <Button size="sm" loading={loadingList} onClick={() => void fetchUsers()}>
+              <RefreshCw className="h-4 w-4 motion-safe:animate-none" aria-hidden="true" />
+              {t("common.refresh")}
+            </Button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={fr ? "Fermer la fenêtre" : "Close modal"}
-            className="btn-secondary inline-flex h-8 w-8 items-center justify-center"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
 
-        {/* Body */}
-        <div className="grid flex-1 grid-cols-1 gap-5 overflow-y-auto p-5 lg:grid-cols-2">
-          {/* Left: Existing Users List */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-mono text-[11px] font-semibold tracking-wider text-secondary uppercase">
-                {fr
-                  ? `Comptes actifs (${users.length})`
-                  : `Active accounts (${users.length})`}
-              </h3>
-              <button
-                type="button"
-                onClick={() => void fetchUsers()}
-                disabled={loadingList}
-                className="btn-secondary inline-flex h-7 items-center gap-1 px-2 text-[11px]"
-              >
-                <RefreshCw
-                  className={`h-3 w-3 ${loadingList ? "animate-spin" : ""}`}
-                  aria-hidden="true"
-                />
-                {fr ? "Actualiser" : "Refresh"}
-              </button>
-            </div>
-
-            {listError ? (
-              <div
-                role="alert"
-                className="rounded-lg border border-critical/40 bg-critical/10 px-3 py-2 text-xs text-critical"
-              >
-                {listError}
-              </div>
-            ) : null}
-
-            <div className="space-y-2">
-              {users.length === 0 && !loadingList ? (
-                <div className="rounded-lg border border-border bg-surface-raised p-4 text-center text-xs text-secondary">
-                  {fr ? "Aucun utilisateur trouvé." : "No users found."}
-                </div>
-              ) : (
-                users.map((u) => (
-                  <div
-                    key={u.id}
-                    className="rounded-lg border border-border bg-surface-raised p-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-foreground">
-                          {u.full_name}
-                        </div>
-                        <div className="truncate font-mono text-[11px] text-secondary">
-                          @{u.username ?? "—"} · {u.email}
-                        </div>
-                      </div>
-                      <span className="shrink-0 rounded-md border border-border bg-canvas px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
-                        {formatRoleLabel(u.role, fr)}
-                      </span>
+          {listError ? (
+            <EmptyState
+              tone="error"
+              title={fr ? "Impossible de charger les comptes" : "Could not load accounts"}
+              description={listError}
+              action={
+                <Button onClick={() => void fetchUsers()}>
+                  {fr ? "Réessayer" : "Retry"}
+                </Button>
+              }
+            />
+          ) : loadingList && users.length === 0 ? (
+            <Skeleton lines={3} />
+          ) : users.length === 0 ? (
+            <EmptyState title={fr ? "Aucun utilisateur trouvé." : "No users found."} />
+          ) : (
+            <ul className="divide-y divide-border rounded-md border border-border">
+              {users.map((u) => (
+                <li key={u.id} className="space-y-1 p-3 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground">{u.full_name}</p>
+                      <p className="truncate text-xs text-secondary">
+                        <span className="font-mono">@{u.username ?? "—"}</span> · {u.email}
+                      </p>
                     </div>
-                    <div className="mt-2 flex items-center gap-1.5 text-[11px] text-secondary">
-                      <KeyRound className="h-3 w-3 text-muted" aria-hidden="true" />
-                      <span>
-                        {u.has_password
-                          ? fr
-                            ? "Mot de passe DB configuré"
-                            : "DB password set"
-                          : fr
-                            ? "Compte démo (env)"
-                            : "Demo account (env)"}
-                      </span>
-                    </div>
+                    <span className="shrink-0 text-xs font-medium text-secondary">
+                      {codeLabel(u.role, locale)}
+                    </span>
                   </div>
-                ))
-              )}
+                  <p className="text-xs text-muted">
+                    {u.has_password
+                      ? fr
+                        ? "Mot de passe configuré"
+                        : "Password set"
+                      : fr
+                        ? "Compte démo"
+                        : "Demo account"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="space-y-4">
+          <h3 className="text-sm font-semibold text-foreground">
+            {fr ? "Créer un utilisateur" : "Create new user"}
+          </h3>
+
+          {formError ? (
+            <div
+              role="alert"
+              className="rounded-md border border-critical/30 bg-critical/10 px-3 py-2 text-sm text-critical"
+            >
+              {formError}
             </div>
-          </section>
+          ) : null}
 
-          {/* Right: Create User Form */}
-          <section className="space-y-3 rounded-xl border border-border bg-surface-raised p-4">
-            <div className="flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-primary" aria-hidden="true" />
-              <h3 className="font-display text-sm font-semibold text-foreground">
-                {fr ? "Créer un utilisateur" : "Create new user"}
-              </h3>
+          {successMsg ? (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{successMsg}</span>
             </div>
+          ) : null}
 
-            {formError ? (
-              <div
-                role="alert"
-                className="rounded-lg border border-critical/40 bg-critical/10 px-3 py-2 text-xs text-critical"
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3" noValidate>
+            <Field
+              label={fr ? "Identifiant" : "Username"}
+              id="new-user-username"
+              hint={
+                fr
+                  ? "2–40 caractères : a-z, 0-9, point, tiret, underscore."
+                  : "2–40 chars: lowercase a-z, 0-9, dot, hyphen, underscore."
+              }
+            >
+              <Input
+                data-testid="new-user-username"
+                type="text"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="salma.hadid"
+                autoComplete="off"
+              />
+            </Field>
+
+            <Field label={fr ? "Nom complet" : "Full name"} id="new-user-fullname">
+              <Input
+                data-testid="new-user-fullname"
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Salma Hadid"
+              />
+            </Field>
+
+            <Field label={fr ? "Adresse e-mail" : "Email address"} id="new-user-email">
+              <Input
+                data-testid="new-user-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="salma@cyrkil-demo.eu"
+              />
+            </Field>
+
+            <Field label={fr ? "Rôle" : "Role"} id="new-user-role">
+              <Select
+                data-testid="new-user-role"
+                value={role}
+                onChange={(e) => setRole(e.target.value as UserRole)}
               >
-                {formError}
-              </div>
-            ) : null}
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {codeLabel(r, locale)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
 
-            {successMsg ? (
-              <div
-                role="status"
-                className="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs text-success"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{successMsg}</span>
-              </div>
-            ) : null}
-
-            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3" noValidate>
-              <div>
-                <label
-                  htmlFor="new-user-username"
-                  className="mb-1 block text-xs font-medium text-foreground"
-                >
-                  {fr ? "Identifiant" : "Username"}
-                </label>
-                <input
-                  id="new-user-username"
-                  data-testid="new-user-username"
-                  type="text"
+            <Field label={fr ? "Mot de passe" : "Password"} id="new-user-password">
+              <div className="relative">
+                <Input
+                  data-testid="new-user-password"
+                  type={showPassword ? "text" : "password"}
                   required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="salma.hadid"
-                  autoComplete="off"
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={fr ? "Min. 8 caractères" : "Min. 8 characters"}
+                  autoComplete="new-password"
+                  className="pr-11"
                 />
-                <p className="mt-1 text-[11px] text-secondary">
-                  {fr
-                    ? "2–40 caractères : a-z, 0-9, point, tiret, underscore."
-                    : "2–40 chars: lowercase a-z, 0-9, dot, hyphen, underscore."}
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="new-user-fullname"
-                  className="mb-1 block text-xs font-medium text-foreground"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={
+                    showPassword
+                      ? fr
+                        ? "Masquer le mot de passe"
+                        : "Hide password"
+                      : fr
+                        ? "Afficher le mot de passe"
+                        : "Show password"
+                  }
+                  className="absolute top-1/2 right-1 -translate-y-1/2"
                 >
-                  {fr ? "Nom complet" : "Full name"}
-                </label>
-                <input
-                  id="new-user-fullname"
-                  data-testid="new-user-fullname"
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder={fr ? "Salma Hadid" : "Salma Hadid"}
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
-                />
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </Button>
               </div>
+            </Field>
 
-              <div>
-                <label
-                  htmlFor="new-user-email"
-                  className="mb-1 block text-xs font-medium text-foreground"
-                >
-                  {fr ? "Adresse e-mail" : "Email address"}
-                </label>
-                <input
-                  id="new-user-email"
-                  data-testid="new-user-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="salma@cyrkil-demo.eu"
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="new-user-role"
-                  className="mb-1 block text-xs font-medium text-foreground"
-                >
-                  {fr ? "Rôle RBAC" : "RBAC Role"}
-                </label>
-                <select
-                  id="new-user-role"
-                  data-testid="new-user-role"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as UserRole)}
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
-                >
-                  {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
-                    <option key={r} value={r}>
-                      {formatRoleLabel(r, fr)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="new-user-password"
-                  className="mb-1 block text-xs font-medium text-foreground"
-                >
-                  {fr ? "Mot de passe" : "Password"}
-                </label>
-                <div className="relative">
-                  <input
-                    id="new-user-password"
-                    data-testid="new-user-password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={fr ? "Min. 8 caractères" : "Min. 8 characters"}
-                    autoComplete="new-password"
-                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2 pr-9 text-xs text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={
-                      showPassword
-                        ? fr
-                          ? "Masquer le mot de passe"
-                          : "Hide password"
-                        : fr
-                          ? "Afficher le mot de passe"
-                          : "Show password"
-                    }
-                    className="absolute inset-y-0 right-0 flex items-center px-2.5 text-secondary hover:text-foreground"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                data-testid="create-user-submit"
-                disabled={submitting}
-                className="btn-primary inline-flex w-full items-center justify-center gap-2 py-2 text-xs font-semibold"
-              >
-                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                {submitting
-                  ? fr
-                    ? "Création..."
-                    : "Creating..."
-                  : fr
-                    ? "Créer le compte"
-                    : "Create account"}
-              </button>
-            </form>
-          </section>
-        </div>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={submitting}
+              data-testid="create-user-submit"
+              className="w-full"
+            >
+              {fr ? "Créer le compte" : "Create account"}
+            </Button>
+          </form>
+        </section>
       </div>
-    </div>
+    </Dialog>
   );
 }

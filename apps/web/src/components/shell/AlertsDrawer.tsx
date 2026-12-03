@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Bell, RefreshCw, X, CheckCircle2, Clock, Ban, Radio } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Button, Drawer, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
 import { listTenderAlerts } from "@/lib/bffClient";
+import { formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
 import { appHref } from "@/lib/navigation";
-import type { OutboxAlertItem } from "@/lib/types";
+import type { Locale, OutboxAlertItem } from "@/lib/types";
 
 interface AlertsDrawerProps {
   open: boolean;
@@ -17,27 +19,28 @@ interface AlertsDrawerProps {
   onAlertsCountChange?: (pendingCount: number) => void;
 }
 
-function getStatusStyle(status: string): {
-  badgeClass: string;
-  Icon: typeof Clock;
-} {
-  const upper = status.toUpperCase();
-  if (upper === "CANCELLED" || upper === "FAILED") {
-    return {
-      badgeClass: "border-critical/40 bg-critical/10 text-critical",
-      Icon: upper === "FAILED" ? AlertTriangle : Ban,
-    };
-  }
-  if (upper === "DELIVERED") {
-    return {
-      badgeClass: "border-success/40 bg-success/10 text-success",
-      Icon: CheckCircle2,
-    };
-  }
-  return {
-    badgeClass: "border-border bg-surface text-secondary",
-    Icon: Clock,
-  };
+const LIFECYCLE_LABELS: Record<Locale, Record<string, string>> = {
+  en: {
+    TENDER_NOTICE_CANCELLED: "Notice cancelled at source",
+    TENDER_NOTICE_AWARDED: "Contract awarded at source",
+    TENDER_NOTICE_CLOSED: "Notice closed at source",
+    TENDER_AWARD_UPDATED: "Award details updated",
+    NEW_VERSION: "New tender version published",
+    TENDER_VERSION_CREATED: "New tender version published",
+  },
+  fr: {
+    TENDER_NOTICE_CANCELLED: "Avis annulé à la source",
+    TENDER_NOTICE_AWARDED: "Marché attribué à la source",
+    TENDER_NOTICE_CLOSED: "Avis clos à la source",
+    TENDER_AWARD_UPDATED: "Détails d'attribution mis à jour",
+    NEW_VERSION: "Nouvelle version publiée",
+    TENDER_VERSION_CREATED: "Nouvelle version publiée",
+  },
+};
+
+function formatAlertTitle(eventType: string, locale: Locale): string {
+  const key = eventType.toUpperCase();
+  return LIFECYCLE_LABELS[locale][key] ?? codeLabel(eventType, locale);
 }
 
 export function AlertsDrawer({
@@ -100,9 +103,6 @@ export function AlertsDrawer({
         }, 1_000);
       };
       es.onerror = () => {
-        // The BFF recycles the stream before the serverless time limit; the browser then
-        // reconnects on its own (readyState CONNECTING). Only if it gave up (CLOSED, e.g. a
-        // non-200 response) do we retry ourselves, with capped backoff and no error banner.
         setSseConnected(false);
         if (es?.readyState === EventSource.CLOSED) {
           es.close();
@@ -121,170 +121,126 @@ export function AlertsDrawer({
     };
   }, [open, fetchAlerts]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("audit.alertsTitle")}
+    <Drawer
+      open={open}
+      onClose={onClose}
+      side="right"
+      title={t("audit.alertsTitle")}
+      description={
+        sseConnected
+          ? locale === "fr"
+            ? "Mise à jour en direct"
+            : "Updating live"
+          : locale === "fr"
+            ? "Prêt à actualiser"
+            : "Ready to refresh"
+      }
+      data-testid="alerts-drawer"
+      footer={
+        <Button size="sm" loading={loading} onClick={() => void fetchAlerts()}>
+          <RefreshCw className="h-4 w-4 motion-safe:animate-none" aria-hidden="true" />
+          {t("common.refresh")}
+        </Button>
+      }
     >
-      <div className="flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <Bell className="h-4 w-4 text-highlight" aria-hidden="true" />
-            <div>
-              <h2 className="font-display text-sm font-semibold text-foreground">
-                {t("audit.alertsTitle")}
-              </h2>
-              <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-muted">
-                <Radio
-                  className={`h-3 w-3 ${sseConnected ? "text-success" : "text-muted"}`}
-                  aria-hidden="true"
-                />
-                <span>
-                  {sseConnected
-                    ? locale === "fr"
-                      ? "Flux SSE connecté"
-                      : "SSE stream live"
-                    : locale === "fr"
-                      ? "Synchronisation BFF"
-                      : "BFF polling ready"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void fetchAlerts()}
-              disabled={loading}
-              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-secondary transition hover:border-highlight/50 hover:text-foreground disabled:opacity-50"
-              aria-label={t("common.refresh")}
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-                aria-hidden="true"
-              />
-              <span>{t("common.refresh")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-border p-1.5 text-secondary transition hover:border-highlight/50 hover:text-foreground"
-              aria-label={locale === "fr" ? "Fermer" : "Close"}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
+      <div className="space-y-4">
         {deliveryDisabled ? (
-          <div className="border-b border-border bg-surface-raised/50 px-5 py-2.5 text-[11px] leading-snug text-muted">
+          <p className="rounded-md border border-border bg-surface-raised px-3 py-2 text-xs text-muted">
             {locale === "fr"
-              ? "Les notifications sont enregistrées dans l'outbox ; la livraison n'est pas activée dans ce déploiement."
-              : "Notifications are recorded in the outbox; delivery is not enabled in this deployment."}
-          </div>
+              ? "Les notifications sont enregistrées ici ; l'envoi externe n'est pas activé sur ce déploiement."
+              : "Notifications are recorded here; external delivery is not enabled on this deployment."}
+          </p>
         ) : null}
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-5">
-          {error ? (
-            <div className="rounded-xl border border-critical/40 bg-critical/10 p-3 text-xs text-critical">
-              {error}
-            </div>
-          ) : null}
-
-          {alerts.length === 0 && !loading ? (
-            <p className="py-8 text-center text-sm text-muted">
-              {locale === "fr"
-                ? "Aucune alerte enregistrée pour cet appel d'offres."
-                : "No outbox alerts recorded for this tender."}
-            </p>
-          ) : null}
-
-          {alerts.map((alert) => {
-            const { badgeClass, Icon } = getStatusStyle(alert.status);
-            const isCancelled = alert.status.toUpperCase() === "CANCELLED";
-            const statusLabel =
-              alert.status.toUpperCase() === "PENDING"
-                ? locale === "fr"
-                  ? "Enregistré (en attente)"
-                  : "Recorded (pending)"
-                : codeLabel(alert.status, locale);
-            const reason =
-              typeof alert.payload_json?.reason === "string"
-                ? alert.payload_json.reason
-                : null;
-            const versionNumber =
-              typeof alert.payload_json?.version_number === "number"
-                ? alert.payload_json.version_number
-                : null;
-
-            const cardContent = (
-              <>
-                <div className="flex items-start justify-between gap-2">
-                  <span
-                    title={alert.event_type}
-                    className={`text-xs font-semibold ${
-                      isCancelled ? "text-muted line-through" : "text-foreground"
-                    }`}
-                  >
-                    {codeLabel(alert.event_type, locale)}
-                  </span>
-                  <span
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${badgeClass}`}
-                  >
-                    <Icon className="h-3 w-3" aria-hidden="true" />
-                    <span title={alert.status}>{statusLabel}</span>
-                  </span>
-                </div>
-
-                <div className="mt-2 space-y-1 text-xs text-secondary">
-                  {versionNumber !== null ? (
-                    <div className="font-mono text-[11px] text-highlight">
-                      v{versionNumber}
-                    </div>
-                  ) : null}
-                  {alert.scheduled_for_utc ? (
-                    <div className="font-mono text-[11px]">
-                      {locale === "fr" ? "Planifiée UTC : " : "Scheduled UTC: "}
-                      {new Date(alert.scheduled_for_utc).toISOString().replace(".000Z", "Z")}
-                    </div>
-                  ) : null}
-                  {reason ? (
-                    <div className="text-[11px] text-muted">{reason}</div>
-                  ) : null}
-                </div>
-              </>
-            );
-
-            const baseClass = `block rounded-xl border border-border bg-surface-raised/80 p-3.5 transition ${
-              isCancelled ? "opacity-75" : ""
-            }`;
-
-            if (alert.tender_id) {
-              return (
-                <Link
-                  key={alert.id}
-                  href={appHref("workspace", alert.tender_id)}
-                  onClick={onClose}
-                  className={`${baseClass} hover:border-highlight/50`}
-                >
-                  {cardContent}
-                </Link>
-              );
+        {error ? (
+          <EmptyState
+            tone="error"
+            title={locale === "fr" ? "Impossible de charger les alertes" : "Could not load alerts"}
+            description={error}
+            action={
+              <Button onClick={() => void fetchAlerts()}>
+                {locale === "fr" ? "Réessayer" : "Retry"}
+              </Button>
             }
+          />
+        ) : loading && alerts.length === 0 ? (
+          <Skeleton lines={3} />
+        ) : alerts.length === 0 ? (
+          <EmptyState
+            title={
+              locale === "fr"
+                ? "Aucune alerte pour cet appel d'offres"
+                : "No alerts for this tender yet"
+            }
+          />
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {alerts.map((alert) => {
+              const isCancelled = alert.status.toUpperCase() === "CANCELLED";
+              const statusLabel =
+                alert.status.toUpperCase() === "PENDING"
+                  ? locale === "fr"
+                    ? "Enregistré"
+                    : "Recorded"
+                  : undefined;
+              const reason =
+                typeof alert.payload_json?.reason === "string"
+                  ? alert.payload_json.reason
+                  : null;
+              const versionNumber =
+                typeof alert.payload_json?.version_number === "number"
+                  ? alert.payload_json.version_number
+                  : null;
 
-            return (
-              <div key={alert.id} className={baseClass}>
-                {cardContent}
-              </div>
-            );
-          })}
-        </div>
+              const inner = (
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <span
+                      title={alert.event_type}
+                      className={
+                        isCancelled
+                          ? "font-medium text-muted line-through"
+                          : "font-medium text-foreground"
+                      }
+                    >
+                      {formatAlertTitle(alert.event_type, locale)}
+                    </span>
+                    <StatusBadge code={alert.status} label={statusLabel} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-muted">
+                    {versionNumber !== null ? (
+                      <span className="font-medium text-accent-text">v{versionNumber}</span>
+                    ) : null}
+                    <span>
+                      {formatReadableDate(alert.scheduled_for_utc ?? alert.created_at, {
+                        locale,
+                      })}
+                    </span>
+                  </div>
+                  {reason ? <p className="text-xs text-secondary">{reason}</p> : null}
+                </div>
+              );
+
+              return (
+                <li key={alert.id} className={isCancelled ? "opacity-75" : undefined}>
+                  {alert.tender_id ? (
+                    <Link
+                      href={appHref("workspace", alert.tender_id)}
+                      onClick={onClose}
+                      className="block p-4 transition-colors hover:bg-surface-raised"
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div className="p-4">{inner}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
-    </div>
+    </Drawer>
   );
 }
