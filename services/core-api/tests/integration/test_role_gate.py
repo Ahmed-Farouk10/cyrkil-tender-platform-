@@ -66,6 +66,10 @@ def test_approval_requires_stored_role_and_ignores_role_header() -> None:
         # Anyone may submit for review.
         submitted = _transition(client, USER_KARIM_ID, SECTION_ADMIN_ID, "IN_REVIEW", 1)
         assert submitted.status_code == 200, submitted.text
+        # Submitting must not make the submitter the section's reviewer.
+        sections = client.get(f"{TENDER}/bid-sections", headers=_headers()).json()["sections"]
+        admin_sec = next(s for s in sections if s["id"] == str(SECTION_ADMIN_ID))
+        assert admin_sec["assigned_reviewer_id"] == str(USER_JEANLUC_ID)
         admin = _transition(client, USER_KARIM_ID, SECTION_ADMIN_ID, "APPROVED", 2)
         assert admin.status_code == 403
         assert admin.json()["detail"]["required_roles"] == ["AUTHORIZED_SIGNATORY"]

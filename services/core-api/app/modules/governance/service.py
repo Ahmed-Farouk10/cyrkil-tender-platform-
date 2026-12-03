@@ -205,9 +205,8 @@ class GovernanceService:
         approved_ver_id = (
             tender.current_version_id if payload.target_status == "APPROVED" else None
         )
-        reviewer_id = (
-            actor_id if payload.target_status in ("IN_REVIEW", "APPROVED") else None
-        )
+        # Only an approval names the reviewer; submitting keeps the assigned one (None = unchanged).
+        reviewer_id = actor_id if payload.target_status == "APPROVED" else None
         # Snapshot before the UPDATE, which rewrites the in-memory section.
         read_version = section.version
         acknowledged_items = (
