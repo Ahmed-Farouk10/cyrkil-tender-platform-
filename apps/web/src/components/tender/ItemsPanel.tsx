@@ -27,6 +27,35 @@ export function formatDeliveryPlaces(places: DeliveryPlace[] | null | undefined,
 }
 
 /** An HS proposal or the item itself still waits for a person. */
+function actionErrorMessage(code: string | undefined, fr: boolean): string {
+  switch (code) {
+    case "ITEM_CHANGED":
+      return fr
+        ? "L'article a changé. Vérifiez-le à nouveau avant de confirmer."
+        : "The item changed. Review it again before confirming.";
+    case "AI_UNAVAILABLE":
+      return fr
+        ? "Le lecteur automatique n'a pas répondu. Le document est conservé : renvoyez-le pour réessayer."
+        : "The automatic reader did not answer. The document is kept: upload it again to retry.";
+    case "UNSUPPORTED_DOCUMENT":
+      return fr
+        ? "Seuls les fichiers PDF, DOCX et TXT sont lus."
+        : "Only PDF, DOCX and TXT files can be read.";
+    case "SCANNED_PDF":
+      return fr
+        ? "PDF numérisé, sans couche de texte : non pris en charge."
+        : "Scanned PDF, no text layer: not supported.";
+    case "UNREADABLE_DOCUMENT":
+      return fr ? "Ce fichier ne peut pas être lu." : "This file could not be read.";
+    case "DOCUMENT_STORE_UNAVAILABLE":
+      return fr
+        ? "Le document n'a pas pu être enregistré. Réessayez."
+        : "The document could not be saved. Try again.";
+    default:
+      return fr ? "L'action a échoué. Réessayez." : "That did not work. Try again.";
+  }
+}
+
 const awaitsConfirmation = (item: TenderItem) =>
   item.source === "PLACEHOLDER"
     ? Boolean(item.hs_code) && item.match_status !== "VERIFIED"
@@ -72,23 +101,7 @@ export function ItemsPanel({
       await action();
     } catch (err: unknown) {
       const code = err instanceof BffHttpError ? (err.detail as { code?: string } | null)?.code : undefined;
-      setError(
-        code === "ITEM_CHANGED"
-          ? fr
-            ? "L'article a changé. Vérifiez-le à nouveau avant de confirmer."
-            : "The item changed. Review it again before confirming."
-          : code === "AI_UNAVAILABLE"
-            ? fr
-              ? "Le lecteur automatique n'a pas répondu. Le document est conservé : renvoyez-le pour réessayer."
-              : "The automatic reader did not answer. The document is kept: upload it again to retry."
-            : code === "UNSUPPORTED_DOCUMENT"
-              ? fr
-                ? "Seuls les fichiers DOCX et TXT sont lus. Le PDF n'est pas encore pris en charge."
-                : "Only DOCX and TXT files can be read. PDF is not supported yet."
-              : fr
-                ? "L'action a échoué. Réessayez."
-                : "That did not work. Try again."
-      );
+      setError(actionErrorMessage(code, fr));
       await load();
     } finally {
       setBusy(null);
@@ -295,7 +308,7 @@ export function ItemsPanel({
           <Input
             key={formKey}
             type="file"
-            accept=".docx,.txt"
+            accept=".pdf,.docx,.txt"
             data-testid="item-document-input"
             className="py-2"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -315,7 +328,13 @@ export function ItemsPanel({
         <ul className="border-t border-border px-4 py-3 text-xs text-muted sm:px-6">
           {data.documents.map((doc) => (
             <li key={doc.id} className="[overflow-wrap:anywhere]">
-              {doc.filename} · SHA-256 <span className="font-mono">{doc.sha256.slice(0, 16)}…</span>
+              <a
+                href={`/api/bff/tenders/${encodeURIComponent(tenderId)}/documents/${encodeURIComponent(doc.id)}/file`}
+                className="underline"
+              >
+                {doc.filename}
+              </a>{" "}
+              · SHA-256 <span className="font-mono">{doc.sha256.slice(0, 16)}…</span>
             </li>
           ))}
         </ul>

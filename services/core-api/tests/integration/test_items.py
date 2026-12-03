@@ -131,10 +131,10 @@ async def test_unconfirmed_certificates_never_drive_compliance(client: AsyncClie
 
 
 @pytest.mark.asyncio
-async def test_unknown_actor_cannot_confirm_and_pdf_is_refused(client: AsyncClient) -> None:
+async def test_unknown_actor_cannot_confirm_and_garbage_pdf_is_refused(client: AsyncClient) -> None:
     item = await _extracted(client, TENDER_SEED_ID)
     assert (await _confirm(client, TENDER_SEED_ID, item, actor=uuid4())).status_code == 403
     pdf = await _upload(client, TENDER_SEED_ID, "spec.pdf", b"%PDF-1.7")
-    assert pdf.status_code == 415 and pdf.json()["detail"]["code"] == "UNSUPPORTED_DOCUMENT"
+    assert pdf.status_code == 422 and pdf.json()["detail"]["code"] == "UNREADABLE_DOCUMENT"
     again = (await _upload(client, TENDER_SEED_ID)).json()
     assert again["already_uploaded"] and again["items_extracted"] == 1

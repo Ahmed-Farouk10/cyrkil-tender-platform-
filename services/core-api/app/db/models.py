@@ -141,6 +141,10 @@ class TenderDocument(Base):
     storage_uri: Mapped[str] = mapped_column(Text, nullable=False)
     # Text of a user-uploaded document, pages separated by form feeds; citations are checked against it.
     extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Where the original file is kept (see app/core/document_store.py). Null on rows uploaded before files were kept.
+    storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    content_type: Mapped[str | None] = mapped_column(Text, nullable=True)
+    size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class TenderClause(Base):
