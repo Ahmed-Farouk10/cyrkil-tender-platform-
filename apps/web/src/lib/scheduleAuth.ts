@@ -1,6 +1,6 @@
 import { cleanEnv, safeEqual } from "@/lib/authSession";
 
-export const OUTBOX_DISPATCH_PATH = "/api/internal/outbox-dispatch";
+export const SCHEDULE_PATHS: readonly string[] = ["/api/internal/outbox-dispatch", "/api/internal/tender-refresh"];
 
 /** Vercel Schedules path targets send `Authorization: Bearer $CRON_SECRET`; unset secret = deny. */
 export function isScheduleRequest(authorization: string | null): boolean {

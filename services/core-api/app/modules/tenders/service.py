@@ -133,6 +133,8 @@ class ImportLiveTenderResponse(BaseModel):
     created: bool
     clauses_imported: int
     is_simulated_seed: bool = False
+    # The record already existed: the caller should refresh it from the official source.
+    already_imported: bool = False
 
 
 class TenderService:
@@ -269,6 +271,7 @@ class TenderService:
             created=created,
             clauses_imported=clauses_imported,
             is_simulated_seed=tender.is_simulated_seed,
+            already_imported=not created,
         )
 
     async def import_live_tender_idempotent(

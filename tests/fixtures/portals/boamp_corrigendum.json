@@ -1,0 +1,32 @@
+{
+ "ref": "BOAMP-26-113085",
+ "responses": [
+  {
+   "total_count": 2,
+   "results": [
+    {
+     "idweb": "26-117115",
+     "nature": "RECTIFICATIF",
+     "dateparution": "2026-12-03",
+     "datelimitereponse": null,
+     "titulaire": null,
+     "annonce_lie": [
+      "26-113085"
+     ],
+     "url_avis": "https://www.boamp.fr/pages/avis/?q=idweb:26-117115",
+     "donnees": "{\"FNSimple\": {\"rectificatif\": {\"infosRectif\": \"Partie ESTIMATION FINANCIERE : \\nLes estimations financières initiales du lot N°1 (139 000Euros H.T) et du lot N°2 (252 000Euros H.T) ont été intervertis. \\nLes bonnes estimations sont donc de 252 000Euros H.T pour le lot N°1 et de 139 000Euros H.T pour le lot N°2. \\nPour ce faire, il faut prendre en compte les estimations suivantes :\\nLot N°1 : 252 000Euros H.T\\nLot N°2 : 139 000Euros H.T\\nLot N°3 : 140 000Euros H.T\\nLot N°4 : 160 000Euros H.T\\n\\nPARTIE VISITE SUR SITE : \\nAprés de multiples demandes d'entreprises, une visite sur site non obligatoire mais recommandé est organisée par les services techniques le Lundi 7 Décembre 2026. \\nLe Rendez-vous est fixé à 14h00 sur le parking des nouveaux locaux - impasse du Clos Renault - 91540 MENNECY. \\nUn bon de visite sera transmis aux candidats sur place le jour de la visite et sera à remettre dans l'offre \\néventuelle qui sera transmise par voie dématérialisée sur la plateforme www.achatpublic.com.\\nUne information aux candidats à été publié à cet effet en pièce complémentaire.\"}}}"
+    },
+    {
+     "idweb": "26-113085",
+     "nature": "APPEL_OFFRE",
+     "dateparution": "2026-11-20",
+     "datelimitereponse": "2026-12-15T12:00:00+00:00",
+     "titulaire": null,
+     "annonce_lie": null,
+     "url_avis": "https://www.boamp.fr/pages/avis/?q=idweb:26-113085",
+     "donnees": null
+    }
+   ]
+  }
+ ]
+}

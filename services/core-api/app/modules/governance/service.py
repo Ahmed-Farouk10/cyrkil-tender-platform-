@@ -446,6 +446,14 @@ class GovernanceService:
             await session.commit()
             return saved["status_code"], saved["body"]
 
+        if tender.notice_status != "OPEN":
+            # A cancelled, awarded or closed procedure accepts no bid, whatever its sign-offs.
+            EXPORT_LOCK_BLOCKS.inc()
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "TENDER_NOT_OPEN", "notice_status": tender.notice_status},
+            )
+
         if blocking_sections or missing_documents or compliant_count < 1:
             EXPORT_LOCK_BLOCKS.inc()
             raise HTTPException(

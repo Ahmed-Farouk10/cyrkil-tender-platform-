@@ -1,0 +1,83 @@
+{
+ "ref": "782886-2026",
+ "responses": [
+  {
+   "notices": [
+    {
+     "notice-type": "cn-standard",
+     "publication-number": "782886-2026",
+     "total-value-cur": [
+      "NOK"
+     ],
+     "publication-date": "2026-11-10+01:00",
+     "procedure-identifier": "196e14db-8ccb-42e9-bf5a-087d769b97ad",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/782886-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/782886-2026"
+      }
+     },
+     "total-value": 2400000
+    }
+   ],
+   "totalNoticeCount": 1,
+   "iterationNextToken": null,
+   "timedOut": false
+  },
+  {
+   "notices": [
+    {
+     "notice-type": "can-standard",
+     "publication-number": "839405-2026",
+     "winner-selection-status": [
+      "clos-nw"
+     ],
+     "publication-date": "2026-12-03+01:00",
+     "procedure-identifier": "196e14db-8ccb-42e9-bf5a-087d769b97ad",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/839405-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/839405-2026"
+      }
+     }
+    },
+    {
+     "change-reason-code": "update-add",
+     "notice-type": "cn-standard",
+     "publication-number": "826461-2026",
+     "total-value-cur": [
+      "NOK"
+     ],
+     "publication-date": "2026-11-27+01:00",
+     "procedure-identifier": "196e14db-8ccb-42e9-bf5a-087d769b97ad",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/826461-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/826461-2026"
+      }
+     },
+     "total-value": 2400000
+    },
+    {
+     "notice-type": "cn-standard",
+     "publication-number": "782886-2026",
+     "total-value-cur": [
+      "NOK"
+     ],
+     "publication-date": "2026-11-10+01:00",
+     "procedure-identifier": "196e14db-8ccb-42e9-bf5a-087d769b97ad",
+     "links": {
+      "html": {
+       "ENG": "https://ted.europa.eu/en/notice/-/detail/782886-2026",
+       "FRA": "https://ted.europa.eu/fr/notice/-/detail/782886-2026"
+      }
+     },
+     "total-value": 2400000
+    }
+   ],
+   "totalNoticeCount": 3,
+   "iterationNextToken": null,
+   "timedOut": false
+  }
+ ]
+}

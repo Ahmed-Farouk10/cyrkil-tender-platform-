@@ -36,6 +36,7 @@
     { "source": "/(.*)", "destination": { "service": "web" } }
   ],
   "schedules": {
-    "outbox-dispatch": { "schedule": "*/15 * * * *", "path": "/api/internal/outbox-dispatch" }
+    "outbox-dispatch": { "schedule": "*/15 * * * *", "path": "/api/internal/outbox-dispatch" },
+    "tender-refresh": { "schedule": "0 */6 * * *", "path": "/api/internal/tender-refresh" }
   }
 }

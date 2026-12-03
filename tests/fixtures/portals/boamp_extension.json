@@ -1,0 +1,44 @@
+{
+ "ref": "BOAMP-26-107584",
+ "responses": [
+  {
+   "total_count": 3,
+   "results": [
+    {
+     "idweb": "26-117083",
+     "nature": "RECTIFICATIF",
+     "dateparution": "2026-12-03",
+     "datelimitereponse": null,
+     "titulaire": null,
+     "annonce_lie": [
+      "26-107584"
+     ],
+     "url_avis": "https://www.boamp.fr/pages/avis/?q=idweb:26-117083",
+     "donnees": "{\"MAPA\": {\"rectificatif\": {\"infosRectif\": {\"rubDelais\": \"ReceptionOffres\", \"auLieuDeDate\": \"2026-12-10T12:00:00\", \"lireDate\": \"2027-01-08T12:00:00\"}}}}"
+    },
+    {
+     "idweb": "26-108953",
+     "nature": "RECTIFICATIF",
+     "dateparution": "2026-11-09",
+     "datelimitereponse": null,
+     "titulaire": null,
+     "annonce_lie": [
+      "26-107584"
+     ],
+     "url_avis": "https://www.boamp.fr/pages/avis/?q=idweb:26-108953",
+     "donnees": "{\"MAPA\": {\"rectificatif\": {\"infosRectif\": {\"rubDelais\": \"ReceptionOffres\", \"auLieuDeDate\": \"2026-11-26T12:00:00\", \"lireDate\": \"2026-12-10T12:00:00\"}}}}"
+    },
+    {
+     "idweb": "26-107584",
+     "nature": "APPEL_OFFRE",
+     "dateparution": "2026-11-05",
+     "datelimitereponse": "2026-11-26T12:00:00+00:00",
+     "titulaire": null,
+     "annonce_lie": null,
+     "url_avis": "https://www.boamp.fr/pages/avis/?q=idweb:26-107584",
+     "donnees": null
+    }
+   ]
+  }
+ ]
+}

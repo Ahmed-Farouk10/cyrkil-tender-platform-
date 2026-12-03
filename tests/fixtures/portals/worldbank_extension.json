@@ -1,0 +1,49 @@
+{
+ "ref": "IN-JSV (HP)-570256-CW-RFB",
+ "responses": [
+  {
+   "rows": 50,
+   "os": "0",
+   "page": "1",
+   "total": "2",
+   "procnotices": [
+    {
+     "id": "OP00482002",
+     "notice_type": "Invitation for Bids",
+     "noticedate": "17-Nov-2026",
+     "notice_lang_name": "English",
+     "notice_status": "Published",
+     "submission_deadline_date": "2026-11-17T00:00:00Z",
+     "submission_deadline_time": "13:00",
+     "project_ctry_name": "India",
+     "project_id": "P513815",
+     "project_name": "Resilient Action for Development and Disaster Recovery Himachal Pradesh",
+     "bid_reference_no": "IN-JSV (HP)-570256-CW-RFB",
+     "bid_description": "Restoration of rain damage to WSS manali Town- Providing Laying, jointing and testing of MSREW pipe with flanged joints & butt welding of various dias and C/O RCC pillar to support pipes) Deposit work",
+     "procurement_group": "CW",
+     "procurement_method_code": "RFB",
+     "procurement_method_name": "Request for Bids",
+     "submission_date": "2026-11-17T00:00:00Z"
+    },
+    {
+     "id": "OP00481795",
+     "notice_type": "Invitation for Bids",
+     "noticedate": "16-Nov-2026",
+     "notice_lang_name": "English",
+     "notice_status": "Published",
+     "submission_deadline_date": "2026-11-16T00:00:00Z",
+     "submission_deadline_time": "12:30",
+     "project_ctry_name": "India",
+     "project_id": "P513815",
+     "project_name": "Resilient Action for Development and Disaster Recovery Himachal Pradesh",
+     "bid_reference_no": "IN-JSV (HP)-570256-CW-RFB",
+     "bid_description": "Restoration of rain damage to WSS manali Town- Providing Laying, jointing and testing of MSREW pipe with flanged joints & butt welding of various dias and C/O RCC pillar to support pipes) Deposit work",
+     "procurement_group": "CW",
+     "procurement_method_code": "RFB",
+     "procurement_method_name": "Request for Bids",
+     "submission_date": "2026-11-16T00:00:00Z"
+    }
+   ]
+  }
+ ]
+}

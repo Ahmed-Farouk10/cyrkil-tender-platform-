@@ -1,5 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
+import { cleanEnv } from "@/lib/authSession";
 import { getAiWorkerBaseUrl, proxyCoreApiJson } from "@/lib/coreApi";
+import { DEFAULT_TENANT_ID } from "@/lib/demoConfig";
 import {
   buildTrustedImportPayload,
   fetchVerifiedPortalNotice,
@@ -7,6 +9,7 @@ import {
   PortalUnavailableError,
   type TrustedImportClause,
 } from "@/lib/livePortals";
+import { refreshTender } from "@/lib/tenderRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -147,6 +150,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const imported = (await coreResponse.json()) as Record<string, unknown>;
+  // The record already existed: bring it up to date from the official source once the response is sent.
+  const token = cleanEnv(process.env.OUTBOX_DISPATCH_TOKEN);
+  if (imported.already_imported === true && token) {
+    after(() =>
+      refreshTender(
+        {
+          id: String(imported.tender_id),
+          tenant_id: DEFAULT_TENANT_ID,
+          source_portal: ref.portal,
+          external_ref: String(imported.external_ref),
+        },
+        token
+      )
+    );
+  }
   return NextResponse.json({
     ...imported,
     ai_provider: aiProvider,

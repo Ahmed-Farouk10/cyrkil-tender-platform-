@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthConfigured, resolveRequestActor } from "@/lib/authSession";
-import { isScheduleRequest, OUTBOX_DISPATCH_PATH } from "@/lib/scheduleAuth";
+import { isScheduleRequest, SCHEDULE_PATHS } from "@/lib/scheduleAuth";
 
 // Per-user cookie sessions for browsers + admin HTTP Basic Auth for API/Playwright clients.
 
@@ -23,7 +23,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   // Vercel Schedules sends CRON_SECRET instead of a user login; anything else needs normal auth.
-  if (pathname === OUTBOX_DISPATCH_PATH && isScheduleRequest(request.headers.get("authorization"))) {
+  if (SCHEDULE_PATHS.includes(pathname) && isScheduleRequest(request.headers.get("authorization"))) {
     return NextResponse.next();
   }
 

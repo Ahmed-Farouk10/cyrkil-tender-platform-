@@ -12,6 +12,18 @@
         "422"
       ]
     },
+    "/api/v1/internal/tenders/due-refresh": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/internal/tenders/{tender_id}/observed": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/system/ai-worker": {
       "get": [
         "200"
@@ -504,6 +516,30 @@
         "warnings"
       ]
     },
+    "DueRefreshResponse": {
+      "required": [
+        "items",
+        "total"
+      ],
+      "properties": [
+        "items",
+        "total"
+      ]
+    },
+    "DueTenderItem": {
+      "required": [
+        "external_ref",
+        "id",
+        "source_portal",
+        "tenant_id"
+      ],
+      "properties": [
+        "external_ref",
+        "id",
+        "source_portal",
+        "tenant_id"
+      ]
+    },
     "EnquiryItem": {
       "required": [
         "ai_disclosure",
@@ -596,6 +632,7 @@
         "tender_id"
       ],
       "properties": [
+        "already_imported",
         "clauses_imported",
         "created",
         "external_ref",
@@ -703,6 +740,59 @@
         "total_landed_cost",
         "transit_days",
         "version"
+      ]
+    },
+    "ObservedAward": {
+      "required": [
+        "notice_ref"
+      ],
+      "properties": [
+        "amount",
+        "award_date",
+        "currency",
+        "notice_ref",
+        "winner_name"
+      ]
+    },
+    "ObservedNotice": {
+      "required": [
+        "notice_kind",
+        "official_url",
+        "raw_sha256",
+        "source_notice_ref"
+      ],
+      "properties": [
+        "award",
+        "closing_at_utc",
+        "closing_time_published",
+        "notice_kind",
+        "official_url",
+        "raw_sha256",
+        "source_notice_ref",
+        "timezone_published"
+      ]
+    },
+    "ObservedRequest": {
+      "required": [
+        "observed",
+        "tenant_id"
+      ],
+      "properties": [
+        "observed",
+        "tenant_id"
+      ]
+    },
+    "ObservedResponse": {
+      "required": [
+        "action",
+        "notice_status",
+        "tender_id"
+      ],
+      "properties": [
+        "action",
+        "notice_status",
+        "tender_id",
+        "version_number"
       ]
     },
     "OutboxAlertItem": {
