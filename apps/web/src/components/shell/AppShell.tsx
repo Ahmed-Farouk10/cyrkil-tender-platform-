@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   BarChart3,
   Bell,
@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Cpu,
   FileSearch,
+  Gauge,
   Globe,
   List,
   LogOut,
@@ -20,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { AlertsDrawer } from "@/components/shell/AlertsDrawer";
+import { CommandPalette, CommandPaletteTrigger, useCommandPaletteShortcut } from "@/components/shell/CommandPalette";
 import { CreateUserModal } from "@/components/shell/CreateUserModal";
 import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
 import { Button, cx, Drawer, Select, StatusBadge } from "@/components/ui";
@@ -32,7 +34,7 @@ import type { DemoActor, Locale, TenderSummaryItem } from "@/lib/types";
 const NAV_GROUPS: Array<{ heading: string; items: Array<[WorkspaceTab, typeof List]> }> = [
   { heading: "nav.find", items: [["tenders", List], ["search", Search], ["countries", Globe]] },
   { heading: "nav.current", items: [["workspace", FileSearch], ["sourcing", Scale], ["governance", ShieldCheck]] },
-  { heading: "nav.research", items: [["market", BarChart3], ["ai-lab", Cpu]] },
+  { heading: "nav.research", items: [["market", BarChart3], ["ai-lab", Cpu], ["ai-quality", Gauge]] },
 ];
 
 const HELP_STEPS: Array<{ tab: WorkspaceTab; key: string }> = [
@@ -232,6 +234,8 @@ interface AppShellProps {
   tenderId: string;
   tenders?: TenderSummaryItem[];
   onSelectTender?: (tenderId: string) => void;
+  /** Opens a tender's workspace, as the tender list does. Used by the command palette. */
+  onOpenTender: (tenderId: string) => void;
   refreshKey: number;
   actor: DemoActor | null;
   children: ReactNode;
@@ -243,6 +247,7 @@ export function AppShell({
   tenderId,
   tenders = [],
   onSelectTender,
+  onOpenTender,
   refreshKey,
   actor,
   children,
@@ -253,6 +258,10 @@ export function AppShell({
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [usersOpen, setUsersOpen] = useState(false);
   const [pendingAlertsCount, setPendingAlertsCount] = useState(0);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const paletteTriggerRef = useRef<HTMLButtonElement>(null);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  useCommandPaletteShortcut(openPalette);
 
   const activeTender = tenders.find((item) => item.id === tenderId);
   const sourceTag = activeTender ? (
@@ -328,6 +337,7 @@ export function AppShell({
           <span className="max-md:hidden">{sourceTag}</span>
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            <CommandPaletteTrigger onOpen={openPalette} buttonRef={paletteTriggerRef} />
             <span className="max-lg:hidden">
               <LanguageSwitch testId="lang-toggle" />
             </span>
@@ -413,6 +423,14 @@ export function AppShell({
         tenderId={tenderId}
         refreshKey={refreshKey}
         onAlertsCountChange={setPendingAlertsCount}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onTabChange={onTabChange}
+        onOpenTender={onOpenTender}
+        triggerRef={paletteTriggerRef}
       />
 
       <CreateUserModal open={usersOpen} onClose={() => setUsersOpen(false)} />
