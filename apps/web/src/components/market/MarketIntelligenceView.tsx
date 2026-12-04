@@ -17,6 +17,7 @@ import {
   type Column,
 } from "@/components/ui";
 import { portalName } from "@/components/tender/lifecycle";
+import { EarlySignalsPanel } from "@/components/market/EarlySignalsPanel";
 import { ImportedAnalyticsPanel } from "@/components/market/ImportedAnalyticsPanel";
 import { BffHttpError, getLiveMarketAwards, getMarketAwards, getMarketDemand } from "@/lib/bffClient";
 import { formatMoney, formatQty, formatReadableDate } from "@/lib/format";
@@ -795,6 +796,8 @@ export function MarketIntelligenceView({
           </div>
         ) : null}
       </Tabs>
+
+      <EarlySignalsPanel />
     </div>
   );
 }
