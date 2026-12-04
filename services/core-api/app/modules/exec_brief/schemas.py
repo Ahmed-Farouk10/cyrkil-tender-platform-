@@ -76,6 +76,7 @@ class SummaryItem(BaseModel):
     buyer_timezone: str | None
     closing_time_published: bool
     version_number: int
+    sanctions_status: str | None = None
 
 
 class SignOffItem(BaseModel):

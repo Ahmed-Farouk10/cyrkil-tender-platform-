@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { addTenderPartner, BffHttpError, scorePartners } from "@/lib/bffClient";
 import { formatQty, formatReadableDate } from "@/lib/format";
+import { SanctionsScreening } from "@/components/sourcing/SanctionsScreening";
 import { useI18n } from "@/lib/i18n";
 import type { PartnerScoreItem, PartnerScoreResponse } from "@/lib/types";
 
@@ -210,7 +211,16 @@ export function PartnerConsortiumPanel({
     {
       key: "sanctions",
       header: t("suppliers.sanctions"),
-      cell: (partner) => <StatusBadge code={partner.sanctions_screening_status} />,
+      cell: (partner) => (
+        <SanctionsScreening
+          key={partner.partner_id}
+          subject="partner"
+          id={partner.partner_id}
+          name={partner.legal_name}
+          legacyStatus={partner.sanctions_screening_status}
+          onChanged={() => { void runScoring(); }}
+        />
+      ),
     },
     {
       key: "score",

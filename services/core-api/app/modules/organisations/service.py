@@ -58,6 +58,9 @@ from app.modules.organisations.schemas import (
     WinRateItem,
 )
 
+from app.modules.sanctions.repository import SanctionsRepository
+from app.modules.sanctions.schemas import ScreeningRecord, SubjectType
+
 
 def _today() -> date:
     return datetime.now(UTC).date()
@@ -667,7 +670,27 @@ class OrganisationService:
                     )
                 )
 
-        if linked is not None and linked.sanctions_status is not None:
+        subject_type: SubjectType = "organisation"
+        subject_id = organisation.id
+        if organisation.supplier_id is not None:
+            subject_type, subject_id = "supplier", organisation.supplier_id
+        elif organisation.partner_id is not None:
+            subject_type, subject_id = "partner", organisation.partner_id
+        screening_row = await SanctionsRepository().latest(session, tenant_id, subject_type, subject_id)
+        if screening_row is not None:
+            screening = ScreeningRecord.model_validate(screening_row.result)
+            derived.append(
+                DerivedFactItem(
+                    kind="SANCTIONS_STATUS",
+                    value=screening.decision or screening.status,
+                    source_ref=str(screening.id),
+                    checked_on=screening.checked_at.date(),
+                    status="VERIFIED" if screening.decision else "NEEDS_REVIEW",
+                    match=None,
+                    details={"source": "OFFICIAL_SANCTIONS_LISTS"},
+                )
+            )
+        elif linked is not None and linked.sanctions_status is not None:
             derived.append(
                 DerivedFactItem(
                     kind="SANCTIONS_STATUS",

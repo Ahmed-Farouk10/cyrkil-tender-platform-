@@ -24,6 +24,18 @@
         "422"
       ]
     },
+    "/api/v1/internal/sanctions/lookup": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/internal/sanctions/refresh": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/internal/saved-searches/due": {
       "get": [
         "200",
@@ -125,6 +137,27 @@
       ]
     },
     "/api/v1/reports/brief.typ": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/sanctions/lists": {
+      "get": [
+        "200"
+      ]
+    },
+    "/api/v1/sanctions/{subject_type}/{subject_id}": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/sanctions/{subject_type}/{subject_id}/review": {
       "post": [
         "200",
         "422"
@@ -2647,6 +2680,30 @@
         "version"
       ]
     },
+    "ListStatus": {
+      "required": [
+        "list",
+        "source_url",
+        "status"
+      ],
+      "properties": [
+        "error",
+        "last_attempt",
+        "last_refresh",
+        "list",
+        "rows",
+        "source_url",
+        "status"
+      ]
+    },
+    "ListStatuses": {
+      "required": [
+        "items"
+      ],
+      "properties": [
+        "items"
+      ]
+    },
     "MakeCurrentResponse": {
       "required": [
         "reapproval_required_sections",
@@ -2704,6 +2761,22 @@
         "value_share_by_currency",
         "valued_count",
         "winner"
+      ]
+    },
+    "Match": {
+      "required": [
+        "entry_id",
+        "list",
+        "name",
+        "score",
+        "strength"
+      ],
+      "properties": [
+        "entry_id",
+        "list",
+        "name",
+        "score",
+        "strength"
       ]
     },
     "MatchedNotice": {
@@ -3452,6 +3525,18 @@
         "tender_id"
       ]
     },
+    "ReviewRequest": {
+      "required": [
+        "decision",
+        "note",
+        "screening_id"
+      ],
+      "properties": [
+        "decision",
+        "note",
+        "screening_id"
+      ]
+    },
     "RfqItem": {
       "required": [
         "created_at",
@@ -3605,6 +3690,53 @@
       "properties": [
         "kind",
         "scheduled_for_utc"
+      ]
+    },
+    "Screening": {
+      "required": [
+        "list_dates",
+        "lists_checked",
+        "matches",
+        "stale_lists",
+        "status",
+        "unavailable_lists"
+      ],
+      "properties": [
+        "list_dates",
+        "lists_checked",
+        "matches",
+        "stale_lists",
+        "status",
+        "unavailable_lists"
+      ]
+    },
+    "ScreeningRecord": {
+      "required": [
+        "checked_at",
+        "id",
+        "list_dates",
+        "lists_checked",
+        "matches",
+        "screened_name",
+        "stale_lists",
+        "status",
+        "unavailable_lists"
+      ],
+      "properties": [
+        "checked_at",
+        "decision",
+        "id",
+        "list_dates",
+        "lists_checked",
+        "matches",
+        "note",
+        "reviewed_at",
+        "reviewed_by",
+        "screened_name",
+        "screening_id",
+        "stale_lists",
+        "status",
+        "unavailable_lists"
       ]
     },
     "SectionReapprovalItem": {
@@ -3781,6 +3913,7 @@
         "decision",
         "decision_id",
         "open_items",
+        "sanctions_status",
         "version_number"
       ]
     },

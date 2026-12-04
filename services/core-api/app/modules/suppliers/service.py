@@ -266,7 +266,9 @@ class SupplierService:
             supplier_role=payload.supplier_role,
             origin_country=payload.origin_country.strip().upper(),
             lei_or_reg_number=payload.lei_or_reg_number.strip() if payload.lei_or_reg_number else None,
-            sanctions_screening_status=payload.sanctions_screening_status,
+            sanctions_screening_status=(
+                "NEEDS_REVIEW" if payload.sanctions_screening_status == "CLEAR" else payload.sanctions_screening_status
+            ),
             cert_codes=payload.cert_codes,
             cert_expires_at=expires_at,
         )

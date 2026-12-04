@@ -53,7 +53,7 @@ async def search_ted_live(query: str, limit: int = 5) -> dict:
 
 @mcp.tool()
 def screen_sanctions_entity(entity_name: str, country: str | None = None) -> dict:
-    """Screen an entity against a SIMULATED local trial list (read-only; never returns CLEAR)."""
+    """Screen an entity against official lists, with a labelled simulated fallback."""
     return tools.screen_sanctions_entity(entity_name=entity_name, country=country)
 
 

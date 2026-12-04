@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Panel, StatusBadge, buttonClass } from "@/components/ui";
-import { getSourceStatus, type SourceStatusItem } from "@/lib/bffClient";
+import { getSanctionsSources, getSourceStatus, type SanctionsListStatus, type SourceStatusItem } from "@/lib/bffClient";
 import { formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { SOURCES } from "@/lib/sourceRegistry";
@@ -15,6 +15,11 @@ export function ConnectorRegistryPanel() {
   const { locale, t } = useI18n();
   const fr = locale === "fr";
   const [status, setStatus] = useState<SourceStatusItem[]>([]);
+  const [sanctions, setSanctions] = useState<SanctionsListStatus[] | null>(null);
+  const [sanctionsFailed, setSanctionsFailed] = useState(false);
+  useEffect(() => {
+    getSanctionsSources().then(({ items }) => setSanctions(items)).catch(() => setSanctionsFailed(true));
+  }, []);
   useEffect(() => {
     getSourceStatus()
       .then((r) => setStatus(r.items))
@@ -31,6 +36,20 @@ export function ConnectorRegistryPanel() {
           <ChevronDown className="h-4 w-4 shrink-0 text-muted group-open:rotate-180" aria-hidden="true" />
         </summary>
         <ul className="divide-y divide-border border-t border-border">
+          {sanctions?.map((source) => (
+            <li key={source.list} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 sm:px-6">
+              <p className="text-sm font-medium text-foreground">{t(`sanctions.list.${source.list}`)}</p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span>{source.last_refresh
+                  ? formatReadableDate(source.last_refresh, { locale })
+                  : t("sanctions.neverRefreshed")}</span>
+                <span>{t("sanctions.rows").replace("{count}", source.rows.toLocaleString(locale))}</span>
+                <StatusBadge code={source.status} label={t(`sanctions.status.${source.status}`)} />
+                {source.error && <span>{t(`sanctions.error.${source.error}`)}</span>}
+              </div>
+            </li>
+          ))}
+          {sanctionsFailed && <li className="px-4 py-3 text-sm sm:px-6">{t("sanctions.loadFailed")}</li>}
           {connected.map((source) => {
             const last = status.find((s) => s.source_id === source.id)?.last_success_at;
             return (
