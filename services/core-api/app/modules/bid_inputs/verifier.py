@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.modules.bid_inputs.schemas import LIST_NAMES, ModelInputs
-from app.modules.document_qa.verifier import Citation, Claim, verify_claims
+from app.modules.document_qa.verifier import Citation, Claim, normalize_text, verify_claims
 
 
 @dataclass(frozen=True)
@@ -28,12 +28,8 @@ class VerifiedInputs:
     dropped: int
 
 
-def _normal(text: str) -> str:
-    return " ".join(text.split())
-
-
 def _date_as_written(date_text: str, citations: tuple[Citation, ...]) -> bool:
-    return any(_normal(date_text) in _normal(citation.quote) for citation in citations)
+    return any(normalize_text(date_text) in normalize_text(citation.quote) for citation in citations)
 
 
 def verify_inputs(raw: ModelInputs, retrieved: Mapping[UUID, str]) -> VerifiedInputs:

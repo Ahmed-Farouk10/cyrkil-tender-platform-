@@ -40,6 +40,7 @@ from app.modules.document_qa.verifier import (  # noqa: E402
     Citation,
     Claim,
     compose_answer,
+    missing_names,
     verify_claims,
 )
 from app.modules.items.documents import extract_text, text_pages  # noqa: E402
@@ -58,8 +59,8 @@ VECTOR_DECIMALS = 5
 SEARCHED = "notice.pdf (version 1)"
 # The model name each provider was asked with, taken from the environment the worker was started with.
 MODEL_ENV = {
-    "cloudflare": ("CLOUDFLARE_AI_MODEL", "@cf/meta/llama-3.1-8b-instruct"),
-    "gemini": ("GEMINI_MODEL", "gemini-3.5-flash"),
+    "cloudflare": ("CLOUDFLARE_AI_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"),
+    "gemini": ("GEMINI_MODEL", "gemini-3.8-flash"),
 }
 _WORD = re.compile(r"[^\W_]+")
 
@@ -224,7 +225,7 @@ def evaluate(
         "shown_verify_failures": 0,
     }
     if not (sources and best >= MIN_RELEVANCE):
-        composed = compose_answer([], [], best, SEARCHED)
+        composed = compose_answer([], [], best, SEARCHED, missing=[])
         return {**row, "status": composed.status, "answer": composed.text}
 
     if mode == "live":
@@ -233,7 +234,7 @@ def evaluate(
     record = recordings.get(item["id"])
 
     def failed(reason: str) -> dict[str, Any]:
-        composed = compose_answer([], [], best, SEARCHED)
+        composed = compose_answer([], [], best, SEARCHED, missing=[])
         return {**row, "status": "FAILED", "error": reason, "answer": composed.text}
 
     if record is None or record.get("passage_ids") != sources:
@@ -254,7 +255,8 @@ def evaluate(
         for claim in model.claims
     ]
     verification = verify_claims(claims, retrieved)
-    composed = compose_answer(verification.kept, model.unanswered, best, SEARCHED)
+    missing = missing_names(item["question"], list(retrieved.values()))
+    composed = compose_answer(verification.kept, model.unanswered, best, SEARCHED, missing=missing)
     shown = [
         {
             "text": claim.text,

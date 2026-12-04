@@ -119,3 +119,14 @@ def test_concurrent_requests_each_see_their_own_answering_provider() -> None:
         return list(await asyncio.gather(ask("fail"), ask("late")))
 
     assert asyncio.run(both()) == ["fallback", "primary"]
+
+
+def test_embeddings_come_from_cloudflare_whichever_provider_answers() -> None:
+    class _Embeds(_Answers):
+        async def embed(self, texts: list[str]) -> list[list[float]]:  # type: ignore[override]
+            return [[float(len(self.name))]] * len(texts)
+
+    gemini, cloudflare = _Embeds("g"), _Embeds("c")
+    gemini.name, cloudflare.name = "gemini", "cloudflare"
+    assert asyncio.run(FallbackProvider(gemini, cloudflare).embed(["x"])) == [[10.0]]
+    assert asyncio.run(FallbackProvider(cloudflare, gemini).embed(["x"])) == [[10.0]]

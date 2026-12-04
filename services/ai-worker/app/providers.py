@@ -968,8 +968,10 @@ class FallbackProvider(LLMProvider):
         return await self._answer("extract_bid_inputs", request)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
-        # Never falls back: the offline fixture's vectors carry no meaning and must not be stored as real ones.
-        return await self._primary.embed(texts)
+        # One embedding model for every stored vector, whichever provider answers: Cloudflare's when it is in the pair.
+        # Never falls back: vectors from two models are not comparable, and the offline fixture's carry no meaning.
+        embedder = self._fallback if self._fallback.name == "cloudflare" else self._primary
+        return await embedder.embed(texts)
 
 
 def _single_provider(worker_settings: AiWorkerSettings, name: str) -> LLMProvider:
