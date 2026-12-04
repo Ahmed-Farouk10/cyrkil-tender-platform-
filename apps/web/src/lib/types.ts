@@ -1213,6 +1213,36 @@ export interface CostLineItem {
   source: "USER_ENTERED";
 }
 
+export type RouteMode = "SEA" | "AIR" | "ROAD" | "RAIL";
+export type CustomsTreatment = "EXEMPT" | "PREFERENTIAL" | "STANDARD" | "UNKNOWN";
+
+export interface RouteLegItem {
+  seq: number;
+  from_point: string;
+  to_point: string;
+  mode: RouteMode;
+  transit_days: number;
+  clearance_days: number | null;
+  storage_days: number | null;
+  distance_km: string | null;
+  note: string | null;
+}
+
+export interface UpdateSupplyRouteRequest {
+  customs_treatment: CustomsTreatment;
+  treatment_source: string | null;
+  legs: Array<{
+    from_point: string;
+    to_point: string;
+    mode: RouteMode;
+    transit_days: number;
+    clearance_days: number | null;
+    storage_days: number | null;
+    distance_km: string | null;
+    note: string | null;
+  }>;
+}
+
 export interface SupplyOptionItem {
   id: string;
   label: string;
@@ -1225,18 +1255,33 @@ export interface SupplyOptionItem {
   arrival_on: string | null;
   cost_lines: CostLineItem[];
   created_at: string;
+  customs_treatment: CustomsTreatment;
+  treatment_source: string | null;
+  route_legs: RouteLegItem[];
+}
+
+/** A reason is a stable code plus its values; the screen words it in EN or FR. */
+export interface ReasonItem {
+  code: string;
+  params: Record<string, string | number | string[]>;
 }
 
 export interface RankedSupplyOptionItem {
   option: SupplyOptionItem;
-  /** Null when the cost lines cannot be summed in one currency; landed_total_reason then says why. */
+  /** Null when the cost lines cannot be summed in one currency; landed_total_reason then gives the code. */
   landed_total: string | null;
   landed_total_currency: string | null;
-  landed_total_reason: string | null;
+  landed_total_reason: ReasonItem | null;
   origin_status: OriginStatus;
   arrival_on: string | null;
   arrives_before_required: boolean | null;
   rank: number | null;
+  door_to_door_days: number | null;
+  exit_point: string | null;
+  entry_point: string | null;
+  customs_treatment: CustomsTreatment;
+  total_distance_km: string | null;
+  reasons: ReasonItem[];
 }
 
 export interface SupplyOptionsResponse {

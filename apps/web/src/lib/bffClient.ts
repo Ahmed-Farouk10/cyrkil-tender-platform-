@@ -27,6 +27,7 @@ import type {
   RequirementsResponse,
   RfqItem,
   SupplyOptionItem,
+  UpdateSupplyRouteRequest,
   SupplyOptionsResponse,
 } from "@/lib/types";
 import type {
@@ -809,6 +810,19 @@ export async function recordOriginEligibility(
   idempotencyKey: string
 ): Promise<OriginEligibilityItem> {
   return requestBff<OriginEligibilityItem>(`${tenderPath(tenderId)}/origin-eligibility/${encodeURIComponent(country)}`, {
+    method: "PUT",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function replaceSupplyRoute(
+  tenderId: string,
+  optionId: string,
+  payload: UpdateSupplyRouteRequest,
+  idempotencyKey: string
+): Promise<SupplyOptionItem> {
+  return requestBff<SupplyOptionItem>(`${tenderPath(tenderId)}/supply-options/${encodeURIComponent(optionId)}/route`, {
     method: "PUT",
     headers: idempotent(idempotencyKey),
     body: JSON.stringify(payload),

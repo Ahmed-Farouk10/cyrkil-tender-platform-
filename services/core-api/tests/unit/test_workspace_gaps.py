@@ -115,7 +115,7 @@ def test_landed_figure_refuses_lines_in_another_currency() -> None:
     lines = (CostLineFacts("FREIGHT", Decimal("100"), currency="USD"), CostLineFacts("DUTY", Decimal("2"), currency="EUR"))
     figure = landed_figure(lines, "USD")
     assert figure.amount is None and figure.currency is None
-    assert figure.reason is not None and "EUR" in figure.reason
+    assert figure.reason == {"code": "MIXED_CURRENCY_LINES", "params": {"option_currency": "USD", "other_currencies": ["EUR"]}}
 
 
 def _option(option_id: str, currency: str, total: str, origin: str = "CN") -> OptionFacts:

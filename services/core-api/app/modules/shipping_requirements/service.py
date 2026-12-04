@@ -6,18 +6,18 @@ Writes are idempotent and audited. Every figure is one a person entered, and not
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
-from app.db.models import OriginEligibility, SupplyCostLine, SupplyOption, Tender, TenderRequirement
+from app.db.models import OriginEligibility, OutboxEvent, SupplyCostLine, SupplyOption, SupplyRouteLeg, Tender, TenderRequirement
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
 from app.modules.governance.repository import GovernanceRepository
 from app.modules.shipping_requirements.repository import ShippingRequirementsRepository
-from app.modules.shipping_requirements.rules import CostLineFacts, OptionFacts, needs_review, rank_options
+from app.modules.shipping_requirements.rules import CostLineFacts, LegFacts, OptionFacts, needs_review, rank_options
 from app.modules.shipping_requirements.schemas import (
     CheckRequirementRequest,
     CostLineItem,
@@ -28,8 +28,10 @@ from app.modules.shipping_requirements.schemas import (
     RankedSupplyOptionItem,
     RequirementItem,
     RequirementsResponse,
+    RouteLegItem,
     SupplyOptionItem,
     SupplyOptionsResponse,
+    UpdateRouteRequest,
 )
 
 
@@ -37,7 +39,21 @@ def _cost_item(kind: str, amount: Decimal, note: str | None) -> CostLineItem:
     return CostLineItem(kind=kind, amount=str(amount), note=note)
 
 
-def _option_item(row: SupplyOption, lines: list[CostLineItem]) -> SupplyOptionItem:
+def _leg_item(row: SupplyRouteLeg) -> RouteLegItem:
+    return RouteLegItem(
+        seq=row.seq,
+        from_point=row.from_point,
+        to_point=row.to_point,
+        mode=row.mode,
+        transit_days=row.transit_days,
+        clearance_days=row.clearance_days,
+        storage_days=row.storage_days,
+        distance_km=str(row.distance_km) if row.distance_km is not None else None,
+        note=row.note,
+    )
+
+
+def _option_item(row: SupplyOption, lines: list[CostLineItem], legs: list[RouteLegItem] | None = None) -> SupplyOptionItem:
     return SupplyOptionItem(
         id=row.id,
         label=row.label,
@@ -50,6 +66,9 @@ def _option_item(row: SupplyOption, lines: list[CostLineItem]) -> SupplyOptionIt
         arrival_on=row.arrival_on,
         cost_lines=lines,
         created_at=row.created_at,
+        customs_treatment=row.customs_treatment,
+        treatment_source=row.treatment_source,
+        route_legs=legs or [],
     )
 
 
@@ -112,6 +131,8 @@ class ShippingRequirementsService:
                 "ship_on": payload.ship_on,
                 "transit_days": payload.transit_days,
                 "arrival_on": payload.arrival_on,
+                "customs_treatment": "UNKNOWN",
+                "treatment_source": None,
             },
         )
         lines: list[CostLineItem] = []
@@ -138,6 +159,9 @@ class ShippingRequirementsService:
         lines_by_option: dict[UUID, list[SupplyCostLine]] = {}
         for line in lines:
             lines_by_option.setdefault(line.option_id, []).append(line)
+        legs_by_option: dict[UUID, list[SupplyRouteLeg]] = {}
+        for leg in await self._repository.legs_for(session, tenant_id, [o.id for o in options]):
+            legs_by_option.setdefault(leg.option_id, []).append(leg)
 
         facts = [
             OptionFacts(
@@ -152,6 +176,20 @@ class ShippingRequirementsService:
                 transit_days=option.transit_days,
                 arrival_on=option.arrival_on,
                 currency=option.currency,
+                legs=tuple(
+                    LegFacts(
+                        seq=leg.seq,
+                        from_point=leg.from_point,
+                        to_point=leg.to_point,
+                        mode=leg.mode,
+                        transit_days=leg.transit_days,
+                        clearance_days=leg.clearance_days,
+                        storage_days=leg.storage_days,
+                        distance_km=leg.distance_km,
+                    )
+                    for leg in legs_by_option.get(option.id, [])
+                ),
+                customs_treatment=option.customs_treatment,
             )
             for option in options
         ]
@@ -160,9 +198,10 @@ class ShippingRequirementsService:
         for option in options:
             row = ranked[str(option.id)]
             option_lines = [_cost_item(line.kind, line.amount, line.note) for line in lines_by_option.get(option.id, [])]
+            option_legs = [_leg_item(leg) for leg in legs_by_option.get(option.id, [])]
             items.append(
                 RankedSupplyOptionItem(
-                    option=_option_item(option, option_lines),
+                    option=_option_item(option, option_lines, option_legs),
                     landed_total=str(row.landed_total) if row.landed_total is not None else None,
                     landed_total_currency=row.landed_total_currency,
                     landed_total_reason=row.landed_total_reason,
@@ -170,6 +209,12 @@ class ShippingRequirementsService:
                     arrival_on=row.arrival_on,
                     arrives_before_required=row.arrives_before_required,
                     rank=row.rank,
+                    door_to_door_days=row.door_to_door_days,
+                    exit_point=row.exit_point,
+                    entry_point=row.entry_point,
+                    customs_treatment=row.customs_treatment,
+                    total_distance_km=str(row.total_distance_km) if row.total_distance_km is not None else None,
+                    reasons=row.reasons,
                 )
             )
         items.sort(key=lambda item: (item.rank is None, item.rank or 0, str(item.option.id)))
@@ -350,3 +395,69 @@ class ShippingRequirementsService:
             entity_id=entity_id,
             payload={"entity_id": str(entity_id), **payload},
         )
+
+    async def replace_route(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        option_id: UUID,
+        idempotency_key: str,
+        payload: UpdateRouteRequest,
+    ) -> SupplyOptionItem:
+        """Replace the whole route of one option and record how its customs treatment was read. Audit and outbox in one transaction."""
+        endpoint = f"PUT:/api/v1/tenders/{tender_id}/supply-options/{option_id}/route"
+        body = payload.model_dump(mode="json")
+        request_hash = self._idempotency.compute_request_hash(body)
+        await set_tenant_context(session, tenant_id)
+        await self._authorize(session, tenant_id, actor_id)
+        cached = await self._cached(session, tenant_id, idempotency_key, endpoint, request_hash)
+        if cached is not None:
+            return SupplyOptionItem.model_validate(cached)
+
+        option = await self._repository.get_option(session, tenant_id, tender_id, option_id)
+        if option is None:
+            raise HTTPException(status_code=404, detail="Supply option not found on this tender.")
+        option.customs_treatment = payload.customs_treatment
+        option.treatment_source = payload.treatment_source
+        await session.flush()
+        await self._repository.replace_legs(
+            session,
+            tenant_id,
+            option.id,
+            [
+                {
+                    "from_point": leg.from_point,
+                    "to_point": leg.to_point,
+                    "mode": leg.mode,
+                    "transit_days": leg.transit_days,
+                    "clearance_days": leg.clearance_days,
+                    "storage_days": leg.storage_days,
+                    "distance_km": leg.distance_km,
+                    "note": leg.note,
+                }
+                for leg in payload.legs
+            ],
+        )
+        legs = await self._repository.legs_for(session, tenant_id, [option.id])
+        lines = await self._repository.cost_lines_for(session, tenant_id, [option.id])
+        result = _option_item(
+            option,
+            [_cost_item(line.kind, line.amount, line.note) for line in lines],
+            [_leg_item(leg) for leg in legs],
+        )
+        session.add(
+            OutboxEvent(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                tender_id=tender_id,
+                event_type="SUPPLY_ROUTE_UPDATED",
+                status="PENDING",
+                payload_json={"option_id": str(option.id), "leg_count": len(payload.legs), "customs_treatment": payload.customs_treatment},
+            )
+        )
+        await self._record(session, tenant_id, actor_id, tender_id, "SUPPLY_ROUTE_UPDATED", "supply_option", option.id, body)
+        await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
+        await session.commit()
+        return result

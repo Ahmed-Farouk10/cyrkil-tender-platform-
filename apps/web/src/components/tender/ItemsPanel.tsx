@@ -207,7 +207,7 @@ export function ItemsPanel({
     },
     { key: "qty", header: fr ? "Quantité" : "Quantity", cell: quantity },
     { key: "specs", header: fr ? "Spécifications" : "Specifications", cell: (i) => values(i.specifications.map((s) => s.value)) },
-    { key: "docs", header: fr ? "Documents requis" : "Required documents", cell: documents },
+    { key: "docs", header: fr ? "Documents requis" : "Required documents", className: "min-w-[12rem]", cell: documents },
     {
       key: "hs",
       header: fr ? "Code SH" : "HS code",
@@ -285,6 +285,7 @@ export function ItemsPanel({
           </div>
         )
       ) : (
+        // DataTable stacks under sm and scrolls sideways above it, so the min width stops the column squeezing.
         <DataTable
           caption={fr ? "Articles du dossier" : "Tender items"}
           columns={columns}

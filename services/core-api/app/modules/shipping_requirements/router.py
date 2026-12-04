@@ -17,6 +17,7 @@ from app.modules.shipping_requirements.schemas import (
     RequirementsResponse,
     SupplyOptionItem,
     SupplyOptionsResponse,
+    UpdateRouteRequest,
 )
 from app.modules.shipping_requirements.service import ShippingRequirementsService
 
@@ -107,3 +108,17 @@ async def check_requirement(
     return await _service.check_requirement(
         session, x_tenant_id, x_actor_id, tender_id, requirement_id, idempotency_key, payload
     )
+
+
+@router.put("/api/v1/tenders/{tender_id}/supply-options/{option_id}/route", response_model=SupplyOptionItem)
+async def replace_supply_route(
+    tender_id: UUID,
+    option_id: UUID,
+    payload: UpdateRouteRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> SupplyOptionItem:
+    """Replace the route legs of one option and record how its customs treatment was read."""
+    return await _service.replace_route(session, x_tenant_id, x_actor_id, tender_id, option_id, idempotency_key, payload)

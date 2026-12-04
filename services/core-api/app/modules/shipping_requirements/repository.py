@@ -4,10 +4,10 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import OriginEligibility, SupplyCostLine, SupplyOption, Tender, TenderRequirement
+from app.db.models import OriginEligibility, SupplyCostLine, SupplyOption, SupplyRouteLeg, Tender, TenderRequirement
 
 
 class ShippingRequirementsRepository:
@@ -111,3 +111,30 @@ class ShippingRequirementsRepository:
             .order_by(TenderRequirement.created_at, TenderRequirement.id)
         )
         return list((await session.execute(stmt)).scalars())
+
+    async def get_option(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, option_id: UUID) -> SupplyOption | None:
+        stmt = select(SupplyOption).where(
+            SupplyOption.tenant_id == tenant_id,
+            SupplyOption.tender_id == tender_id,
+            SupplyOption.id == option_id,
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def legs_for(self, session: AsyncSession, tenant_id: UUID, option_ids: Sequence[UUID]) -> Sequence[SupplyRouteLeg]:
+        if not option_ids:
+            return []
+        stmt = (
+            select(SupplyRouteLeg)
+            .where(SupplyRouteLeg.tenant_id == tenant_id, SupplyRouteLeg.option_id.in_(option_ids))
+            .order_by(SupplyRouteLeg.option_id, SupplyRouteLeg.seq)
+        )
+        return list((await session.execute(stmt)).scalars())
+
+    async def replace_legs(self, session: AsyncSession, tenant_id: UUID, option_id: UUID, legs: list[dict[str, object]]) -> None:
+        """Replace every leg of one option. The rows are removed and written again in the caller's transaction."""
+        await session.execute(
+            delete(SupplyRouteLeg).where(SupplyRouteLeg.tenant_id == tenant_id, SupplyRouteLeg.option_id == option_id)
+        )
+        for seq, leg in enumerate(legs, start=1):
+            session.add(SupplyRouteLeg(id=uuid4(), tenant_id=tenant_id, option_id=option_id, seq=seq, **leg))
+        await session.flush()
