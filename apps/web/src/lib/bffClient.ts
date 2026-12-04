@@ -119,17 +119,50 @@ export class BffHttpError extends Error {
   }
 }
 
+/** Fired with the number of requests still waiting more than SLOW_MS, so the shell can say the database is waking. */
+export const SLOW_REQUESTS_EVENT = "cyrkil:slow-requests";
+const SLOW_MS = 2_500;
+let slowRequests = 0;
+
+function announceSlow(delta: number): void {
+  slowRequests = Math.max(0, slowRequests + delta);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(SLOW_REQUESTS_EVENT, { detail: slowRequests }));
+  }
+}
+
+const isWakingError = (res: Response) => res.status === 502 || res.status === 503;
+
 async function requestBff<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    cache: "no-store",
-    headers: {
-      Accept: "application/json",
-      // A form body sets its own multipart content type.
-      ...(init?.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
+  const send = () =>
+    fetch(url, {
+      ...init,
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        // A form body sets its own multipart content type.
+        ...(init?.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+  let slow = false;
+  const timer = setTimeout(() => {
+    slow = true;
+    announceSlow(1);
+  }, SLOW_MS);
+  let res: Response;
+  try {
+    res = await send();
+    // Reads only: a write may already have been applied upstream, so it is never sent twice from here.
+    const isRead = !init?.method || init.method.toUpperCase() === "GET";
+    if (isRead && isWakingError(res)) {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      res = await send();
+    }
+  } finally {
+    clearTimeout(timer);
+    if (slow) announceSlow(-1);
+  }
 
   const text = await res.text();
   let parsed: unknown = null;

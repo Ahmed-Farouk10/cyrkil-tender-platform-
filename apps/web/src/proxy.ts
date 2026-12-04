@@ -10,6 +10,7 @@ const PUBLIC_PREFIXES = [
   "/images/",
   "/api/auth/login",
   "/api/auth/logout",
+  "/api/auth/wake",
 ];
 
 function isPublicAsset(pathname: string): boolean {

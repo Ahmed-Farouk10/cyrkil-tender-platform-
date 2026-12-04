@@ -4,7 +4,8 @@ import { resolveRequestActor } from "@/lib/authSession";
 import { DEFAULT_TENANT_ID } from "@/lib/demoConfig";
 import type { DemoActor } from "@/lib/types";
 
-const DEFAULT_TIMEOUT_MS = 10_000;
+// Covers a suspended database waking (~7 s) plus a cold start.
+const DEFAULT_TIMEOUT_MS = 20_000;
 
 const BACKEND_URL_TTL_MS = 30_000;
 let backendUrlCache: { value: string | null; at: number } | null = null;

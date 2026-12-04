@@ -24,7 +24,11 @@ interface VerifiedUserPayload {
 }
 
 /** DB-backed users: core-api checks the password hash. */
-async function verifyDbUser(username: string, password: string): Promise<SessionUserPayload | null> {
+/** "unavailable" when the user store did not answer (e.g. the database is waking): not a wrong password. */
+async function verifyDbUser(
+  username: string,
+  password: string
+): Promise<SessionUserPayload | null | "unavailable"> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json",
@@ -40,13 +44,15 @@ async function verifyDbUser(username: string, password: string): Promise<Session
       headers,
       body: JSON.stringify({ username, password }),
       cache: "no-store",
-      signal: AbortSignal.timeout(8_000),
+      // Long enough for a suspended database to wake (core-api waits up to ~7 s for it).
+      signal: AbortSignal.timeout(25_000),
     });
+    if (upstream.status >= 500) return "unavailable";
     if (!upstream.ok) return null;
     const user = (await upstream.json()) as VerifiedUserPayload;
     return { id: user.id, username: user.username, name: user.full_name, role: user.role };
   } catch {
-    return null;
+    return "unavailable";
   }
 }
 
@@ -86,9 +92,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const envKey = matchEnvCredentials(username, password);
   const actor = envKey ? DEMO_ACTORS[envKey] : null;
-  const user: SessionUserPayload | null = actor
+  const user: SessionUserPayload | null | "unavailable" = actor
     ? { id: actor.id, username: actor.key, name: actor.name, role: actor.role }
     : await verifyDbUser(username, password);
+  if (user === "unavailable") {
+    return fail("The database is starting. Try again in a few seconds.", 503);
+  }
   if (!user) {
     return fail("Invalid username or password.", 401);
   }
