@@ -5,6 +5,7 @@ import { Archive, ArrowRight, Ban, CheckCircle2 } from "lucide-react";
 import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
 import { BidFilePanel } from "@/components/tender/BidFilePanel";
 import { DocumentHistoryPanel } from "@/components/tender/DocumentHistoryPanel";
+import { DocumentQaPanel } from "@/components/tender/DocumentQaPanel";
 import { formatDeliveryPlaces, ItemsPanel } from "@/components/tender/ItemsPanel";
 import { AwardPanel, CheckedLine, ExternalTextLink, NoticeBadge } from "@/components/tender/NoticeFacts";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
@@ -344,6 +345,7 @@ export function TenderWorkspaceView({
 
       {archived ? null : (
         <>
+          <DocumentQaPanel tenderId={tenderId} />
           <DocumentHistoryPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
           <BidFilePanel tenderId={tenderId} refreshKey={refreshKey} />
           <ShippingRequirementsPanel tenderId={tenderId} refreshKey={refreshKey} />

@@ -81,3 +81,11 @@ class AiWorkerClient:
     async def translate(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Call POST /translate on the ai-worker sidecar."""
         return await self._post("/translate", payload)
+
+    async def embed(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Call POST /embed on the ai-worker sidecar: one 768-dimension vector per text."""
+        return await self._post("/embed", payload)
+
+    async def ask_documents(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Call POST /ask-documents on the ai-worker sidecar: claims with quotes, from the given passages only."""
+        return await self._post("/ask-documents", payload)

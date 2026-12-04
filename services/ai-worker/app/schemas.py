@@ -201,3 +201,71 @@ class GroundedAskResponse(BaseModel):
     rejected_ungrounded_refs: list[str] = Field(default_factory=list)
     provider: str
     ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
+
+
+EMBEDDING_DIMENSIONS = 768
+MAX_EMBED_TEXT_CHARS = 8000
+
+
+class EmbedRequest(BaseModel):
+    """Texts to embed. A chunk or a question; one vector per text, in order."""
+
+    texts: list[str] = Field(min_length=1, max_length=64)
+
+    @field_validator("texts")
+    @classmethod
+    def _validate_texts(cls, value: list[str]) -> list[str]:
+        for text in value:
+            _require_non_blank(text)
+            if len(text) > MAX_EMBED_TEXT_CHARS:
+                raise ValueError(f"Each text must be at most {MAX_EMBED_TEXT_CHARS} characters")
+        return value
+
+
+class EmbedResponse(BaseModel):
+    vectors: list[list[float]]
+    dimensions: int = EMBEDDING_DIMENSIONS
+    provider: str = ""
+
+    @field_validator("vectors")
+    @classmethod
+    def _validate_dimensions(cls, value: list[list[float]]) -> list[list[float]]:
+        if any(len(vector) != EMBEDDING_DIMENSIONS for vector in value):
+            raise ValueError(f"Every vector must have {EMBEDDING_DIMENSIONS} dimensions")
+        return value
+
+
+class PassageInput(BaseModel):
+    """One retrieved passage of a tender document. The model may cite only these."""
+
+    chunk_id: UUID
+    page: int = Field(ge=1)
+    clause_ref: str | None = None
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class AnswerPassagesRequest(BaseModel):
+    """A question and the passages retrieved for it. Nothing else is given to the model."""
+
+    question: str = Field(min_length=2, max_length=500)
+    passages: list[PassageInput] = Field(min_length=1, max_length=12)
+    response_lang: SupportedLang = "EN"
+
+
+class PassageCitation(BaseModel):
+    chunk_id: UUID
+    quote: str = Field(min_length=1, max_length=2000)
+
+
+class PassageClaim(BaseModel):
+    """One statement of the answer, with the quotes that support it. Verified by core-api, not here."""
+
+    text: str = Field(min_length=1, max_length=1000)
+    citations: list[PassageCitation] = Field(default_factory=list, max_length=8)
+
+
+class AnswerPassagesResponse(BaseModel):
+    claims: list[PassageClaim] = Field(default_factory=list, max_length=20)
+    unanswered: list[str] = Field(default_factory=list, max_length=20)
+    provider: str = ""
+    ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT

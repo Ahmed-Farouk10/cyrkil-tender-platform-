@@ -17,9 +17,9 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[4]
 MODULES_ROOT = Path(__file__).resolve().parents[2] / "app" / "modules"
 
-# Packages allowed to call AI. Empty today: no deterministic module is AI-facing. Adding one needs a PR that names the
-# human decision point it feeds (docs/AI_BOUNDARY.md).
-AI_FACING_MODULES: frozenset[str] = frozenset()
+# Packages allowed to call AI. document_qa answers questions from passages; a person confirms each answer
+# (POST .../ask/{answer_id}/confirm). Adding one needs a PR that names the human decision point it feeds (docs/AI_BOUNDARY.md).
+AI_FACING_MODULES: frozenset[str] = frozenset({"document_qa"})
 
 FORBIDDEN_IMPORT_ROOTS = (
     "app.core.ai_client",

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCoreApiHeaders, getCoreApiBaseUrl } from "@/lib/coreApi";
+import { indexDocumentForQa } from "@/lib/documentIndex";
 
 export const dynamic = "force-dynamic";
 
@@ -54,5 +55,8 @@ export async function POST(
     return fail(502, "CORE_API_UNREACHABLE", "The tender service did not answer.");
   }
   const body = await uploaded.json().catch(() => ({}));
+  if (uploaded.ok && body.file_document_id) {
+    body.indexing = await indexDocumentForQa(tenderId, body.file_document_id);
+  }
   return NextResponse.json(body, { status: uploaded.status });
 }

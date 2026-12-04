@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCoreApiHeaders, getAiWorkerBaseUrl, getCoreApiBaseUrl, proxyCoreApiJson } from "@/lib/coreApi";
+import { indexDocumentForQa } from "@/lib/documentIndex";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,12 @@ export async function POST(
   const doc = await uploaded.json().catch(() => null);
   if (!uploaded.ok) return NextResponse.json(doc ?? {}, { status: uploaded.status });
 
-  const summary = { document_id: doc.document_id, filename: doc.filename, sha256: doc.sha256 };
+  const summary = {
+    document_id: doc.document_id,
+    filename: doc.filename,
+    sha256: doc.sha256,
+    indexing: await indexDocumentForQa(tenderId, doc.document_id),
+  };
   if (doc.items_extracted > 0) {
     return NextResponse.json({ ...summary, items_created: doc.items_extracted, already_extracted: true, provider: null });
   }

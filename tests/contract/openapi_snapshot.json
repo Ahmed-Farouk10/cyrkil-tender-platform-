@@ -150,6 +150,18 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/ask": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/ask/{answer_id}/confirm": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/audit-log": {
       "get": [
         "200",
@@ -258,6 +270,12 @@
     },
     "/api/v1/tenders/{tender_id}/documents/{document_id}/file": {
       "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/documents/{document_id}/index": {
+      "post": [
         "200",
         "422"
       ]
@@ -607,6 +625,46 @@
         "reason"
       ]
     },
+    "AskRequest": {
+      "required": [
+        "question"
+      ],
+      "properties": [
+        "question",
+        "tender_version_id"
+      ]
+    },
+    "AskResponse": {
+      "required": [
+        "answer",
+        "answer_id",
+        "answered_by",
+        "claims",
+        "dropped_count",
+        "embedding_status",
+        "searched",
+        "sources",
+        "status",
+        "tender_version_id",
+        "unanswered",
+        "verified_count"
+      ],
+      "properties": [
+        "ai_disclosure",
+        "answer",
+        "answer_id",
+        "answered_by",
+        "claims",
+        "dropped_count",
+        "embedding_status",
+        "searched",
+        "sources",
+        "status",
+        "tender_version_id",
+        "unanswered",
+        "verified_count"
+      ]
+    },
     "AssignReviewerRequest": {
       "required": [
         "reviewer_id"
@@ -865,6 +923,16 @@
         "verbatim_quote"
       ]
     },
+    "CitationOut": {
+      "required": [
+        "chunk_id",
+        "quote"
+      ],
+      "properties": [
+        "chunk_id",
+        "quote"
+      ]
+    },
     "CitedField": {
       "required": [
         "value"
@@ -873,6 +941,16 @@
         "citation",
         "value",
         "verification_status"
+      ]
+    },
+    "ClaimOut": {
+      "required": [
+        "citations",
+        "text"
+      ],
+      "properties": [
+        "citations",
+        "text"
       ]
     },
     "ClauseCardItem": {
@@ -963,6 +1041,17 @@
         "removed",
         "tender_id",
         "to_version"
+      ]
+    },
+    "ConfirmAnswerResponse": {
+      "required": [
+        "answer_id",
+        "confirmed_by"
+      ],
+      "properties": [
+        "answer_id",
+        "confirmed_by",
+        "status"
       ]
     },
     "ConfirmItemRequest": {
@@ -1483,6 +1572,23 @@
         "requested_vs_awarded",
         "scope",
         "undated_tender_count"
+      ]
+    },
+    "IndexDocumentResponse": {
+      "required": [
+        "chunks",
+        "document_id",
+        "embedded_chunks",
+        "embedding_status",
+        "tender_version_id"
+      ],
+      "properties": [
+        "chunks",
+        "document_id",
+        "embedded_chunks",
+        "embedding_error",
+        "embedding_status",
+        "tender_version_id"
       ]
     },
     "ItemDTO": {
@@ -2315,6 +2421,24 @@
         "section_key",
         "status",
         "version"
+      ]
+    },
+    "SourceOut": {
+      "required": [
+        "chunk_id",
+        "clause_ref",
+        "document_id",
+        "document_name",
+        "page",
+        "text"
+      ],
+      "properties": [
+        "chunk_id",
+        "clause_ref",
+        "document_id",
+        "document_name",
+        "page",
+        "text"
       ]
     },
     "SourceOutcome": {
