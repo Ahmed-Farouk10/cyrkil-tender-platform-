@@ -2,6 +2,7 @@
 
 import type { EarlySignal } from "@/lib/earlySignals";
 import type { ImportMarketsResponse } from "@/lib/comtrade";
+import type { ExecutiveBrief } from "@/lib/reportBrief";
 import type {
   AddOrganisationFactRequest,
   BidOutcomeCode,
@@ -1087,6 +1088,41 @@ export async function assignSectionReviewer(
     `${tenderPath(tenderId)}/bid-sections/${encodeURIComponent(sectionKey)}/reviewer`,
     { method: "PUT", headers: idempotent(idempotencyKey), body: JSON.stringify({ reviewer_id: reviewerId }) }
   );
+}
+
+// Executive brief renders: read-only and nothing is stored. The answer is a file, not JSON.
+async function postBriefFile(url: string, brief: ExecutiveBrief): Promise<Blob> {
+  const res = await fetch(url, {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(brief),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    let parsed: unknown = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = { detail: text };
+      }
+    }
+    const detail =
+      typeof parsed === "object" && parsed !== null && "detail" in parsed
+        ? (parsed as { detail: unknown }).detail
+        : parsed;
+    throw new BffHttpError(res.status, detail, parsed);
+  }
+  return res.blob();
+}
+
+export async function renderBriefPdf(brief: ExecutiveBrief): Promise<Blob> {
+  return postBriefFile("/api/bff/reports/brief/pdf", brief);
+}
+
+export async function renderBriefSource(brief: ExecutiveBrief): Promise<Blob> {
+  return postBriefFile("/api/bff/reports/brief/typ", brief);
 }
 
 export async function createPrivateTender(
