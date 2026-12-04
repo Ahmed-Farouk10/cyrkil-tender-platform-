@@ -243,6 +243,14 @@ body {
   }
 }
 
+/* Reduced motion: dialogs keep the opacity change but do not scale. Placed after @starting-style on purpose. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-dialog,
+  .ui-dialog[open] {
+    scale: 1;
+  }
+}
+
 .ui-dialog::backdrop,
 .ui-drawer::backdrop {
   background: rgba(5, 7, 15, 0.45);

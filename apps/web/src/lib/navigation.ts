@@ -1,6 +1,7 @@
 import type { BidReadinessResponse } from "@/lib/types";
 
-const VIEWS = [
+/** Every top-level view, in navigation order. */
+export const WORKSPACE_VIEWS = [
   "tenders",
   "search",
   "workspace",
@@ -8,10 +9,11 @@ const VIEWS = [
   "governance",
   "market",
   "ai-lab",
+  "ai-quality",
   "countries",
 ] as const;
 
-export type WorkspaceTab = (typeof VIEWS)[number];
+export type WorkspaceTab = (typeof WORKSPACE_VIEWS)[number];
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -19,7 +21,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export function parseLocation(view: string | null, tender: string | null) {
   const tenderId = tender && UUID.test(tender) ? tender : null;
   const fallback: WorkspaceTab = tenderId ? "workspace" : "tenders";
-  return { view: VIEWS.find((v) => v === view) ?? fallback, tenderId };
+  return { view: WORKSPACE_VIEWS.find((v) => v === view) ?? fallback, tenderId };
 }
 
 export function appHref(

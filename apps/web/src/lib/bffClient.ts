@@ -434,6 +434,10 @@ export async function getSourceStatus(): Promise<{ items: SourceStatusItem[] }> 
   return requestBff<{ items: SourceStatusItem[] }>("/api/bff/sources/status");
 }
 
+export async function getAiQuality(): Promise<unknown> {
+  return requestBff<unknown>("/api/bff/ai/quality");
+}
+
 export async function getAiWorkerHealth(): Promise<AiWorkerHealthResponse> {
   return requestBff<AiWorkerHealthResponse>("/api/bff/system/ai-worker");
 }

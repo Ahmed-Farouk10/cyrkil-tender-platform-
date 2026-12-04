@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AiDocumentLabView } from "@/components/ai/AiDocumentLabView";
+import { AiQualityView } from "@/components/ai/AiQualityView";
 import { GovernanceView } from "@/components/governance/GovernanceView";
 import { MarketIntelligenceView } from "@/components/market/MarketIntelligenceView";
 import { AppShell } from "@/components/shell/AppShell";
@@ -119,6 +120,7 @@ function Home() {
         setImported(null);
         go(view === "tenders" || view === "search" ? "workspace" : view, id);
       }}
+      onOpenTender={(id) => go("workspace", id)}
       refreshKey={refreshKey}
       actor={actor}
     >
@@ -205,6 +207,8 @@ function Home() {
         />
       ) : view === "ai-lab" ? (
         <AiDocumentLabView activeTender={activeTender} activeTenderTitle={activeTender?.title} />
+      ) : view === "ai-quality" ? (
+        <AiQualityView />
       ) : (
         <GovernanceView
           key={tenderId}
