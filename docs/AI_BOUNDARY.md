@@ -30,14 +30,18 @@ Live from P15 and enforced before any AI answer is shown or stored. The grounded
 
 1. **Verifier.** `verify_claims` checks every claim against the retrieved source text, not against the model's own
    account of it. A claim is kept only if:
-   - its quoted span is a verbatim substring of a retrieved passage (whitespace normalised);
+   - it is a statement, not a question;
+   - its quoted span is a verbatim substring of a retrieved passage (whitespace and typographic quotes normalised);
    - every number, all-caps code and capitalised name in the claim also appears in the cited quote (sentence-opening
-     function words are exempt);
+     articles and pronouns in English, French, Spanish, Portuguese and German are exempt);
    - the cited passage belongs to the retrieved set and to the requested document version.
    A claim that fails any rule is dropped, and the drop is counted. Abstention also applies when the best full-text
    rank is below `MIN_RELEVANCE` (0.02); semantic similarity does not pass that gate.
-2. **Abstention.** When no claim survives, the answer is exactly:
-   `I don't know: this is not in the tender documents I have.`
+2. **Abstention.** When no claim survives, or the question names something (a place, a body, a code) that no
+   retrieved passage mentions (`missing_names`), the answer is exactly
+   `I don't know: this is not in the tender documents I have.`, followed by what was not found and what was searched.
+   The evaluation in `tests/ai_eval/` measures this on official notices; CI replays it and fails on any shown claim
+   that is not verified (`docs/ai-eval/results.json`).
 3. **Labelling.** Every surviving AI sentence is marked `AI wording: check the quote` and shows its citation.
 4. **Review gate.** Nothing AI-produced is trusted until a person confirms it. Confirmation is audited.
 5. **Structured fields.** A field the verifier cannot ground is stored as `Not published`, never guessed.

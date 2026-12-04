@@ -23,10 +23,27 @@ _NUMBER = re.compile(r"\d+(?:[.,/:-]\d+)*")
 _CODE = re.compile(r"\b[A-Z]{2,}[A-Z0-9]*(?:[-/.][A-Z0-9]+)*\b")
 _CAPITALISED = re.compile(r"\b[A-Z][^\W\d_]+\b")
 _LETTERS = re.compile(r"[^\W\d_]+")
-# Capitalised only because they open a sentence; not names. Any other capitalised word must appear in the quotes.
+# Capitalised only because they open a sentence; not names. Tender documents come in English, French, Spanish,
+# Portuguese and German, so their articles and pronouns are listed too. Any other capitalised word must be quoted.
 _FUNCTION_WORDS = frozenset(
     {"the", "a", "an", "this", "that", "these", "those", "it", "its", "in", "on", "at", "for", "if", "when", "each",
-     "all", "any", "no", "under", "after", "before", "by", "to", "of", "and", "or", "with", "where", "unless"}
+     "all", "any", "no", "under", "after", "before", "by", "to", "of", "and", "or", "with", "where", "unless",
+     # fr
+     "le", "la", "les", "l", "un", "une", "des", "du", "de", "d", "ce", "cet", "cette", "ces", "il", "elle", "ils",
+     "elles", "en", "au", "aux", "pour", "chaque", "tout", "toute", "tous", "toutes", "aucun", "aucune", "si", "dans",
+     "sur", "par", "avec", "selon", "et", "ou",
+     # es / pt
+     "el", "los", "las", "una", "unos", "unas", "lo", "este", "esta", "estos", "estas", "o", "os", "as", "um", "uma",
+     "para", "por", "con", "com", "cada", "todo", "toda", "e", "y", "del", "dos", "das", "na", "no", "em",
+     # de
+     "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "dieser", "diese", "dieses", "es", "sie",
+     "für", "jeder", "jede", "alle", "kein", "keine", "bei", "nach", "vor", "mit", "und", "oder"}
+)
+# Typographic forms that mean the same character; folded before any comparison so a straight apostrophe in a quote
+# matches the curly one in the document. Meaning is never changed by this.
+_FOLD = str.maketrans(
+    {"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " ", "\u202f": " ",
+     "\u2013": "-", "\u2014": "-"}
 )
 
 AnswerStatus = Literal["ANSWERED", "PARTIAL", "ABSTAINED"]
@@ -56,12 +73,13 @@ class Composed:
     text: str
 
 
-def _normal(text: str) -> str:
-    return " ".join(text.split())
+def normalize_text(text: str) -> str:
+    """Whitespace collapsed and typographic forms folded: how every quote and passage is compared."""
+    return " ".join(text.translate(_FOLD).split())
 
 
 def _verbatim(quote: str, passage: str) -> bool:
-    return bool(_normal(quote)) and _normal(quote) in _normal(passage)
+    return bool(normalize_text(quote)) and normalize_text(quote) in normalize_text(passage)
 
 
 def _supported(claim_text: str, quotes: Sequence[str]) -> bool:
@@ -93,10 +111,28 @@ def verify_claims(claims: Sequence[Claim], retrieved: Mapping[UUID, str]) -> Ver
     return Verification(kept=kept, dropped=len(claims) - len(kept))
 
 
+def missing_names(question: str, passages: Sequence[str]) -> list[str]:
+    """Names and codes the question asks about that no retrieved passage contains. Its first word is skipped: it is
+    capitalised only because it opens the sentence. Answering such a question would describe something else."""
+    passage_words = {word.casefold() for text in passages for word in _LETTERS.findall(normalize_text(text))}
+    passage_codes = {code for text in passages for code in _CODE.findall(text)}
+    words = _CAPITALISED.findall(question)
+    if question[:1].isupper() and words:
+        words = words[1:]
+    names = [w for w in words if w.casefold() not in _FUNCTION_WORDS and w.casefold() not in passage_words]
+    codes = [c for c in _CODE.findall(question) if c not in passage_codes and c.casefold() not in passage_words]
+    return list(dict.fromkeys([*names, *codes]))
+
+
 def compose_answer(
-    kept: Sequence[Claim], unanswered: Sequence[str], best_score: float, searched: str
+    kept: Sequence[Claim], unanswered: Sequence[str], best_score: float, searched: str, *, missing: Sequence[str]
 ) -> Composed:
-    """The answer shown to the user. Abstains exactly, with what was searched, when nothing is grounded."""
+    """The answer shown to the user. Abstains exactly, with what was searched, when nothing is grounded or when the
+    question names something the documents never mention."""
+    if missing:
+        return Composed(
+            status="ABSTAINED", text=f"{ABSTAIN_TEXT}\nNot found: {', '.join(missing)}.\nSearched: {searched}."
+        )
     if best_score < MIN_RELEVANCE or not kept:
         return Composed(status="ABSTAINED", text=f"{ABSTAIN_TEXT}\nSearched: {searched}.")
     lines = [claim.text for claim in kept] + [f"Not found: {part}" for part in unanswered]

@@ -32,7 +32,14 @@ from app.modules.document_qa.schemas import (
     ModelAnswer,
     SourceOut,
 )
-from app.modules.document_qa.verifier import MIN_RELEVANCE, Citation, Claim, compose_answer, verify_claims
+from app.modules.document_qa.verifier import (
+    MIN_RELEVANCE,
+    Citation,
+    Claim,
+    compose_answer,
+    missing_names,
+    verify_claims,
+)
 from app.modules.governance.repository import GovernanceRepository
 from app.modules.items.documents import text_pages
 
@@ -170,7 +177,13 @@ class DocumentQaService:
                 claims = [_claim(c) for c in model.claims]
                 unanswered = list(model.unanswered)
         verification = verify_claims(claims, {candidate.id: candidate.text for candidate in sources})
-        composed = compose_answer(verification.kept, unanswered, best_score, searched)
+        composed = compose_answer(
+            verification.kept,
+            unanswered,
+            best_score,
+            searched,
+            missing=missing_names(payload.question, [candidate.text for candidate in sources]),
+        )
         kept_unanswered = unanswered if verification.kept else []
 
         answer_id = uuid4()

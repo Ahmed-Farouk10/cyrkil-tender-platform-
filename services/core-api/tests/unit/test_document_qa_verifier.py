@@ -11,6 +11,7 @@ from app.modules.document_qa.verifier import (
     Citation,
     Claim,
     compose_answer,
+    missing_names,
     verify_claims,
 )
 
@@ -107,27 +108,27 @@ def test_verification_counts_kept_and_dropped() -> None:
 
 
 def test_abstains_when_nothing_survives() -> None:
-    composed = compose_answer([], [], best_score=0.5, searched="tender.pdf (version 1)")
+    composed = compose_answer([], [], best_score=0.5, searched="tender.pdf (version 1)", missing=[])
     assert composed.status == "ABSTAINED"
     assert composed.text == f"{ABSTAIN_TEXT}\nSearched: tender.pdf (version 1)."
 
 
 def test_abstains_below_the_relevance_floor_even_with_a_claim() -> None:
     claim = _claim("Delivery is due within 90 days.", "Delivery is due within 90 days")
-    composed = compose_answer([claim], [], best_score=MIN_RELEVANCE / 2, searched="x")
+    composed = compose_answer([claim], [], best_score=MIN_RELEVANCE / 2, searched="x", missing=[])
     assert composed.status == "ABSTAINED"
 
 
 def test_partial_answer_lists_unanswered_parts_as_not_found() -> None:
     claim = _claim("Delivery is due within 90 days.", "Delivery is due within 90 days")
-    composed = compose_answer([claim], ["penalty rate"], best_score=0.5, searched="x")
+    composed = compose_answer([claim], ["penalty rate"], best_score=0.5, searched="x", missing=[])
     assert composed.status == "PARTIAL"
     assert composed.text.splitlines() == ["Delivery is due within 90 days.", "Not found: penalty rate"]
 
 
 def test_full_answer_has_no_not_found_lines() -> None:
     claim = _claim("Delivery is due within 90 days.", "Delivery is due within 90 days")
-    composed = compose_answer([claim], [], best_score=0.5, searched="x")
+    composed = compose_answer([claim], [], best_score=0.5, searched="x", missing=[])
     assert composed.status == "ANSWERED"
 
 
@@ -159,3 +160,29 @@ def test_a_question_asserts_nothing_and_is_dropped() -> None:
     # Seen in the live eval: the model echoed the question back as a "claim", with a real quote under it.
     assert not _kept(_claim("Is delivery due within 90 days of award?", "Delivery is due within 90 days of award."))
     assert _kept(_claim("Delivery is due within 90 days of award.", "Delivery is due within 90 days of award."))
+
+
+def test_french_sentence_openers_are_not_names_but_real_names_must_be_quoted() -> None:
+    passage = "Date limite de réception des offres : 28/08/2026 à 15:00"
+    keep = Claim(text="La date limite de réception des offres est le 28/08/2026 à 15:00", citations=(Citation(chunk_id=CHUNK, quote=passage),))
+    added_name = Claim(text="La date limite à Drancy est le 28/08/2026 à 15:00", citations=(Citation(chunk_id=CHUNK, quote=passage),))
+    assert verify_claims([keep], {CHUNK: passage}).dropped == 0
+    assert verify_claims([added_name], {CHUNK: passage}).dropped == 1
+
+
+def test_typographic_apostrophes_match_straight_ones() -> None:
+    passage = "Date limite de validité de l’offre : 5 Mois"
+    claim = Claim(text="La validité de l'offre est de 5 Mois.", citations=(Citation(chunk_id=CHUNK, quote="validité de l'offre : 5 Mois"),))
+    assert verify_claims([claim], {CHUNK: passage}).dropped == 0
+
+
+def test_a_question_about_a_name_no_passage_mentions_is_not_answered() -> None:
+    passages = ["Date limite de réception des offres : 28/08/2026 à 15:00"]
+    assert missing_names("Quelle est la date limite de réception des offres à Drancy ?", passages) == ["Drancy"]
+    assert missing_names("Quelle est la date limite de réception des offres ?", passages) == []
+    claim = Claim(
+        text="La date limite de réception des offres est le 28/08/2026 à 15:00",
+        citations=(Citation(chunk_id=CHUNK, quote=passages[0]),),
+    )
+    composed = compose_answer([claim], [], best_score=0.5, searched="x", missing=["Drancy"])
+    assert composed.status == "ABSTAINED" and "Not found: Drancy" in composed.text
