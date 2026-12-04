@@ -14,6 +14,7 @@ from app.modules.analytics.repository import AnalyticsRepository
 from app.modules.analytics.rules import (
     item_key,
     item_quantity_ranges,
+    market_shares,
     month_of,
     requested_vs_awarded,
     winner_totals,
@@ -24,6 +25,9 @@ from app.modules.analytics.schemas import (
     CountryDemand,
     ImportedAnalyticsResponse,
     ItemQuantityRangeItem,
+    MarketShareResponse,
+    MarketShareScope,
+    MarketShareWinner,
     MonthDemand,
     UnitBalance,
     WinnerRecord,
@@ -111,4 +115,51 @@ class ImportedAnalyticsService:
             quantity_ranges=_quantities(items),
             requested_vs_awarded=[UnitBalance(**vars(balance)) for balance in balances],
             competitors=_competitors(awards),
+        )
+
+    async def market_share(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        *,
+        buyer: str | None,
+        cpv_division: str | None,
+        country: str | None,
+        from_date: date | None,
+        to_date: date | None,
+    ) -> MarketShareResponse:
+        """Competitor share of imported official awards for one buyer, CPV division, country and period."""
+        await set_tenant_context(session, tenant_id)
+        buyer = buyer.strip() if buyer and buyer.strip() else None
+        country = country.upper() if country else None
+        rows = await self._repository.filtered_award_rows(
+            session,
+            buyer=buyer,
+            cpv_division=cpv_division,
+            country=country,
+            from_date=from_date,
+            to_date=to_date,
+        )
+        shares, unnamed = market_shares((r.winner_name, r.currency, r.awarded_value) for r in rows)
+        return MarketShareResponse(
+            scope=MarketShareScope(
+                buyer=buyer,
+                cpv_division=cpv_division,
+                country=country,
+                from_date=from_date,
+                to_date=to_date,
+                record_count=len(rows),
+                unnamed_count=unnamed,
+                sources=sorted({r.source_dataset for r in rows}),
+            ),
+            winners=[
+                MarketShareWinner(
+                    winner=s.winner,
+                    award_count=s.award_count,
+                    count_share=str(s.count_share),
+                    valued_count=s.valued_count,
+                    value_share_by_currency={cur: str(share) for cur, share in s.value_share_by_currency.items()},
+                )
+                for s in shares[:_TOP_WINNERS]
+            ],
         )

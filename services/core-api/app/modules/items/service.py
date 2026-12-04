@@ -127,6 +127,7 @@ class ItemDTO(BaseModel):
     unit: str | None = None
     cpv_code: str | None = None
     hs_code: str | None = None
+    hs_source: str = "UNKNOWN"
     match_status: str
     verification_status: str
     required_certs: list[str] = Field(default_factory=list)
@@ -420,6 +421,7 @@ class ItemService:
             item.details_json = {**(item.details_json or {}), "hs": proposal.model_dump(mode="json")}
             if payload.proposed_hs_code:
                 item.hs_code = payload.proposed_hs_code
+                item.hs_source = "AI_SUGGESTED"
                 item.match_status = "NEEDS_REVIEW"
             await self._record(
                 session, tender, actor_id, "ITEM_HS_PROPOSED", "boq_item", item.id,
@@ -470,6 +472,7 @@ class ItemService:
             item.verification_status = "VERIFIED"
             if item.hs_code:
                 item.match_status = "VERIFIED"
+                item.hs_source = "CONFIRMED"
             item.confirmed_by = actor_id
             item.confirmed_at = datetime.now(UTC)
             reopened: list[str] = []
@@ -557,6 +560,7 @@ class ItemService:
             unit=item.unit_of_measure,
             cpv_code=item.cpv_code,
             hs_code=item.hs_code,
+            hs_source=item.hs_source,
             match_status=item.match_status,
             verification_status=item.verification_status,
             required_certs=required,

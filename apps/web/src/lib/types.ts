@@ -853,6 +853,47 @@ export interface ImportedAnalyticsScope {
   sources: string[];
 }
 
+/** Competitor share of imported official awards. Shares are exact decimals from 0 to 1, as strings. */
+export interface MarketShareWinner {
+  winner: string;
+  award_count: number;
+  count_share: string;
+  valued_count: number;
+  /** Per currency. A currency is never added to or compared with another. */
+  value_share_by_currency: Record<string, string>;
+}
+
+export interface MarketShareResponse {
+  dataset: "IMPORTED";
+  scope: {
+    buyer: string | null;
+    cpv_division: string | null;
+    country: string | null;
+    from: string | null;
+    to: string | null;
+    record_count: number;
+    unnamed_count: number;
+    sources: string[];
+  };
+  winners: MarketShareWinner[];
+}
+
+export type SignalDecision = "CONFIRMED" | "DISMISSED";
+
+export interface SignalReviewItem {
+  signal_source: string;
+  signal_id: string;
+  status: SignalDecision;
+  note: string | null;
+  reviewed_by: string;
+  reviewed_by_name: string | null;
+  reviewed_at: string;
+}
+
+export interface SignalReviewsResponse {
+  items: SignalReviewItem[];
+}
+
 export interface ImportedAnalyticsResponse {
   dataset: "IMPORTED";
   scope: ImportedAnalyticsScope;
@@ -996,6 +1037,8 @@ export interface TenderItem {
   unit: string | null;
   cpv_code: string | null;
   hs_code: string | null;
+  /** Who gave the HS code. AI_SUGGESTED always needs review. */
+  hs_source: HsSource;
   match_status: string;
   verification_status: string;
   required_certs: string[];
@@ -1291,11 +1334,14 @@ export type CostKind = "FREIGHT" | "INSURANCE" | "DUTY" | "HANDLING" | "INLAND" 
 export type OriginStatus = "ELIGIBLE" | "NOT_ELIGIBLE" | "NOT_PUBLISHED";
 export type RequirementStatus = "MET" | "OPEN" | "NOT_APPLICABLE";
 
+export type HsSource = "OFFICIAL_NOTICE" | "ENTERED" | "AI_SUGGESTED" | "CONFIRMED" | "UNKNOWN";
+export type CostLineSource = "ENTERED" | "QUOTE" | "TARIFF_SOURCE";
+
 export interface CostLineItem {
   kind: CostKind;
   amount: string;
   note: string | null;
-  source: "USER_ENTERED";
+  source: CostLineSource;
 }
 
 export type RouteMode = "SEA" | "AIR" | "ROAD" | "RAIL";

@@ -188,6 +188,8 @@ class BoqItem(Base):
     quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
     unit_of_measure: Mapped[str | None] = mapped_column(Text, nullable=True)
     hs_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Who gave hs_code: OFFICIAL_NOTICE | ENTERED | AI_SUGGESTED | CONFIRMED | UNKNOWN (never guessed). AI_SUGGESTED needs review.
+    hs_source: Mapped[str] = mapped_column(Text, nullable=False, default="UNKNOWN", server_default="UNKNOWN")
     cpv_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     unspsc_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     naics_code: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -614,6 +616,8 @@ class SupplyCostLine(Base):
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # ENTERED, or QUOTE when the option rests on a confirmed supplier quote. TARIFF_SOURCE is reserved.
+    source: Mapped[str] = mapped_column(Text, nullable=False, default="ENTERED", server_default="ENTERED")
 
 
 class OriginEligibility(Base):
@@ -841,3 +845,25 @@ class BidOutcome(Base):
     suggested: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     confirmed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class SignalReview(Base):
+    """A person's decision on an early signal (for example a World Bank project): confirmed or dismissed, with who and when.
+
+    One row per signal per tenant; a later decision updates it and is audited each time.
+    """
+
+    __tablename__ = "signal_reviews"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "signal_source", "signal_id", name="uq_signal_reviews_signal"),
+        CheckConstraint("status IN ('CONFIRMED', 'DISMISSED')", name="ck_signal_reviews_status"),
+        CheckConstraint("signal_source IN ('WORLD_BANK')", name="ck_signal_reviews_source"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    signal_source: Mapped[str] = mapped_column(Text, nullable=False)
+    signal_id: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

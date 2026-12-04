@@ -58,14 +58,14 @@ async def _ranked(client: AsyncClient, option_id: str, required_by: str | None =
 
 
 @pytest.mark.asyncio
-async def test_option_lines_are_labelled_as_user_entered_and_keep_their_basis(client: AsyncClient) -> None:
+async def test_option_lines_are_labelled_as_entered_and_keep_their_basis(client: AsyncClient) -> None:
     response = await client.post(
         f"/api/v1/tenders/{TENDER_SEED_ID}/supply-options", headers=_headers(), json=_option_body()
     )
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["basis"] == "ESTIMATE"
-    assert {line["source"] for line in body["cost_lines"]} == {"USER_ENTERED"}
+    assert {line["source"] for line in body["cost_lines"]} == {"ENTERED"}
     assert any(line["kind"] == "DUTY" for line in body["cost_lines"])
 
 

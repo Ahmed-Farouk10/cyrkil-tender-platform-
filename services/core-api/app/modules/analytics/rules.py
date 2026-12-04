@@ -1,6 +1,6 @@
 """Pure rules of the imported-data analytics: quantity ranges, requested vs awarded, winners. No I/O."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -105,3 +105,54 @@ def winner_totals(rows: Iterable[tuple[str | None, str | None, Decimal | None]])
         if winner and currency and value is not None:
             totals[winner][currency] += value
     return {winner: {cur: quantize(amount) for cur, amount in by_cur.items()} for winner, by_cur in totals.items()}
+
+
+@dataclass(frozen=True)
+class WinnerShare:
+    winner: str
+    award_count: int
+    count_share: Decimal
+    # Share of the value per currency. A currency is never added to or compared with another.
+    value_share_by_currency: dict[str, Decimal]
+    valued_count: int
+
+
+def market_shares(
+    rows: Iterable[tuple[str | None, str | None, Decimal | None]],
+) -> tuple[list[WinnerShare], int]:
+    """Each winner's share of the awards by count, and of the value per currency.
+
+    Rows are (winner, currency, value). An award without a value counts in the count share only. A row without
+    a winner is left out of the shares and returned as the second item.
+    """
+    counts: Counter[str] = Counter()
+    valued: Counter[str] = Counter()
+    by_winner: dict[str, dict[str, Decimal]] = defaultdict(lambda: defaultdict(lambda: Decimal(0)))
+    currency_totals: dict[str, Decimal] = defaultdict(lambda: Decimal(0))
+    unnamed = 0
+    for winner, currency, value in rows:
+        if not winner:
+            unnamed += 1
+            continue
+        counts[winner] += 1
+        if currency and value is not None:
+            valued[winner] += 1
+            by_winner[winner][currency] += value
+            currency_totals[currency] += value
+    named_total = sum(counts.values())
+    shares = [
+        WinnerShare(
+            winner=winner,
+            award_count=count,
+            count_share=quantize(Decimal(count) / Decimal(named_total)),
+            value_share_by_currency={
+                currency: quantize(amount / currency_totals[currency])
+                for currency, amount in by_winner[winner].items()
+                if currency_totals[currency]
+            },
+            valued_count=valued[winner],
+        )
+        for winner, count in counts.items()
+    ]
+    shares.sort(key=lambda s: (-s.award_count, s.winner))
+    return shares, unnamed

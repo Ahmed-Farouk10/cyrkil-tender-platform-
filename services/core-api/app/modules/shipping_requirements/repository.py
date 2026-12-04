@@ -28,8 +28,12 @@ class ShippingRequirementsRepository:
         await session.flush()
         return row
 
-    async def add_cost_line(self, session: AsyncSession, tenant_id: UUID, option_id: UUID, kind: str, amount: object, note: str | None) -> None:
-        session.add(SupplyCostLine(id=uuid4(), tenant_id=tenant_id, option_id=option_id, kind=kind, amount=amount, note=note))
+    async def add_cost_line(
+        self, session: AsyncSession, tenant_id: UUID, option_id: UUID, kind: str, amount: object, note: str | None, source: str
+    ) -> None:
+        session.add(
+            SupplyCostLine(id=uuid4(), tenant_id=tenant_id, option_id=option_id, kind=kind, amount=amount, note=note, source=source)
+        )
         await session.flush()
 
     async def list_options(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> Sequence[SupplyOption]:

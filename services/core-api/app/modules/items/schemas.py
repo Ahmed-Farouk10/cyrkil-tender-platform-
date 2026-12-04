@@ -77,6 +77,8 @@ def placeholder_item_row(
         item_code="LOT-1",
         description=title[:300],
         hs_code=hs_code,
+        # The HS code of an import is the AI proposal the import carries; the notice publishes none.
+        hs_source="AI_SUGGESTED" if hs_code else "UNKNOWN",
         cpv_code=cpv_code,
         required_certs_json=[],
         match_status="NEEDS_REVIEW",

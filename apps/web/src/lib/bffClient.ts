@@ -47,6 +47,10 @@ import type {
   SupplyOptionItem,
   UpdateSupplyRouteRequest,
   SupplyOptionsResponse,
+  MarketShareResponse,
+  SignalDecision,
+  SignalReviewItem,
+  SignalReviewsResponse,
 } from "@/lib/types";
 import type {
   ProductSearchResponse,
@@ -591,6 +595,44 @@ export interface EarlySignalsResponse {
 /** World Bank projects in preparation or financing. Kept apart from tenders. */
 export async function listEarlySignals(): Promise<EarlySignalsResponse> {
   return requestBff<EarlySignalsResponse>("/api/bff/market/early-signals");
+}
+
+/** A person's decision on one early signal. The same key replays the stored result. */
+export async function listSignalReviews(): Promise<SignalReviewsResponse> {
+  return requestBff<SignalReviewsResponse>("/api/bff/market/signal-reviews");
+}
+
+export async function recordSignalReview(
+  payload: { signal_source: "WORLD_BANK"; signal_id: string; status: SignalDecision; note: string | null },
+  idempotencyKey: string
+): Promise<SignalReviewItem> {
+  return requestBff<SignalReviewItem>("/api/bff/market/signal-reviews", {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getMarketShare(params: {
+  buyer?: string;
+  cpvDivision?: string;
+  country?: string;
+  from?: string;
+  to?: string;
+}): Promise<MarketShareResponse> {
+  const query = new URLSearchParams();
+  if (params.buyer) query.set("buyer", params.buyer);
+  if (params.cpvDivision) query.set("cpv_division", params.cpvDivision);
+  if (params.country) query.set("country", params.country);
+  if (params.from) query.set("from", params.from);
+  if (params.to) query.set("to", params.to);
+  const search = query.toString();
+  return requestBff<MarketShareResponse>(`/api/bff/analytics/market-share${search ? `?${search}` : ""}`);
+}
+
+/** Download link of a tender's OCDS 1.1 release package (JSON). */
+export function ocdsExportPath(tenderId: string): string {
+  return `${tenderPath(tenderId)}/ocds`;
 }
 
 export async function addTenderSupplier(
