@@ -30,6 +30,26 @@ FEEDS: dict[ListName, tuple[tuple[str, ...], Callable[..., list[Entry]]]] = {
 }
 
 
+# OFAC and the UN answer with a short-lived redirect to their storage; follow only to these hosts.
+DOWNLOAD_HOSTS = (
+    "sanctionslistservice.ofac.treas.gov",
+    "scsanctions.un.org",
+    "webgate.ec.europa.eu",
+    ".s3.us-gov-west-1.amazonaws.com",
+    ".blob.core.windows.net",
+)
+
+
+def allowed_download_host(host: str) -> bool:
+    return any(host == h or (h.startswith(".") and host.endswith(h)) for h in DOWNLOAD_HOSTS)
+
+
+async def _only_allowed_hosts(request: httpx.Request) -> None:
+    # Runs before every request, redirects included, so no other host is ever contacted.
+    if request.url.scheme != "https" or not allowed_download_host(request.url.host):
+        raise ValueError("Sanctions download redirected to an unexpected host")
+
+
 async def _download(client: httpx.AsyncClient, url: str) -> bytes:
     async with client.stream("GET", url) as response:
         response.raise_for_status()
@@ -86,7 +106,7 @@ async def refresh_lists(key: str) -> None:
     engine = create_async_engine(asyncpg_url(settings.database_app_url), poolclass=NullPool, hide_parameters=True)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5), follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5), follow_redirects=True, max_redirects=3, event_hooks={"request": [_only_allowed_hosts]}) as client:
             results = await asyncio.gather(
                 *(_refresh_feed(source, client, sessions, key) for source in FEEDS), return_exceptions=True
             )
