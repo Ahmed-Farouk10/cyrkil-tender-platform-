@@ -20,6 +20,7 @@ import {
 } from "@/lib/bffClient";
 import { formatMoney, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useRegionNames } from "@/lib/useRegionNames";
 import { ISO2_CODES } from "@/lib/portalNormalize";
 import { FIRST_PAGE_SIZE, isPageablePortal, pageCount, pageRange } from "@/lib/livePaging";
 import { foldText, noticeMatchesSector, SECTORS } from "@/lib/sectors";
@@ -394,8 +395,8 @@ export function ClauseSearchPanel({
   const hasResults = searched !== null || (mode === "ask" && askResult !== null);
   const stale = loading && hasResults;
   const fr = locale === "fr";
-  const regions = new Intl.DisplayNames([locale], { type: "region" });
-  const countryOptions = COUNTRIES.map((code) => ({ code, name: regions.of(code) ?? code })).sort((a, b) =>
+  const regionName = useRegionNames(locale);
+  const countryOptions = COUNTRIES.map((code) => ({ code, name: regionName(code) })).sort((a, b) =>
     a.name.localeCompare(b.name, locale)
   );
   const highlight = mode === "ask" ? (askResult?.extracted_query ?? "") : (searched ?? "");
@@ -420,7 +421,7 @@ export function ClauseSearchPanel({
     const state = portalPages[key];
     const name = portalName(SOURCE_PORTALS[key]);
     const total = state?.total ?? shownLive?.[`total_${key}`] ?? 0;
-    const count = pagingAllowed && shownLive && isPageablePortal(SOURCE_PORTALS[key]) ? pageCount(total) : 0;
+    const count = pagingAllowed && shownLive && isPageablePortal(SOURCE_PORTALS[key]) ? pageCount(SOURCE_PORTALS[key], total) : 0;
     const current = state?.page ?? 1;
     const busy = state?.loading === true;
     const go = (page: number) => {

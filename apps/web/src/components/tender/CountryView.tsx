@@ -18,6 +18,7 @@ import {
 import { formatReadableDate } from "@/lib/format";
 import { getSourceStatus, listWorkspaceTenders, searchLivePortals, type SourceStatusItem } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
+import { useRegionNames } from "@/lib/useRegionNames";
 import {
   COUNTRY_CODES,
   REASONS,
@@ -68,18 +69,11 @@ const KIND: Record<SourceKind, Text> = {
   private: { en: "Private buyers", fr: "Acheteurs privés" },
 };
 
-function useCountryNames(locale: Locale) {
-  return useMemo(() => {
-    const names = new Intl.DisplayNames([locale], { type: "region" });
-    return (code: string) => names.of(code) ?? code;
-  }, [locale]);
-}
-
 /** All countries with their coverage level; choosing one opens its page. */
 function CountryPicker({ onSelect }: { onSelect: (code: string) => void }) {
   const { locale } = useI18n();
   const fr = locale === "fr";
-  const name = useCountryNames(locale);
+  const name = useRegionNames(locale);
   const [filter, setFilter] = useState("");
   const rows = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -176,7 +170,7 @@ export function CountryView({
 }) {
   const { locale } = useI18n();
   const fr = locale === "fr";
-  const name = useCountryNames(locale);
+  const name = useRegionNames(locale);
   const [status, setStatus] = useState<SourceStatusItem[] | null>(null);
   const [imported, setImported] = useState<TenderSummaryItem[] | null>(null);
   const [live, setLive] = useState<LivePortalSearchResponse | null>(null);
