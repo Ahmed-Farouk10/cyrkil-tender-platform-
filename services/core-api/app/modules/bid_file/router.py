@@ -11,12 +11,20 @@ from app.modules.bid_file.schemas import (
     BidCardResponse,
     BidDecisionItem,
     BidDecisionRequest,
+    BidPackageResponse,
     CompareQuotesRequest,
     CompareQuotesResponse,
     CreateRfqRequest,
+    DeletedItem,
     DraftResponse,
     EnquiryItem,
     EnquiryReplyRequest,
+    GuaranteeItem,
+    GuaranteeRequest,
+    PackageFileItem,
+    PackageFileRequest,
+    PackageRulesItem,
+    PackageRulesRequest,
     QuoteItem,
     QuoteListItem,
     RecordQuoteRequest,
@@ -138,5 +146,102 @@ async def get_bid_draft(
     x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
     session: AsyncSession = Depends(get_db_session),
 ) -> DraftResponse:
-    """Skeleton response from the current clauses, each with its verbatim source quote. No generated wording."""
+    """One draft per envelope from the current clauses, each with its verbatim source quote. No generated wording."""
     return await _service.draft(session, x_tenant_id, tender_id)
+
+
+@router.get("/api/v1/tenders/{tender_id}/bid-package", response_model=BidPackageResponse)
+async def get_bid_package(
+    tender_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> BidPackageResponse:
+    """Guarantees, submission package files and package rules, as a person recorded them."""
+    return await _service.package(session, x_tenant_id, tender_id)
+
+
+@router.post("/api/v1/tenders/{tender_id}/bid-guarantees", response_model=GuaranteeItem)
+async def create_guarantee(
+    tender_id: UUID,
+    payload: GuaranteeRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> GuaranteeItem:
+    return await _service.create_guarantee(session, x_tenant_id, x_actor_id, tender_id, idempotency_key, payload)
+
+
+@router.put("/api/v1/tenders/{tender_id}/bid-guarantees/{guarantee_id}", response_model=GuaranteeItem)
+async def update_guarantee(
+    tender_id: UUID,
+    guarantee_id: UUID,
+    payload: GuaranteeRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> GuaranteeItem:
+    return await _service.update_guarantee(session, x_tenant_id, x_actor_id, tender_id, guarantee_id, idempotency_key, payload)
+
+
+@router.delete("/api/v1/tenders/{tender_id}/bid-guarantees/{guarantee_id}", response_model=DeletedItem)
+async def delete_guarantee(
+    tender_id: UUID,
+    guarantee_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> DeletedItem:
+    return await _service.delete_guarantee(session, x_tenant_id, x_actor_id, tender_id, guarantee_id, idempotency_key)
+
+
+@router.post("/api/v1/tenders/{tender_id}/bid-package-files", response_model=PackageFileItem)
+async def create_package_file(
+    tender_id: UUID,
+    payload: PackageFileRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> PackageFileItem:
+    return await _service.create_package_file(session, x_tenant_id, x_actor_id, tender_id, idempotency_key, payload)
+
+
+@router.put("/api/v1/tenders/{tender_id}/bid-package-files/{file_id}", response_model=PackageFileItem)
+async def update_package_file(
+    tender_id: UUID,
+    file_id: UUID,
+    payload: PackageFileRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> PackageFileItem:
+    return await _service.update_package_file(session, x_tenant_id, x_actor_id, tender_id, file_id, idempotency_key, payload)
+
+
+@router.delete("/api/v1/tenders/{tender_id}/bid-package-files/{file_id}", response_model=DeletedItem)
+async def delete_package_file(
+    tender_id: UUID,
+    file_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> DeletedItem:
+    return await _service.delete_package_file(session, x_tenant_id, x_actor_id, tender_id, file_id, idempotency_key)
+
+
+@router.put("/api/v1/tenders/{tender_id}/bid-package-rules", response_model=PackageRulesItem)
+async def put_package_rules(
+    tender_id: UUID,
+    payload: PackageRulesRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> PackageRulesItem:
+    """Allowed formats, required file order and the clause they come from. A person enters them."""
+    return await _service.put_package_rules(session, x_tenant_id, x_actor_id, tender_id, idempotency_key, payload)

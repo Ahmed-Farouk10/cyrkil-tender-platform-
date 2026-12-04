@@ -1,8 +1,29 @@
-"""Certificate rule shared by addendum re-evaluation and item compliance."""
+"""Certificate rule shared by addendum re-evaluation and item compliance, and the section reset an addendum or a changed enquiry reply both apply."""
 
+from collections.abc import Sequence
 from datetime import date
+from uuid import UUID
 
-from app.db.models import SupplierCertificate
+from app.db.models import BidSection, SupplierCertificate
+
+# Sections whose approval no longer holds once the tender's conditions change.
+REAPPROVAL_FROM_STATUSES = frozenset({"APPROVED", "IN_REVIEW"})
+
+
+def reset_sections_for_reapproval(sections: Sequence[BidSection], default_reviewer_id: UUID | None) -> list[str]:
+    """Send APPROVED and IN_REVIEW sections back to NEEDS_REAPPROVAL, in the order given. Returns their keys.
+
+    A section with no reviewer gets the tender's default technical reviewer, when there is one.
+    """
+    keys: list[str] = []
+    for section in sections:
+        if section.status in REAPPROVAL_FROM_STATUSES:
+            section.status = "NEEDS_REAPPROVAL"
+            section.version += 1
+            if section.assigned_reviewer_id is None and default_reviewer_id is not None:
+                section.assigned_reviewer_id = default_reviewer_id
+            keys.append(section.section_key)
+    return keys
 
 
 def evaluate_supplier_certs(

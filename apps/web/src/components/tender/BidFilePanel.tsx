@@ -3,16 +3,21 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
 import { useTenderSuppliers } from "@/components/sourcing/useTenderSuppliers";
-import { Button, Dialog, Drawer, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge, Textarea } from "@/components/ui";
+import { Button, type Column, DataTable, Dialog, Drawer, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge, Tabs, Textarea } from "@/components/ui";
 import {
   BffHttpError,
   compareQuotes,
   confirmBidInputItem,
+  createGuarantee,
+  createPackageFile,
   createRfq,
+  deleteGuarantee,
+  deletePackageFile,
   extractBidInputs,
   getBidCard,
   getBidDraft,
   getBidInputs,
+  getBidPackage,
   listAddenda,
   listEnquiryDrafts,
   listQuotes,
@@ -20,6 +25,9 @@ import {
   recordBidDecision,
   recordQuote,
   replyToEnquiry,
+  saveBidPackageRules,
+  updateGuarantee,
+  updatePackageFile,
 } from "@/lib/bffClient";
 import { deadlineKindLabel, droppedText, withConfirmed } from "@/lib/bidInputs";
 import { aiWordingLabel, citationLabel, highlightSegments } from "@/lib/documentQa";
@@ -33,10 +41,21 @@ import type {
   BidDecisionValue,
   BidInputItem,
   BidInputsResponse,
+  BidPackageEnvelope,
+  BidPackageResponse,
   ClauseCardItem,
   CompareQuotesResponse,
   EnquiryDraftItem,
+  EnvelopeDraftItem,
+  GuaranteeItem,
+  GuaranteeKind,
+  GuaranteeRequest,
+  GuaranteeStatus,
   Incoterm,
+  PackageFileItem,
+  PackageFileRequest,
+  PackageRulesItem,
+  ChecklistReason,
   QuoteBasis,
   QuoteListItem,
   RfqItem,
@@ -74,10 +93,12 @@ function DecisionCard({
   card: BidCardResponse;
   onChanged: () => void;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const fr = locale === "fr";
+  const suppliers = useTenderSuppliers(tenderId);
   const [choice, setChoice] = useState<BidDecisionValue | null>(null);
   const [rationale, setRationale] = useState("");
+  const [supplierId, setSupplierId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -89,9 +110,14 @@ function DecisionCard({
     setSaving(true);
     setError(null);
     try {
-      await recordBidDecision(tenderId, { decision: choice, rationale: rationale.trim() }, crypto.randomUUID());
+      await recordBidDecision(
+        tenderId,
+        { decision: choice, rationale: rationale.trim(), supplier_id: choice === "BID" && supplierId ? supplierId : null },
+        crypto.randomUUID()
+      );
       setChoice(null);
       setRationale("");
+      setSupplierId("");
       onChanged();
     } catch (err: unknown) {
       setError(errorText(err, fr));
@@ -130,7 +156,14 @@ function DecisionCard({
       <ul className="divide-y divide-border rounded-md border border-border" data-testid="bid-checklist">
         {card.checklist.map((item) => (
           <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-            <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {t(item.label_key)}
+              {item.reasons.map((reason, index) => (
+                <span key={index} className="block text-xs text-muted">
+                  {reasonText(reason, t)}
+                </span>
+              ))}
+            </span>
             {item.done ? (
               <StatusBadge code="DONE" tone="success" />
             ) : (
@@ -161,6 +194,18 @@ function DecisionCard({
         }
         data-testid="bid-decision-dialog"
       >
+        {choice === "BID" ? (
+          <Field label={t("bidFile.decision.supplier")}>
+            <Select data-testid="bid-supplier-select" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+              <option value="">{t("bidFile.decision.noSupplier")}</option>
+              {suppliers.map((supplier) => (
+                <option key={supplier.id} value={supplier.id}>
+                  {supplier.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
         <Field label={fr ? "Raison" : "Reason"} error={error ?? undefined}>
           <Textarea data-testid="bid-decision-reason" rows={4} maxLength={2000} value={rationale} onChange={(e) => setRationale(e.target.value)} />
         </Field>
@@ -588,13 +633,14 @@ function QuoteComparison({ tenderId }: { tenderId: string }) {
 }
 
 function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: () => void }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const fr = locale === "fr";
   const [items, setItems] = useState<EnquiryDraftItem[] | null>(null);
   const [addenda, setAddenda] = useState<AddendumItem[]>([]);
   const [enquiryId, setEnquiryId] = useState("");
   const [reply, setReply] = useState("");
   const [addendumVersionId, setAddendumVersionId] = useState("");
+  const [changes, setChanges] = useState<"no" | "yes">("no");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -619,11 +665,16 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
       await replyToEnquiry(
         tenderId,
         enquiryId,
-        { official_reply: reply.trim(), addendum_version_id: addendumVersionId || null },
+        {
+          official_reply: reply.trim(),
+          addendum_version_id: addendumVersionId || null,
+          changes_condition: changes === "yes",
+        },
         crypto.randomUUID()
       );
       setReply("");
       setAddendumVersionId("");
+      setChanges("no");
       onSaved();
     } catch (err: unknown) {
       setError(apiMessage(err, fr ? "Enregistrement impossible. Réessayez." : "Could not save. Try again."));
@@ -672,6 +723,12 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
           ))}
         </Select>
       </Field>
+      <Field label={t("bidFile.enquiry.changes")} hint={t("bidFile.enquiry.changesHint")}>
+        <Select data-testid="enquiry-changes" value={changes} onChange={(e) => setChanges(e.target.value as "no" | "yes")}>
+          <option value="no">{t("bidFile.enquiry.changesNo")}</option>
+          <option value="yes">{t("bidFile.enquiry.changesYes")}</option>
+        </Select>
+      </Field>
       {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
       <Button type="submit" variant="secondary" data-testid="enquiry-reply-submit" loading={saving}>
         {fr ? "Enregistrer la réponse" : "Record reply"}
@@ -680,7 +737,556 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
   );
 }
 
-/** Bid file for one tender: clauses, decision card, RFQs, quotes, comparison, enquiry replies, draft skeleton. */
+const ENVELOPE_IDS: BidPackageEnvelope[] = ["TECHNICAL", "FINANCIAL", "ADMINISTRATIVE", "BUYER_FORMS"];
+const KIND_IDS: GuaranteeKind[] = ["BID_BOND", "PERFORMANCE", "ADVANCE_PAYMENT", "OTHER"];
+const STATUS_IDS: GuaranteeStatus[] = ["REQUIRED", "REQUESTED", "RECEIVED"];
+
+/** A checklist reason in the reader's language. Guarantee kinds and statuses are translated before they fill the sentence. */
+function reasonText(reason: ChecklistReason, t: (key: string) => string): string {
+  const params: Record<string, string> = { ...reason.params };
+  if (params.kind) params.kind = t(`bidFile.kind.${params.kind}`);
+  if (params.status) params.status = t(`bidFile.status.${params.status}`);
+  return Object.entries(params).reduce(
+    (text, [name, value]) => text.replace(`{${name}}`, value),
+    t(`bidFile.reason.${reason.code}`),
+  );
+}
+
+/** Comma-separated formats to lower-case extensions. Empty means not recorded. */
+function splitFormats(text: string): string[] | null {
+  const items = [...new Set(text.split(",").map((s) => s.trim().replace(/^\./, "").toLowerCase()).filter(Boolean))];
+  return items.length > 0 ? items : null;
+}
+
+/** One file name per line, in the order the buyer wants them. Empty means not recorded. */
+function splitOrder(text: string): string[] | null {
+  const items = text.split("\n").map((s) => s.trim()).filter(Boolean);
+  return items.length > 0 ? items : null;
+}
+
+function PackageFileDialog({
+  tenderId,
+  file,
+  open,
+  onClose,
+  onSaved,
+}: {
+  tenderId: string;
+  file: PackageFileItem | null;
+  open: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useI18n();
+  const [envelope, setEnvelope] = useState<BidPackageEnvelope>("TECHNICAL");
+  const [position, setPosition] = useState("1");
+  const [fileName, setFileName] = useState("");
+  const [format, setFormat] = useState("");
+  const [needsSignature, setNeedsSignature] = useState(false);
+  const [signedBy, setSignedBy] = useState("");
+  const [signedOn, setSignedOn] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setEnvelope(file?.envelope ?? "TECHNICAL");
+    setPosition(String(file?.position ?? 1));
+    setFileName(file?.file_name ?? "");
+    setFormat(file?.file_format ?? "");
+    setNeedsSignature(file?.needs_signature ?? false);
+    setSignedBy(file?.signed_by ?? "");
+    setSignedOn(file?.signed_on ?? "");
+    setError(null);
+  }, [open, file]);
+
+  const save = async () => {
+    const order = Number(position);
+    if (!fileName.trim() || !format.trim() || !Number.isInteger(order) || order < 1) {
+      setError(t("bidFile.requiredField"));
+      return;
+    }
+    const body: PackageFileRequest = {
+      envelope,
+      position: order,
+      file_name: fileName.trim(),
+      file_format: format.trim(),
+      needs_signature: needsSignature,
+      signed_by: needsSignature && signedBy.trim() ? signedBy.trim() : null,
+      signed_on: needsSignature && signedOn ? signedOn : null,
+    };
+    setSaving(true);
+    setError(null);
+    try {
+      if (file) await updatePackageFile(tenderId, file.id, body, crypto.randomUUID());
+      else await createPackageFile(tenderId, body, crypto.randomUUID());
+      onSaved();
+      onClose();
+    } catch (err: unknown) {
+      setError(apiMessage(err, t("bidFile.saveError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={file ? t("bidFile.pkg.dialogEdit") : t("bidFile.pkg.dialogAdd")}
+      data-testid="package-file-dialog"
+      footer={
+        <Button variant="primary" data-testid="package-file-save" loading={saving} onClick={() => void save()}>
+          {t("bidFile.save")}
+        </Button>
+      }
+    >
+      <div className="space-y-3">
+        <Field label={t("bidFile.pkg.envelope")}>
+          <Select data-testid="pkg-envelope" value={envelope} onChange={(e) => setEnvelope(e.target.value as BidPackageEnvelope)}>
+            {ENVELOPE_IDS.map((id) => (
+              <option key={id} value={id}>
+                {t(`bidFile.envelope.${id}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("bidFile.pkg.position")}>
+          <Input data-testid="pkg-position" type="number" min={1} value={position} onChange={(e) => setPosition(e.target.value)} />
+        </Field>
+        <Field label={t("bidFile.pkg.fileName")}>
+          <Input data-testid="pkg-file-name" maxLength={300} value={fileName} onChange={(e) => setFileName(e.target.value)} />
+        </Field>
+        <Field label={t("bidFile.pkg.fileFormat")}>
+          <Input data-testid="pkg-file-format" maxLength={20} value={format} onChange={(e) => setFormat(e.target.value)} />
+        </Field>
+        <Field label={t("bidFile.pkg.needsSignature")}>
+          <Select
+            data-testid="pkg-needs-signature"
+            value={needsSignature ? "yes" : "no"}
+            onChange={(e) => setNeedsSignature(e.target.value === "yes")}
+          >
+            <option value="no">{t("bidFile.pkg.no")}</option>
+            <option value="yes">{t("bidFile.pkg.yes")}</option>
+          </Select>
+        </Field>
+        {needsSignature ? (
+          <>
+            <p className="text-xs text-muted">{t("bidFile.pkg.signedHint")}</p>
+            <Field label={t("bidFile.pkg.signedBy")}>
+              <Input data-testid="pkg-signed-by" maxLength={200} value={signedBy} onChange={(e) => setSignedBy(e.target.value)} />
+            </Field>
+            <Field label={t("bidFile.pkg.signedOn")}>
+              <Input data-testid="pkg-signed-on" type="date" value={signedOn} onChange={(e) => setSignedOn(e.target.value)} />
+            </Field>
+          </>
+        ) : null}
+        {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
+      </div>
+    </Dialog>
+  );
+}
+
+function PackageFilesSection({
+  tenderId,
+  files,
+  onChanged,
+}: {
+  tenderId: string;
+  files: PackageFileItem[];
+  onChanged: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<PackageFileItem | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const remove = async (row: PackageFileItem) => {
+    setError(null);
+    try {
+      await deletePackageFile(tenderId, row.id, crypto.randomUUID());
+      onChanged();
+    } catch (err: unknown) {
+      setError(apiMessage(err, t("bidFile.saveError")));
+    }
+  };
+
+  const signatureText = (row: PackageFileItem): string => {
+    if (!row.needs_signature) return t("bidFile.pkg.noSignature");
+    if (row.signed_by && row.signed_on) {
+      return t("bidFile.pkg.signed")
+        .replace("{name}", row.signed_by)
+        .replace("{date}", formatReadableDate(row.signed_on, { dateOnly: true, locale }));
+    }
+    return t("bidFile.pkg.signatureNeeded");
+  };
+
+  const columns: Column<PackageFileItem>[] = [
+    { key: "order", header: t("bidFile.pkg.colOrder"), cell: (row) => row.position, numeric: true },
+    { key: "file", header: t("bidFile.pkg.colFile"), cell: (row) => row.file_name },
+    { key: "format", header: t("bidFile.pkg.colFormat"), cell: (row) => row.file_format },
+    { key: "signature", header: t("bidFile.pkg.colSignature"), cell: (row) => signatureText(row) },
+    {
+      key: "actions",
+      header: t("bidFile.pkg.colActions"),
+      cell: (row) => (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" size="sm" onClick={() => { setEditing(row); setOpen(true); }}>
+            {t("bidFile.pkg.edit")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => void remove(row)}>
+            {t("bidFile.pkg.remove")}
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4" data-testid="package-files">
+      <p className="text-xs text-muted">{t("bidFile.pkg.note")}</p>
+      <div className="flex justify-end">
+        <Button variant="secondary" size="sm" data-testid="package-add" onClick={() => { setEditing(null); setOpen(true); }}>
+          {t("bidFile.pkg.add")}
+        </Button>
+      </div>
+      {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
+      {ENVELOPE_IDS.map((envelope) => {
+        const rows = files.filter((f) => f.envelope === envelope).sort((a, b) => a.position - b.position);
+        return (
+          <section key={envelope} aria-labelledby={`pkg-${envelope}-heading`} className="space-y-2" data-testid={`package-${envelope.toLowerCase()}`}>
+            <h4 id={`pkg-${envelope}-heading`} className="text-sm font-medium">{t(`bidFile.envelope.${envelope}`)}</h4>
+            <DataTable
+              caption={t(`bidFile.envelope.${envelope}`)}
+              columns={columns}
+              rows={rows}
+              rowKey={(row) => row.id}
+              empty={<EmptyState title={t("bidFile.pkg.empty")} />}
+            />
+          </section>
+        );
+      })}
+      <PackageFileDialog
+        tenderId={tenderId}
+        file={editing}
+        open={open}
+        onClose={() => setOpen(false)}
+        onSaved={onChanged}
+      />
+    </div>
+  );
+}
+
+function GuaranteeDialog({
+  tenderId,
+  guarantee,
+  open,
+  onClose,
+  onSaved,
+}: {
+  tenderId: string;
+  guarantee: GuaranteeItem | null;
+  open: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useI18n();
+  const [kind, setKind] = useState<GuaranteeKind>("BID_BOND");
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState("");
+  const [issuer, setIssuer] = useState("");
+  const [expiresOn, setExpiresOn] = useState("");
+  const [status, setStatus] = useState<GuaranteeStatus>("REQUIRED");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setKind(guarantee?.kind ?? "BID_BOND");
+    setAmount(guarantee?.amount ?? "");
+    setCurrency(guarantee?.currency ?? "");
+    setIssuer(guarantee?.issuer ?? "");
+    setExpiresOn(guarantee?.expires_on ?? "");
+    setStatus(guarantee?.status ?? "REQUIRED");
+    setError(null);
+  }, [open, guarantee]);
+
+  const save = async () => {
+    const cleanAmount = amount.trim();
+    const cleanCurrency = currency.trim().toUpperCase();
+    if (cleanAmount && (!DECIMAL.test(cleanAmount) || Number(cleanAmount) <= 0)) {
+      setError(t("bidFile.requiredField"));
+      return;
+    }
+    if (cleanAmount && !CURRENCY.test(cleanCurrency)) {
+      setError(t("bidFile.requiredField"));
+      return;
+    }
+    const body: GuaranteeRequest = {
+      kind,
+      amount: cleanAmount || null,
+      currency: cleanAmount ? cleanCurrency : null,
+      issuer: issuer.trim() || null,
+      expires_on: expiresOn || null,
+      status,
+      // The clause a guarantee cites is kept as it was; this form does not change it.
+      clause_id: guarantee?.clause_id ?? null,
+    };
+    setSaving(true);
+    setError(null);
+    try {
+      if (guarantee) await updateGuarantee(tenderId, guarantee.id, body, crypto.randomUUID());
+      else await createGuarantee(tenderId, body, crypto.randomUUID());
+      onSaved();
+      onClose();
+    } catch (err: unknown) {
+      setError(apiMessage(err, t("bidFile.saveError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={guarantee ? t("bidFile.guar.dialogEdit") : t("bidFile.guar.dialogAdd")}
+      data-testid="guarantee-dialog"
+      footer={
+        <Button variant="primary" data-testid="guarantee-save" loading={saving} onClick={() => void save()}>
+          {t("bidFile.save")}
+        </Button>
+      }
+    >
+      <div className="space-y-3">
+        <Field label={t("bidFile.guar.kind")}>
+          <Select data-testid="guarantee-kind" value={kind} onChange={(e) => setKind(e.target.value as GuaranteeKind)}>
+            {KIND_IDS.map((id) => (
+              <option key={id} value={id}>{t(`bidFile.kind.${id}`)}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("bidFile.guar.amount")}>
+          <Input data-testid="guarantee-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label={t("bidFile.guar.currency")}>
+          <Input data-testid="guarantee-currency" maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value)} />
+        </Field>
+        <Field label={t("bidFile.guar.issuer")}>
+          <Input data-testid="guarantee-issuer" maxLength={200} value={issuer} onChange={(e) => setIssuer(e.target.value)} />
+        </Field>
+        <Field label={t("bidFile.guar.expiresOn")}>
+          <Input data-testid="guarantee-expires" type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} />
+        </Field>
+        <Field label={t("bidFile.guar.status")}>
+          <Select data-testid="guarantee-status" value={status} onChange={(e) => setStatus(e.target.value as GuaranteeStatus)}>
+            {STATUS_IDS.map((id) => (
+              <option key={id} value={id}>{t(`bidFile.status.${id}`)}</option>
+            ))}
+          </Select>
+        </Field>
+        {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
+      </div>
+    </Dialog>
+  );
+}
+
+function GuaranteesSection({
+  tenderId,
+  guarantees,
+  onChanged,
+}: {
+  tenderId: string;
+  guarantees: GuaranteeItem[];
+  onChanged: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<GuaranteeItem | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const markReceived = async (row: GuaranteeItem) => {
+    setError(null);
+    try {
+      await updateGuarantee(
+        tenderId,
+        row.id,
+        { kind: row.kind, amount: row.amount, currency: row.currency, issuer: row.issuer, expires_on: row.expires_on, status: "RECEIVED", clause_id: row.clause_id },
+        crypto.randomUUID()
+      );
+      onChanged();
+    } catch (err: unknown) {
+      setError(apiMessage(err, t("bidFile.saveError")));
+    }
+  };
+
+  const remove = async (row: GuaranteeItem) => {
+    setError(null);
+    try {
+      await deleteGuarantee(tenderId, row.id, crypto.randomUUID());
+      onChanged();
+    } catch (err: unknown) {
+      setError(apiMessage(err, t("bidFile.saveError")));
+    }
+  };
+
+  return (
+    <div className="space-y-3" data-testid="guarantees">
+      <div className="flex justify-end">
+        <Button variant="secondary" size="sm" data-testid="guarantee-add" onClick={() => { setEditing(null); setOpen(true); }}>
+          {t("bidFile.guar.add")}
+        </Button>
+      </div>
+      {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
+      {guarantees.length === 0 ? (
+        <EmptyState title={t("bidFile.guar.empty")} />
+      ) : (
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {guarantees.map((row) => (
+            <li key={row.id} data-testid="guarantee-row" className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+              <div className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="font-medium">{t(`bidFile.kind.${row.kind}`)}</span>
+                <span className="block text-xs text-muted">
+                  {[
+                    t(`bidFile.status.${row.status}`),
+                    row.issuer,
+                    row.amount ? `${row.amount} ${row.currency ?? ""}`.trim() : t("bidFile.guar.noAmount"),
+                    row.expires_on
+                      ? `${t("bidFile.guar.expires")} ${formatReadableDate(row.expires_on, { dateOnly: true, locale })}`
+                      : t("bidFile.guar.noExpiry"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {row.status !== "RECEIVED" ? (
+                  <Button variant="secondary" size="sm" onClick={() => void markReceived(row)}>
+                    {t("bidFile.guar.markReceived")}
+                  </Button>
+                ) : null}
+                <Button variant="ghost" size="sm" onClick={() => { setEditing(row); setOpen(true); }}>
+                  {t("bidFile.guar.edit")}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => void remove(row)}>
+                  {t("bidFile.guar.remove")}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <GuaranteeDialog
+        tenderId={tenderId}
+        guarantee={editing}
+        open={open}
+        onClose={() => setOpen(false)}
+        onSaved={onChanged}
+      />
+    </div>
+  );
+}
+
+function PackageRulesForm({
+  tenderId,
+  rules,
+  onSaved,
+}: {
+  tenderId: string;
+  rules: PackageRulesItem | null;
+  onSaved: () => void;
+}) {
+  const { t } = useI18n();
+  const [formats, setFormats] = useState(rules?.allowed_formats?.join(", ") ?? "");
+  const [order, setOrder] = useState(rules?.required_order?.join("\n") ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await saveBidPackageRules(
+        tenderId,
+        { allowed_formats: splitFormats(formats), required_order: splitOrder(order), source_clause_id: rules?.source_clause_id ?? null },
+        crypto.randomUUID()
+      );
+      onSaved();
+    } catch (err: unknown) {
+      setError(apiMessage(err, t("bidFile.rules.invalid")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      className="space-y-3"
+      data-testid="package-rules-form"
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <Field label={t("bidFile.rules.formats")}>
+        <Input data-testid="rules-formats" value={formats} onChange={(e) => setFormats(e.target.value)} />
+      </Field>
+      <Field label={t("bidFile.rules.order")}>
+        <Textarea data-testid="rules-order" rows={4} value={order} onChange={(e) => setOrder(e.target.value)} />
+      </Field>
+      {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
+      <Button type="submit" variant="secondary" data-testid="rules-save" loading={saving}>
+        {t("bidFile.rules.save")}
+      </Button>
+    </form>
+  );
+}
+
+/** One draft per envelope, in tabs. Each draft is built from the tender's clauses and recorded quotes only. */
+function DraftSection({ tenderId }: { tenderId: string }) {
+  const { t } = useI18n();
+  const [drafts, setDrafts] = useState<EnvelopeDraftItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [envelope, setEnvelope] = useState<BidPackageEnvelope>("TECHNICAL");
+
+  const show = async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      setDrafts((await getBidDraft(tenderId)).drafts);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selected = drafts?.find((draft) => draft.envelope === envelope);
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted">{t("bidFile.draft.note")}</p>
+      <Button variant="secondary" size="sm" data-testid="draft-show" loading={loading} onClick={() => void show()}>
+        {t("bidFile.draft.show")}
+      </Button>
+      {failed ? <p role="alert" className="text-sm font-medium text-critical">{t("bidFile.draft.unavailable")}</p> : null}
+      {drafts !== null ? (
+        <Tabs
+          label={t("bidFile.draft.tabs")}
+          items={ENVELOPE_IDS.map((id) => ({ id, label: t(`bidFile.envelope.${id}`), testId: `draft-tab-${id.toLowerCase()}` }))}
+          value={envelope}
+          onChange={setEnvelope}
+        >
+          <pre data-testid="draft-text" className="whitespace-pre-wrap rounded-md border border-border bg-surface-raised p-3 text-xs [overflow-wrap:anywhere]">
+            {selected?.text ?? t("bidFile.draft.unavailable")}
+          </pre>
+        </Tabs>
+      ) : null}
+    </div>
+  );
+}
+
+/** Bid file for one tender: clauses, decision card, RFQs, quotes, comparison, enquiry replies, package, drafts. */
 function extractErrorText(err: unknown, fr: boolean): string {
   const code =
     err instanceof BffHttpError && typeof err.detail === "object" && err.detail !== null && "code" in err.detail
@@ -944,18 +1550,19 @@ function AiSuggestedInputs({ tenderId }: { tenderId: string }) {
 }
 
 export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refreshKey: number }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const fr = locale === "fr";
   const [card, setCard] = useState<BidCardResponse | null>(null);
+  const [pkg, setPkg] = useState<BidPackageResponse | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [quoteKey, setQuoteKey] = useState(0);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [draftLoading, setDraftLoading] = useState(false);
   const [replyKey, setReplyKey] = useState(0);
 
   const load = useCallback(async () => {
     try {
-      setCard(await getBidCard(tenderId));
+      const [nextCard, nextPackage] = await Promise.all([getBidCard(tenderId), getBidPackage(tenderId)]);
+      setCard(nextCard);
+      setPkg(nextPackage);
       setLoadFailed(false);
     } catch {
       setLoadFailed(true);
@@ -965,17 +1572,6 @@ export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refre
   useEffect(() => {
     void load();
   }, [load, refreshKey, quoteKey, replyKey]);
-
-  const showDraft = async () => {
-    setDraftLoading(true);
-    try {
-      setDraft((await getBidDraft(tenderId)).text);
-    } catch {
-      setDraft(fr ? "Brouillon indisponible." : "Draft unavailable.");
-    } finally {
-      setDraftLoading(false);
-    }
-  };
 
   return (
     <Panel
@@ -987,7 +1583,7 @@ export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refre
           : "Tender requirements, human decision, requests for quotation, comparison and draft. No recommendation is given."
       }
     >
-      {!card ? (
+      {!card || !pkg ? (
         loadFailed ? (
           <EmptyState tone="error" title={fr ? "Impossible de charger le dossier d'offre." : "Could not load the bid file."} />
         ) : (
@@ -1047,20 +1643,27 @@ export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refre
             <EnquiryReplyForm tenderId={tenderId} onSaved={() => setReplyKey((n) => n + 1)} />
           </section>
 
+          <section aria-labelledby="package-heading" className="space-y-3">
+            <h3 id="package-heading" className="text-sm font-semibold">{t("bidFile.pkg.title")}</h3>
+            <PackageFilesSection tenderId={tenderId} files={pkg.package_files} onChanged={() => void load()} />
+          </section>
+
+          <section aria-labelledby="guarantees-heading" className="space-y-3">
+            <h3 id="guarantees-heading" className="text-sm font-semibold">{t("bidFile.guar.title")}</h3>
+            <GuaranteesSection tenderId={tenderId} guarantees={pkg.guarantees} onChanged={() => void load()} />
+          </section>
+
+          <section aria-labelledby="rules-heading" className="space-y-3">
+            <h3 id="rules-heading" className="text-sm font-semibold">{t("bidFile.rules.title")}</h3>
+            <PackageRulesForm tenderId={tenderId} rules={pkg.rules} onSaved={() => void load()} />
+          </section>
+
           <section aria-labelledby="draft-heading" className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 id="draft-heading" className="text-sm font-semibold">{fr ? "Squelette du dossier" : "Draft skeleton"}</h3>
+              <h3 id="draft-heading" className="text-sm font-semibold">{t("bidFile.draft.title")}</h3>
               <StatusBadge code="DRAFT" tone="neutral" />
             </div>
-            {draft === null ? (
-              <Button variant="secondary" size="sm" data-testid="draft-show" loading={draftLoading} onClick={() => void showDraft()}>
-                {fr ? "Afficher le squelette" : "Show skeleton"}
-              </Button>
-            ) : (
-              <pre data-testid="draft-text" className="whitespace-pre-wrap rounded-md border border-border bg-surface-raised p-3 text-xs [overflow-wrap:anywhere]">
-                {draft}
-              </pre>
-            )}
+            <DraftSection tenderId={tenderId} />
           </section>
         </div>
       )}

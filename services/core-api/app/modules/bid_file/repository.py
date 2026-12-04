@@ -12,6 +12,9 @@ from app.db.models import (
     AuditLog,
     BidDecision,
     BidEnquiry,
+    BidGuarantee,
+    BidPackageFile,
+    BidPackageRule,
     BidSection,
     Rfq,
     Supplier,
@@ -65,8 +68,25 @@ class BidFileRepository:
         )
         return (await session.execute(stmt)).scalar_one_or_none()
 
+    async def latest_bid_decision(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> BidDecision | None:
+        """The most recent decision that is a BID (not NO_BID), whichever row names the chosen supplier."""
+        stmt = (
+            select(BidDecision)
+            .where(BidDecision.tenant_id == tenant_id, BidDecision.tender_id == tender_id, BidDecision.decision == "BID")
+            .order_by(BidDecision.decided_at.desc(), BidDecision.id.desc())
+            .limit(1)
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
+
     async def add_decision(
-        self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, actor_id: UUID, decision: str, rationale: str
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+        actor_id: UUID,
+        decision: str,
+        rationale: str,
+        supplier_id: UUID | None = None,
     ) -> BidDecision:
         row = BidDecision(
             id=uuid4(),
@@ -76,6 +96,7 @@ class BidFileRepository:
             rationale=rationale,
             decided_by=actor_id,
             decided_at=datetime.now(UTC),
+            supplier_id=supplier_id,
         )
         session.add(row)
         await session.flush()
@@ -159,3 +180,53 @@ class BidFileRepository:
     async def get_enquiry(self, session: AsyncSession, tenant_id: UUID, enquiry_id: UUID) -> BidEnquiry | None:
         stmt = select(BidEnquiry).where(BidEnquiry.tenant_id == tenant_id, BidEnquiry.id == enquiry_id)
         return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def list_guarantees(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> list[BidGuarantee]:
+        stmt = (
+            select(BidGuarantee)
+            .where(BidGuarantee.tenant_id == tenant_id, BidGuarantee.tender_id == tender_id)
+            .order_by(BidGuarantee.recorded_at, BidGuarantee.id)
+        )
+        return list((await session.execute(stmt)).scalars())
+
+    async def get_guarantee(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, guarantee_id: UUID) -> BidGuarantee | None:
+        stmt = select(BidGuarantee).where(
+            BidGuarantee.tenant_id == tenant_id, BidGuarantee.tender_id == tender_id, BidGuarantee.id == guarantee_id
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def add_guarantee(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, values: dict[str, Any]) -> BidGuarantee:
+        row = BidGuarantee(id=uuid4(), tenant_id=tenant_id, tender_id=tender_id, recorded_at=datetime.now(UTC), **values)
+        session.add(row)
+        await session.flush()
+        return row
+
+    async def list_package_files(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> list[BidPackageFile]:
+        stmt = (
+            select(BidPackageFile)
+            .where(BidPackageFile.tenant_id == tenant_id, BidPackageFile.tender_id == tender_id)
+            .order_by(BidPackageFile.envelope, BidPackageFile.position, BidPackageFile.id)
+        )
+        return list((await session.execute(stmt)).scalars())
+
+    async def get_package_file(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, file_id: UUID) -> BidPackageFile | None:
+        stmt = select(BidPackageFile).where(
+            BidPackageFile.tenant_id == tenant_id, BidPackageFile.tender_id == tender_id, BidPackageFile.id == file_id
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def add_package_file(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, values: dict[str, Any]) -> BidPackageFile:
+        row = BidPackageFile(id=uuid4(), tenant_id=tenant_id, tender_id=tender_id, recorded_at=datetime.now(UTC), **values)
+        session.add(row)
+        await session.flush()
+        return row
+
+    async def get_package_rules(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> BidPackageRule | None:
+        stmt = select(BidPackageRule).where(BidPackageRule.tenant_id == tenant_id, BidPackageRule.tender_id == tender_id)
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def add_package_rules(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, values: dict[str, Any]) -> BidPackageRule:
+        row = BidPackageRule(id=uuid4(), tenant_id=tenant_id, tender_id=tender_id, **values)
+        session.add(row)
+        await session.flush()
+        return row

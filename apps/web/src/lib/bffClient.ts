@@ -8,6 +8,13 @@ import type {
   BidDecisionItem,
   BidDecisionValue,
   BidDraftResponse,
+  BidPackageResponse,
+  DeletedItem,
+  GuaranteeItem,
+  GuaranteeRequest,
+  PackageFileItem,
+  PackageFileRequest,
+  PackageRulesItem,
   CompareDocumentVersionsResponse,
   CompareQuotesResponse,
   CreatePrivateTenderRequest,
@@ -691,7 +698,7 @@ export async function getBidCard(tenderId: string): Promise<BidCardResponse> {
 
 export async function recordBidDecision(
   tenderId: string,
-  payload: { decision: BidDecisionValue; rationale: string },
+  payload: { decision: BidDecisionValue; rationale: string; supplier_id?: string | null },
   idempotencyKey: string
 ): Promise<BidDecisionItem> {
   return requestBff<BidDecisionItem>(`${tenderPath(tenderId)}/bid-decision`, {
@@ -780,7 +787,7 @@ export async function listEnquiryDrafts(
 export async function replyToEnquiry(
   tenderId: string,
   enquiryId: string,
-  payload: { official_reply: string; addendum_version_id: string | null },
+  payload: { official_reply: string; addendum_version_id: string | null; changes_condition?: boolean },
   idempotencyKey: string
 ): Promise<EnquiryReplyItem> {
   return requestBff<EnquiryReplyItem>(`${tenderPath(tenderId)}/enquiries/${encodeURIComponent(enquiryId)}/reply`, {
@@ -792,6 +799,82 @@ export async function replyToEnquiry(
 
 export async function getBidDraft(tenderId: string): Promise<BidDraftResponse> {
   return requestBff<BidDraftResponse>(`${tenderPath(tenderId)}/bid-draft`);
+}
+
+export async function getBidPackage(tenderId: string): Promise<BidPackageResponse> {
+  return requestBff<BidPackageResponse>(`${tenderPath(tenderId)}/bid-package`);
+}
+
+export async function createGuarantee(tenderId: string, payload: GuaranteeRequest, idempotencyKey: string): Promise<GuaranteeItem> {
+  return requestBff<GuaranteeItem>(`${tenderPath(tenderId)}/bid-guarantees`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateGuarantee(
+  tenderId: string,
+  guaranteeId: string,
+  payload: GuaranteeRequest,
+  idempotencyKey: string
+): Promise<GuaranteeItem> {
+  return requestBff<GuaranteeItem>(`${tenderPath(tenderId)}/bid-guarantees/${encodeURIComponent(guaranteeId)}`, {
+    method: "PUT",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteGuarantee(tenderId: string, guaranteeId: string, idempotencyKey: string): Promise<DeletedItem> {
+  return requestBff<DeletedItem>(`${tenderPath(tenderId)}/bid-guarantees/${encodeURIComponent(guaranteeId)}`, {
+    method: "DELETE",
+    headers: idempotent(idempotencyKey),
+  });
+}
+
+export async function createPackageFile(
+  tenderId: string,
+  payload: PackageFileRequest,
+  idempotencyKey: string
+): Promise<PackageFileItem> {
+  return requestBff<PackageFileItem>(`${tenderPath(tenderId)}/bid-package-files`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updatePackageFile(
+  tenderId: string,
+  fileId: string,
+  payload: PackageFileRequest,
+  idempotencyKey: string
+): Promise<PackageFileItem> {
+  return requestBff<PackageFileItem>(`${tenderPath(tenderId)}/bid-package-files/${encodeURIComponent(fileId)}`, {
+    method: "PUT",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deletePackageFile(tenderId: string, fileId: string, idempotencyKey: string): Promise<DeletedItem> {
+  return requestBff<DeletedItem>(`${tenderPath(tenderId)}/bid-package-files/${encodeURIComponent(fileId)}`, {
+    method: "DELETE",
+    headers: idempotent(idempotencyKey),
+  });
+}
+
+export async function saveBidPackageRules(
+  tenderId: string,
+  payload: { allowed_formats: string[] | null; required_order: string[] | null; source_clause_id: string | null },
+  idempotencyKey: string
+): Promise<PackageRulesItem> {
+  return requestBff<PackageRulesItem>(`${tenderPath(tenderId)}/bid-package-rules`, {
+    method: "PUT",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function listSupplyOptions(tenderId: string, requiredBy?: string): Promise<SupplyOptionsResponse> {

@@ -192,6 +192,22 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/bid-guarantees": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-guarantees/{guarantee_id}": {
+      "delete": [
+        "200",
+        "422"
+      ],
+      "put": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/bid-inputs": {
       "get": [
         "200",
@@ -206,6 +222,34 @@
     },
     "/api/v1/tenders/{tender_id}/bid-inputs/{extraction_id}/items/{item_key}/confirm": {
       "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-package": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-package-files": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-package-files/{file_id}": {
+      "delete": [
+        "200",
+        "422"
+      ],
+      "put": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-package-rules": {
+      "put": [
         "200",
         "422"
       ]
@@ -454,6 +498,12 @@
         "422"
       ],
       "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/supply-options/{option_id}/route": {
+      "put": [
         "200",
         "422"
       ]
@@ -794,7 +844,8 @@
         "decided_by",
         "decision",
         "id",
-        "rationale"
+        "rationale",
+        "supplier_id"
       ]
     },
     "BidDecisionRequest": {
@@ -804,7 +855,8 @@
       ],
       "properties": [
         "decision",
-        "rationale"
+        "rationale",
+        "supplier_id"
       ]
     },
     "BidExportRequest": {
@@ -842,6 +894,20 @@
         "required_forms",
         "sources",
         "tender_version_id"
+      ]
+    },
+    "BidPackageResponse": {
+      "required": [
+        "guarantees",
+        "package_files",
+        "rules",
+        "tender_id"
+      ],
+      "properties": [
+        "guarantees",
+        "package_files",
+        "rules",
+        "tender_id"
       ]
     },
     "BidReadinessResponse": {
@@ -950,12 +1016,22 @@
       "required": [
         "done",
         "key",
-        "label"
+        "label_key"
       ],
       "properties": [
         "done",
         "key",
-        "label"
+        "label_key",
+        "reasons"
+      ]
+    },
+    "ChecklistReasonItem": {
+      "required": [
+        "code"
+      ],
+      "properties": [
+        "code",
+        "params"
       ]
     },
     "Citation": {
@@ -1342,6 +1418,15 @@
         "id"
       ]
     },
+    "DeletedItem": {
+      "required": [
+        "id"
+      ],
+      "properties": [
+        "deleted",
+        "id"
+      ]
+    },
     "DeliveryPlace": {
       "required": [],
       "properties": [
@@ -1421,12 +1506,12 @@
     },
     "DraftResponse": {
       "required": [
-        "tender_id",
-        "text"
+        "drafts",
+        "tender_id"
       ],
       "properties": [
-        "tender_id",
-        "text"
+        "drafts",
+        "tender_id"
       ]
     },
     "DueRefreshResponse": {
@@ -1495,7 +1580,20 @@
       ],
       "properties": [
         "addendum_version_id",
+        "changes_condition",
         "official_reply"
+      ]
+    },
+    "EnvelopeDraftItem": {
+      "required": [
+        "envelope",
+        "label",
+        "text"
+      ],
+      "properties": [
+        "envelope",
+        "label",
+        "text"
       ]
     },
     "ExtractedItemInput": {
@@ -1508,6 +1606,46 @@
         "quantity",
         "specifications",
         "unit"
+      ]
+    },
+    "GuaranteeItem": {
+      "required": [
+        "amount",
+        "clause_id",
+        "currency",
+        "expires_on",
+        "id",
+        "issuer",
+        "kind",
+        "recorded_at",
+        "recorded_by",
+        "status"
+      ],
+      "properties": [
+        "amount",
+        "clause_id",
+        "currency",
+        "expires_on",
+        "id",
+        "issuer",
+        "kind",
+        "recorded_at",
+        "recorded_by",
+        "status"
+      ]
+    },
+    "GuaranteeRequest": {
+      "required": [
+        "kind"
+      ],
+      "properties": [
+        "amount",
+        "clause_id",
+        "currency",
+        "expires_on",
+        "issuer",
+        "kind",
+        "status"
       ]
     },
     "HTTPValidationError": {
@@ -1978,6 +2116,71 @@
         "failed"
       ]
     },
+    "PackageFileItem": {
+      "required": [
+        "envelope",
+        "file_format",
+        "file_name",
+        "id",
+        "needs_signature",
+        "position",
+        "recorded_at",
+        "recorded_by",
+        "signed_by",
+        "signed_on"
+      ],
+      "properties": [
+        "envelope",
+        "file_format",
+        "file_name",
+        "id",
+        "needs_signature",
+        "position",
+        "recorded_at",
+        "recorded_by",
+        "signed_by",
+        "signed_on"
+      ]
+    },
+    "PackageFileRequest": {
+      "required": [
+        "envelope",
+        "file_format",
+        "file_name",
+        "position"
+      ],
+      "properties": [
+        "envelope",
+        "file_format",
+        "file_name",
+        "needs_signature",
+        "position",
+        "signed_by",
+        "signed_on"
+      ]
+    },
+    "PackageRulesItem": {
+      "required": [
+        "allowed_formats",
+        "entered_by",
+        "required_order",
+        "source_clause_id"
+      ],
+      "properties": [
+        "allowed_formats",
+        "entered_by",
+        "required_order",
+        "source_clause_id"
+      ]
+    },
+    "PackageRulesRequest": {
+      "required": [],
+      "properties": [
+        "allowed_formats",
+        "required_order",
+        "source_clause_id"
+      ]
+    },
     "PartnerDimensionBreakdown": {
       "required": [
         "compliance_maturity",
@@ -2284,12 +2487,18 @@
       "properties": [
         "arrival_on",
         "arrives_before_required",
+        "customs_treatment",
+        "door_to_door_days",
+        "entry_point",
+        "exit_point",
         "landed_total",
         "landed_total_currency",
         "landed_total_reason",
         "option",
         "origin_status",
-        "rank"
+        "rank",
+        "reasons",
+        "total_distance_km"
       ]
     },
     "RateUsedItem": {
@@ -2302,6 +2511,16 @@
         "currency",
         "rate_to_base",
         "source"
+      ]
+    },
+    "ReasonItem": {
+      "required": [
+        "code",
+        "params"
+      ],
+      "properties": [
+        "code",
+        "params"
       ]
     },
     "RecordMatchesRequest": {
@@ -2422,6 +2641,48 @@
         "legal_name",
         "supplier_id",
         "tender_id"
+      ]
+    },
+    "RouteLegInput": {
+      "required": [
+        "from_point",
+        "mode",
+        "to_point",
+        "transit_days"
+      ],
+      "properties": [
+        "clearance_days",
+        "distance_km",
+        "from_point",
+        "mode",
+        "note",
+        "storage_days",
+        "to_point",
+        "transit_days"
+      ]
+    },
+    "RouteLegItem": {
+      "required": [
+        "clearance_days",
+        "distance_km",
+        "from_point",
+        "mode",
+        "note",
+        "seq",
+        "storage_days",
+        "to_point",
+        "transit_days"
+      ],
+      "properties": [
+        "clearance_days",
+        "distance_km",
+        "from_point",
+        "mode",
+        "note",
+        "seq",
+        "storage_days",
+        "to_point",
+        "transit_days"
       ]
     },
     "SanctionsGateSummaryDTO": {
@@ -2712,12 +2973,15 @@
         "cost_lines",
         "created_at",
         "currency",
+        "customs_treatment",
         "id",
         "label",
         "origin_country",
         "quote_ref",
+        "route_legs",
         "ship_on",
-        "transit_days"
+        "transit_days",
+        "treatment_source"
       ]
     },
     "SupplyOptionsResponse": {
@@ -3014,6 +3278,16 @@
         "lead_time_status",
         "quantity_status",
         "supplier_type"
+      ]
+    },
+    "UpdateRouteRequest": {
+      "required": [
+        "customs_treatment"
+      ],
+      "properties": [
+        "customs_treatment",
+        "legs",
+        "treatment_source"
       ]
     },
     "UserListResponse": {

@@ -23,7 +23,7 @@ from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
 from app.modules.deadlines.service import format_deadline, reminder_events
 from app.modules.diff.repository import DiffRepository
-from app.modules.diff.rules import evaluate_supplier_certs
+from app.modules.diff.rules import evaluate_supplier_certs, reset_sections_for_reapproval
 from app.modules.items.schemas import MAX_ITEMS, DeliveryPlace, OfficialItem, official_item_row, to_quantity
 
 
@@ -409,14 +409,9 @@ class DiffService:
         default_reviewer_id = await self._repository.get_default_technical_reviewer_id(
             session, tenant_id
         )
-        needs_reapproval_keys: list[str] = []
-        for section, _reviewer_name in sections_with_names:
-            if section.status in {"APPROVED", "IN_REVIEW"}:
-                section.status = "NEEDS_REAPPROVAL"
-                section.version += 1
-                if section.assigned_reviewer_id is None and default_reviewer_id is not None:
-                    section.assigned_reviewer_id = default_reviewer_id
-                needs_reapproval_keys.append(section.section_key)
+        needs_reapproval_keys = reset_sections_for_reapproval(
+            [section for section, _reviewer_name in sections_with_names], default_reviewer_id
+        )
 
         # 5. Cancel PENDING deadline reminders & emit new OutboxEvents
         cancelled_count = await self._repository.cancel_pending_deadline_reminders(

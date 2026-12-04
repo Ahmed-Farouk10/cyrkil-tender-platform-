@@ -4,26 +4,31 @@ Writes are idempotent and audited. Nothing here sends an RFQ or a reply to anyon
 person did. Quote comparison and the checklist are deterministic; no model output is read.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
-from app.db.models import OutboxEvent, Tender
+from app.db.models import OutboxEvent, Tender, TenderVersion
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
 from app.modules.bid_file.repository import BidFileRepository
 from app.modules.bid_file.rules import (
+    ENVELOPE_LABELS,
+    ENVELOPES,
     BidFacts,
     ClauseFacts,
+    GuaranteeFacts,
+    PackageFileFacts,
+    PriceLine,
     QuoteFacts,
-    SkeletonClause,
     completeness_checklist,
-    draft_skeleton,
+    draft_envelopes,
     rank_quotes,
     split_clauses,
 )
@@ -32,14 +37,24 @@ from app.modules.bid_file.schemas import (
     BidCardResponse,
     BidDecisionItem,
     BidDecisionRequest,
+    BidPackageResponse,
     ChecklistItem,
+    ChecklistReasonItem,
     ClauseCardItem,
     CompareQuotesRequest,
     CompareQuotesResponse,
     CreateRfqRequest,
+    DeletedItem,
     DraftResponse,
     EnquiryItem,
     EnquiryReplyRequest,
+    EnvelopeDraftItem,
+    GuaranteeItem,
+    GuaranteeRequest,
+    PackageFileItem,
+    PackageFileRequest,
+    PackageRulesItem,
+    PackageRulesRequest,
     QuoteItem,
     QuoteListItem,
     RankedQuoteItem,
@@ -47,8 +62,12 @@ from app.modules.bid_file.schemas import (
     RecordQuoteRequest,
     RfqItem,
 )
+from app.modules.diff.repository import DiffRepository
+from app.modules.diff.rules import reset_sections_for_reapproval
 from app.modules.governance.repository import GovernanceRepository
 from app.modules.governance.service import SIGNATORY_ROLE
+from app.modules.supplier_qualification.repository import QualificationRepository
+from app.modules.supplier_qualification.rules import DocumentFacts
 
 
 def _decision_item(row: Any) -> BidDecisionItem:
@@ -58,6 +77,59 @@ def _decision_item(row: Any) -> BidDecisionItem:
         rationale=row.rationale,
         decided_by=row.decided_by,
         decided_at=row.decided_at,
+        supplier_id=row.supplier_id,
+    )
+
+
+def _closing_date(version: TenderVersion | None) -> date | None:
+    """The closing day in the buyer's time zone, only once the time and the zone are both published."""
+    if version is None or version.closing_at_utc is None:
+        return None
+    if not (version.closing_time_published and version.timezone_published and version.buyer_timezone):
+        return None
+    try:
+        zone = ZoneInfo(version.buyer_timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+    return version.closing_at_utc.astimezone(zone).date()
+
+
+def _guarantee_item(row: Any) -> GuaranteeItem:
+    return GuaranteeItem(
+        id=row.id,
+        kind=row.kind,
+        amount=row.amount,
+        currency=row.currency,
+        issuer=row.issuer,
+        expires_on=row.expires_on,
+        status=row.status,
+        clause_id=row.clause_id,
+        recorded_by=row.recorded_by,
+        recorded_at=row.recorded_at,
+    )
+
+
+def _file_item(row: Any) -> PackageFileItem:
+    return PackageFileItem(
+        id=row.id,
+        envelope=row.envelope,
+        position=row.position,
+        file_name=row.file_name,
+        file_format=row.file_format,
+        needs_signature=row.needs_signature,
+        signed_by=row.signed_by,
+        signed_on=row.signed_on,
+        recorded_by=row.recorded_by,
+        recorded_at=row.recorded_at,
+    )
+
+
+def _rules_item(row: Any) -> PackageRulesItem:
+    return PackageRulesItem(
+        allowed_formats=row.allowed_formats,
+        required_order=row.required_order,
+        source_clause_id=row.source_clause_id,
+        entered_by=row.entered_by,
     )
 
 
@@ -103,6 +175,7 @@ class BidFileService:
         self._idempotency = idempotency_service or IdempotencyService()
         self._audit = AuditService()
         self._users = GovernanceRepository()
+        self._qualification = QualificationRepository()
 
     async def card(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> BidCardResponse:
         await set_tenant_context(session, tenant_id)
@@ -113,6 +186,7 @@ class BidFileService:
         quotes = await self._repository.quotes_for_tender(session, tenant_id, tender_id)
         latest = await self._repository.latest_decision(session, tenant_id, tender_id)
         unverified = sum(1 for clause in clauses if clause.verification_status != "VERIFIED")
+        package = await self._package_facts(session, tenant_id, tender_id, version)
         facts = BidFacts(
             has_closing_deadline=version is not None and version.closing_at_utc is not None,
             sections_total=total,
@@ -120,6 +194,7 @@ class BidFileService:
             clauses_unverified=unverified,
             quotes_recorded=len(quotes),
             has_decision=latest is not None,
+            **package,
         )
         split = split_clauses(
             [
@@ -138,7 +213,15 @@ class BidFileService:
             tender_id=tender_id,
             latest_decision=_decision_item(latest) if latest is not None else None,
             decision_required=latest is None,
-            checklist=[ChecklistItem(key=line.key, label=line.label, done=line.done) for line in completeness_checklist(facts)],
+            checklist=[
+                ChecklistItem(
+                    key=line.key,
+                    label_key=line.label_key,
+                    done=line.done,
+                    reasons=[ChecklistReasonItem(code=r.code, params=r.params) for r in line.reasons],
+                )
+                for line in completeness_checklist(facts, datetime.now(UTC).date())
+            ],
             sections_total=total,
             sections_unapproved=unapproved,
             clauses_unverified=unverified,
@@ -168,7 +251,11 @@ class BidFileService:
             return BidDecisionItem.model_validate(cached)
 
         await self._require_tender(session, tenant_id, tender_id)
-        row = await self._repository.add_decision(session, tenant_id, tender_id, actor_id, payload.decision, payload.rationale)
+        if payload.supplier_id is not None and await self._repository.get_supplier(session, tenant_id, payload.supplier_id) is None:
+            raise HTTPException(status_code=404, detail="Supplier not found.")
+        row = await self._repository.add_decision(
+            session, tenant_id, tender_id, actor_id, payload.decision, payload.rationale, payload.supplier_id
+        )
         result = _decision_item(row)
         await self._record(session, tenant_id, actor_id, tender_id, "BID_DECISION_RECORDED", "tender", tender_id, body)
         await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
@@ -363,11 +450,34 @@ class BidFileService:
                 "enquiry_id": str(enquiry.id),
                 "clause_id": str(enquiry.clause_id),
                 "addendum_version_id": str(payload.addendum_version_id) if payload.addendum_version_id else None,
+                "changes_condition": payload.changes_condition,
             },
         )
+        if payload.changes_condition or payload.addendum_version_id is not None:
+            await self._flag_condition_change(session, tenant_id, actor_id, tender_id, enquiry.id, enquiry.clause_id)
         await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
         await session.commit()
         return result
+
+    async def _flag_condition_change(
+        self, session: AsyncSession, tenant_id: UUID, actor_id: UUID, tender_id: UUID, enquiry_id: UUID, clause_id: UUID
+    ) -> None:
+        """A reply that changes a condition: audit and outbox event, and the approved sections need re-approval."""
+        await self._record(
+            session,
+            tenant_id,
+            actor_id,
+            tender_id,
+            "ENQUIRY_REPLY_CHANGES_CONDITION",
+            "bid_enquiry",
+            enquiry_id,
+            {"enquiry_id": str(enquiry_id), "clause_id": str(clause_id)},
+        )
+        # Same reset an addendum ingest applies (diff.rules): APPROVED and IN_REVIEW sections go back to review.
+        diff = DiffRepository()
+        sections_with_names = await diff.list_bid_sections_with_reviewers(session, tenant_id, tender_id)
+        default_reviewer_id = await diff.get_default_technical_reviewer_id(session, tenant_id)
+        reset_sections_for_reapproval([section for section, _name in sections_with_names], default_reviewer_id)
 
     async def list_addenda(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> list[AddendumItem]:
         """Read-only. Addendum versions of the tender, oldest first, with their reference and change summary."""
@@ -386,21 +496,263 @@ class BidFileService:
         ]
 
     async def draft(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> DraftResponse:
-        """Skeleton of the response, built from the current clauses with each clause's verbatim quote."""
+        """One draft per envelope from the current clauses. Prices come only from recorded quotes."""
         await set_tenant_context(session, tenant_id)
         await self._require_tender(session, tenant_id, tender_id)
         clauses = await self._repository.current_clauses(session, tenant_id, tender_id)
-        skeleton = [
-            SkeletonClause(
+        quotes = await self._repository.quotes_for_tender(session, tenant_id, tender_id)
+        facts = [
+            ClauseFacts(
                 clause_ref=c.clause_ref,
                 page_number=c.page_number,
                 category=c.category,
                 requirement_text=c.requirement_text,
                 verbatim_quote=c.verbatim_quote,
+                verification_status=c.verification_status,
             )
             for c in clauses
         ]
-        return DraftResponse(tender_id=tender_id, text=draft_skeleton(skeleton))
+        prices = [
+            PriceLine(
+                supplier_name=name,
+                unit_price=quote.unit_price,
+                quantity=quote.quantity,
+                currency=quote.currency,
+                basis=quote.basis,
+                quote_ref=quote.quote_ref,
+            )
+            for quote, name in quotes
+        ]
+        texts = draft_envelopes(facts, prices)
+        return DraftResponse(
+            tender_id=tender_id,
+            drafts=[EnvelopeDraftItem(envelope=env, label=ENVELOPE_LABELS[env], text=texts[env]) for env in ENVELOPES],
+        )
+
+    async def package(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> BidPackageResponse:
+        """Read-only. Guarantees, package files and the package rules of the tender."""
+        await set_tenant_context(session, tenant_id)
+        await self._require_tender(session, tenant_id, tender_id)
+        guarantees = await self._repository.list_guarantees(session, tenant_id, tender_id)
+        files = await self._repository.list_package_files(session, tenant_id, tender_id)
+        rules = await self._repository.get_package_rules(session, tenant_id, tender_id)
+        return BidPackageResponse(
+            tender_id=tender_id,
+            guarantees=[_guarantee_item(g) for g in guarantees],
+            package_files=[_file_item(f) for f in files],
+            rules=_rules_item(rules) if rules is not None else None,
+        )
+
+    async def create_guarantee(
+        self, session: AsyncSession, tenant_id: UUID, actor_id: UUID, tender_id: UUID, idempotency_key: str, payload: GuaranteeRequest
+    ) -> GuaranteeItem:
+        body = payload.model_dump(mode="json")
+
+        async def write() -> tuple[GuaranteeItem, str, UUID]:
+            await self._check_clause(session, tenant_id, tender_id, payload.clause_id)
+            row = await self._repository.add_guarantee(
+                session, tenant_id, tender_id, {**payload.model_dump(), "recorded_by": actor_id}
+            )
+            return _guarantee_item(row), "bid_guarantee", row.id
+
+        return await self._package_write(
+            session, tenant_id, actor_id, tender_id, f"POST:/api/v1/tenders/{tender_id}/bid-guarantees",
+            idempotency_key, body, GuaranteeItem, write,
+        )
+
+    async def update_guarantee(
+        self, session: AsyncSession, tenant_id: UUID, actor_id: UUID, tender_id: UUID, guarantee_id: UUID,
+        idempotency_key: str, payload: GuaranteeRequest,
+    ) -> GuaranteeItem:
+        body = payload.model_dump(mode="json")
+
+        async def write() -> tuple[GuaranteeItem, str, UUID]:
+            row = await self._repository.get_guarantee(session, tenant_id, tender_id, guarantee_id)
+            if row is None:
+                raise HTTPException(status_code=404, detail="Guarantee not found on this tender.")
+            await self._check_clause(session, tenant_id, tender_id, payload.clause_id)
+            for name, value in payload.model_dump().items():
+                setattr(row, name, value)
+            row.recorded_by = actor_id
+            row.recorded_at = datetime.now(UTC)
+            await session.flush()
+            return _guarantee_item(row), "bid_guarantee", row.id
+
+        return await self._package_write(
+            session, tenant_id, actor_id, tender_id, f"PUT:/api/v1/tenders/{tender_id}/bid-guarantees/{guarantee_id}",
+            idempotency_key, body, GuaranteeItem, write,
+        )
+
+    async def delete_guarantee(
+        self, session: AsyncSession, tenant_id: UUID, actor_id: UUID, tender_id: UUID, guarantee_id: UUID, idempotency_key: str
+    ) -> DeletedItem:
+        async def write() -> tuple[DeletedItem, str, UUID]:
+            row = await self._repository.get_guarantee(session, tenant_id, tender_id, guarantee_id)
+            if row is None:
+                raise HTTPException(status_code=404, detail="Guarantee not found on this tender.")
+            await session.delete(row)
+            await session.flush()
+            return DeletedItem(id=guarantee_id), "bid_guarantee", guarantee_id
+
+        return await self._package_write(
+            session, tenant_id, actor_id, tender_id, f"DELETE:/api/v1/tenders/{tender_id}/bid-guarantees/{guarantee_id}",
+            idempotency_key, {"id": str(guarantee_id)}, DeletedItem, write,
+        )
+
+    async def create_package_file(
+        self, session: AsyncSession, tenant_id: UUID, actor_id: UUID, tender_id: UUID, idempotency_key: str, payload: PackageFileRequest
+    ) -> PackageFileItem:
+        async def write() -> tuple[PackageFileItem, str, UUID]:
+            row = await self._repository.add_package_file(
+                session, tenant_id, tender_id, {**payload.model_dump(), "recorded_by": actor_id}
+            )
+            return _file_item(row), "bid_package_file", row.id
+
+        return await self._package_write(
+            session, tenant_id, actor_id, tender_id, f"POST:/api/v1/tenders/{tender_id}/bid-package-files",
+            idempotency_key, payload.model_dump(mode="json"), PackageFileItem, write,
+        )
+
+    async def update_package_file(
+        self, session: AsyncSession, tenant_id: UUID, actor_id: UUID, tender_id: UUID, file_id: UUID,
+        idempotency_key: str, payload: PackageFileRequest,
+    ) -> PackageFileItem:
+        async def write() -> tuple[PackageFileItem, str, UUID]:
+            row = await self._repository.get_package_file(session, tenant_id, tender_id, file_id)
+            if row is None:
+                raise HTTPException(status_code=404, detail="Package file not found on this tender.")
+            for name, value in payload.model_dump().items():
+                setattr(row, name, value)
+            row.recorded_by = actor_id
+            row.recorded_at = datetime.now(UTC)
+            await session.flush()
+            return _file_item(row), "bid_package_file", row.id
+
+        return await self._package_write(
+            session, tenant_id, actor_id, tender_id, f"PUT:/api/v1/tenders/{tender_id}/bid-package-files/{file_id}",
+            idempotency_key, payload.model_dump(mode="json"), PackageFileItem, write,
+        )
+
+    async def delete_package_file(
+        self, session: AsyncSession, tenant_id: UUID, actor_id: UUID, tender_id: UUID, file_id: UUID, idempotency_key: str
+    ) -> DeletedItem:
+        async def write() -> tuple[DeletedItem, str, UUID]:
+            row = await self._repository.get_package_file(session, tenant_id, tender_id, file_id)
+            if row is None:
+                raise HTTPException(status_code=404, detail="Package file not found on this tender.")
+            await session.delete(row)
+            await session.flush()
+            return DeletedItem(id=file_id), "bid_package_file", file_id
+
+        return await self._package_write(
+            session, tenant_id, actor_id, tender_id, f"DELETE:/api/v1/tenders/{tender_id}/bid-package-files/{file_id}",
+            idempotency_key, {"id": str(file_id)}, DeletedItem, write,
+        )
+
+    async def put_package_rules(
+        self, session: AsyncSession, tenant_id: UUID, actor_id: UUID, tender_id: UUID, idempotency_key: str, payload: PackageRulesRequest
+    ) -> PackageRulesItem:
+        """Upsert the tender's package rules. A person enters them from the tender documents."""
+
+        async def write() -> tuple[PackageRulesItem, str, UUID]:
+            await self._check_clause(session, tenant_id, tender_id, payload.source_clause_id)
+            row = await self._repository.get_package_rules(session, tenant_id, tender_id)
+            values = payload.model_dump()
+            if row is None:
+                row = await self._repository.add_package_rules(session, tenant_id, tender_id, {**values, "entered_by": actor_id})
+            else:
+                for name, value in values.items():
+                    setattr(row, name, value)
+                row.entered_by = actor_id
+                await session.flush()
+            return _rules_item(row), "bid_package_rules", row.id
+
+        return await self._package_write(
+            session, tenant_id, actor_id, tender_id, f"PUT:/api/v1/tenders/{tender_id}/bid-package-rules",
+            idempotency_key, payload.model_dump(mode="json"), PackageRulesItem, write,
+        )
+
+    async def _package_write(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        endpoint: str,
+        idempotency_key: str,
+        body: dict[str, Any],
+        model: Any,
+        write: Any,
+    ) -> Any:
+        """Idempotent, audited write of the bid package: one audit row and one outbox event in the same transaction."""
+        request_hash = self._idempotency.compute_request_hash(body)
+        await set_tenant_context(session, tenant_id)
+        await self._authorize(session, tenant_id, actor_id)
+        cached = await self._cached(session, tenant_id, idempotency_key, endpoint, request_hash)
+        if cached is not None:
+            return model.model_validate(cached)
+
+        await self._require_tender(session, tenant_id, tender_id)
+        result, entity_type, entity_id = await write()
+        await self._record(session, tenant_id, actor_id, tender_id, "BID_PACKAGE_UPDATED", entity_type, entity_id, body)
+        await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
+        await session.commit()
+        return result
+
+    async def _check_clause(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, clause_id: UUID | None) -> None:
+        """A clause named by a guarantee or rule must be one of the tender's current clauses."""
+        if clause_id is None:
+            return
+        clauses = await self._repository.current_clauses(session, tenant_id, tender_id)
+        if not any(clause.id == clause_id for clause in clauses):
+            raise HTTPException(status_code=404, detail="Clause not found on this tender.")
+
+    async def _package_facts(
+        self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, version: TenderVersion | None
+    ) -> dict[str, Any]:
+        """Checklist inputs for the package and the chosen supplier. Only a recorded BID names a supplier."""
+        guarantees = await self._repository.list_guarantees(session, tenant_id, tender_id)
+        files = await self._repository.list_package_files(session, tenant_id, tender_id)
+        rules = await self._repository.get_package_rules(session, tenant_id, tender_id)
+        supplier_name: str | None = None
+        documents: tuple[DocumentFacts, ...] = ()
+        bid = await self._repository.latest_bid_decision(session, tenant_id, tender_id)
+        if bid is not None and bid.supplier_id is not None:
+            supplier = await self._repository.get_supplier(session, tenant_id, bid.supplier_id)
+            if supplier is not None:
+                supplier_name = supplier.legal_name
+                rows = await self._qualification.list_documents(session, tenant_id, [supplier.id])
+                documents = tuple(
+                    DocumentFacts(
+                        doc_type=d.doc_type,
+                        issued_on=d.issued_on,
+                        expires_on=d.expires_on,
+                        factory_scope=d.factory_scope,
+                        product_scope=d.product_scope,
+                        verified=d.verified_at is not None,
+                    )
+                    for d in rows
+                )
+        return {
+            "guarantees": tuple(GuaranteeFacts(kind=g.kind, status=g.status, expires_on=g.expires_on) for g in guarantees),
+            "package_files": tuple(
+                PackageFileFacts(
+                    envelope=f.envelope,
+                    position=f.position,
+                    file_name=f.file_name,
+                    file_format=f.file_format,
+                    needs_signature=f.needs_signature,
+                    signed_by=f.signed_by,
+                    signed_on=f.signed_on,
+                )
+                for f in files
+            ),
+            "allowed_formats": tuple(rules.allowed_formats) if rules is not None and rules.allowed_formats else None,
+            "required_order": tuple(rules.required_order) if rules is not None and rules.required_order else None,
+            "supplier_name": supplier_name,
+            "supplier_documents": documents,
+            "closing_date": _closing_date(version),
+        }
 
     async def _require_tender(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> Tender:
         tender = await self._repository.get_tender(session, tenant_id, tender_id)
