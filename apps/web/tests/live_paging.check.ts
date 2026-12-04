@@ -24,12 +24,16 @@ assert.deepEqual(pagingParam("SAM_GOV", 3, PAGE_SIZE), { name: "offset", value: 
 assert.deepEqual(pagingParam("SAM_GOV", 1, FIRST_PAGE_SIZE), { name: "offset", value: 0 });
 
 // Page count arithmetic: ceil(total / 10), capped at the portal maximum.
-assert.equal(pageCount(0), 0);
-assert.equal(pageCount(SAMPLE_TOTALS.worldbank - 1), 1);
-assert.equal(pageCount(SAMPLE_TOTALS.worldbank), 2);
-assert.equal(pageCount(SAMPLE_TOTALS.ted), 4);
-assert.equal(pageCount(SAMPLE_TOTALS.samEmpty), 0);
-assert.equal(pageCount(50_000), MAX_PAGED_RESULTS / PAGE_SIZE);
+assert.equal(pageCount("TED_EU", 0), 0);
+assert.equal(pageCount("WORLD_BANK", SAMPLE_TOTALS.worldbank - 1), 1);
+assert.equal(pageCount("WORLD_BANK", SAMPLE_TOTALS.worldbank), 2);
+assert.equal(pageCount("TED_EU", SAMPLE_TOTALS.ted), 4);
+assert.equal(pageCount("SAM_GOV", SAMPLE_TOTALS.samEmpty), 0);
+// Caps checked live: TED 15,000 results, BOAMP 10,000, World Bank capped at 10,000, SAM.gov 1,000 until verified.
+assert.equal(pageCount("TED_EU", 50_000), 1_500);
+assert.equal(pageCount("BOAMP_FR", 34_456), 1_000);
+assert.equal(pageCount("WORLD_BANK", 429_452), MAX_PAGED_RESULTS.WORLD_BANK / PAGE_SIZE);
+assert.equal(pageCount("SAM_GOV", 50_000), 100);
 
 // Pager buttons around the current page; null is a gap.
 assert.deepEqual(pageRange(1, 3), [1, 2, 3]);

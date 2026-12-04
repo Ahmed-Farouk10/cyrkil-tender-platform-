@@ -1,7 +1,7 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { SOURCE_PORTALS, type SourceKey } from "@/components/tender/lifecycle";
 import { fetchLivePortalPage, SamQuotaError, searchAllLivePortals } from "@/lib/livePortals";
-import { FIRST_PAGE_SIZE, isPageablePortal, MAX_PAGE, pageCount } from "@/lib/livePaging";
+import { FIRST_PAGE_SIZE, isPageablePortal, maxPage, pageCount } from "@/lib/livePaging";
 import { sectorById } from "@/lib/sectors";
 import { recordSourceOutcomes } from "@/lib/tenderRefresh";
 
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const portal = params.get("portal");
   if (portal !== null) {
     const page = Number(params.get("page") ?? "1");
-    if (sector || buyer || !isPageablePortal(portal) || !Number.isInteger(page) || page < 1 || page > MAX_PAGE) {
+    if (sector || buyer || !isPageablePortal(portal) || !Number.isInteger(page) || page < 1 || page > maxPage(portal)) {
       return NextResponse.json({ error: "PAGING_UNAVAILABLE" }, { status: 422 });
     }
     try {
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({
         portal,
         page,
-        page_count: pageCount(result.total),
+        page_count: pageCount(portal, result.total),
         total: result.total,
         items: result.items,
       });
