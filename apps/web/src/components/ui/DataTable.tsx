@@ -128,7 +128,8 @@ export function DataTable<T>({
       role="region"
       aria-label={caption}
       tabIndex={0}
-      className="overflow-auto"
+      // `relative` keeps sr-only (absolute) cells inside this box; otherwise they stretch the page.
+      className="relative overflow-auto"
       style={{ maxHeight, "--sticky-top": "0px" } as CSSProperties}
     >
       {table}
