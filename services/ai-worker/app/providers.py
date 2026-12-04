@@ -18,6 +18,10 @@ from app.schemas import (
     EMBEDDING_DIMENSIONS,
     AnswerPassagesRequest,
     AnswerPassagesResponse,
+    BidInputDeadline,
+    BidInputItem,
+    BidInputsRequest,
+    BidInputsResponse,
     CitedField,
     ExtractClausesRequest,
     ExtractedClause,
@@ -216,6 +220,94 @@ def _parse_passage_answer(raw: dict[str, Any], provider: str) -> AnswerPassagesR
     )
 
 
+_BID_INPUT_CUES = {
+    "mandatory_conditions": re.compile(r"\b(?:shall|must|mandatory|required)\b", re.IGNORECASE),
+    "evaluation_criteria": re.compile(r"\b(?:criteria|evaluation|points|scoring)\b", re.IGNORECASE),
+    "required_forms": re.compile(r"\b(?:forms?|annex|declaration)\b", re.IGNORECASE),
+}
+_DURATION = re.compile(r"\b\d+\s+(?:days?|weeks?|months?)\b", re.IGNORECASE)
+_FIXTURE_CAP = 20
+
+
+def _bid_input_prompts(request: BidInputsRequest) -> tuple[str, str]:
+    """System and user prompt for the four bid inputs. The model sees the passages and nothing else."""
+    passages = [
+        {"chunk_id": str(p.chunk_id), "page": p.page, "clause_ref": p.clause_ref, "text": p.text} for p in request.passages
+    ]
+    system = (
+        "You list the bid inputs of a tender, using ONLY the passages given. Use no outside knowledge. "
+        "mandatory_conditions: what a bidder shall, must or is required to do. evaluation_criteria: how bids are scored. "
+        "required_forms: forms, annexes and declarations to submit. deadlines: dates and time limits. "
+        'Output ONLY valid JSON: {"mandatory_conditions": [ITEM], "evaluation_criteria": [ITEM], "required_forms": [ITEM], '
+        '"deadlines": [DEADLINE]} where ITEM = {"text": str, "citations": [{"chunk_id": str, "quote": str}]} and '
+        'DEADLINE = {"kind": "CLOSING" or "ENQUIRY" or "SITE_VISIT" or "OTHER", "date_text": str, "text": str, '
+        '"citations": [{"chunk_id": str, "quote": str}]}. '
+        "Every quote MUST be copied word for word from the passage whose chunk_id it cites. "
+        "Write each text using only words that appear in its quote. date_text MUST be copied word for word from "
+        "a quote and never converted to a date. Use an empty list for any list the passages do not support."
+    )
+    user = f"Passages JSON: {json.dumps(passages)}"
+    return system, user
+
+
+def _parse_bid_inputs(raw: dict[str, Any], provider: str) -> BidInputsResponse:
+    """Model JSON to strict bid inputs; malformed output raises ValueError, which the fallback handles."""
+    return BidInputsResponse(
+        mandatory_conditions=raw.get("mandatory_conditions") or [],
+        evaluation_criteria=raw.get("evaluation_criteria") or [],
+        required_forms=raw.get("required_forms") or [],
+        deadlines=raw.get("deadlines") or [],
+        provider=provider,
+    )
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip()[:1000] for s in re.split(r"(?<=[.;])\s+", normalize_whitespace(text)) if s.strip()]
+
+
+def _deadline_kind(sentence: str) -> str:
+    lowered = sentence.lower()
+    if "site visit" in lowered:
+        return "SITE_VISIT"
+    if "enquir" in lowered or "question" in lowered:
+        return "ENQUIRY"
+    if "clos" in lowered or "deadline" in lowered or "submi" in lowered:
+        return "CLOSING"
+    return "OTHER"
+
+
+def _fixture_bid_inputs(request: BidInputsRequest) -> BidInputsResponse:
+    """Offline answer: each sentence that matches a list's cue, quoted verbatim, plus one fabricated item to be dropped."""
+    lists: dict[str, list[BidInputItem]] = {name: [] for name in _BID_INPUT_CUES}
+    deadlines: list[BidInputDeadline] = []
+    for passage in request.passages:
+        for sentence in _sentences(passage.text):
+            cited = [PassageCitation(chunk_id=passage.chunk_id, quote=sentence)]
+            for name, cue in _BID_INPUT_CUES.items():
+                if cue.search(sentence) and len(lists[name]) < _FIXTURE_CAP:
+                    lists[name].append(BidInputItem(text=sentence, citations=cited))
+            duration = _DURATION.search(sentence)
+            if duration and len(deadlines) < _FIXTURE_CAP:
+                deadlines.append(
+                    BidInputDeadline(
+                        kind=_deadline_kind(sentence), date_text=duration.group(0), text=sentence, citations=cited
+                    )
+                )
+    # Quoted text that is not in any passage: core-api must drop it.
+    fabricated = BidInputItem(
+        text="Bid bond of 999 EUR is required.",
+        citations=[PassageCitation(chunk_id=request.passages[0].chunk_id, quote="Bid bond of 999 EUR")],
+    )
+    lists["mandatory_conditions"].append(fabricated)
+    return BidInputsResponse(
+        mandatory_conditions=lists["mandatory_conditions"],
+        evaluation_criteria=lists["evaluation_criteria"],
+        required_forms=lists["required_forms"],
+        deadlines=deadlines,
+        provider="offline_fixture",
+    )
+
+
 class LLMProvider(ABC):
     """Abstract interface for AI worker LLM backends."""
 
@@ -233,6 +325,10 @@ class LLMProvider(ABC):
     @abstractmethod
     async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
         """Answer a question from the given passages only, with a quote per claim, at temperature 0."""
+
+    @abstractmethod
+    async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
+        """Propose mandatory conditions, criteria, forms and deadlines from the given passages, each with quotes."""
 
     @abstractmethod
     async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
@@ -333,6 +429,9 @@ class OfflineFixtureProvider(LLMProvider):
             for p in request.passages[:3]
         ]
         return AnswerPassagesResponse(claims=claims, provider=self.name)
+
+    async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
+        return _fixture_bid_inputs(request)
 
 
 class OllamaProvider(LLMProvider):
@@ -440,6 +539,11 @@ class OllamaProvider(LLMProvider):
         system, user = _passage_prompts(request)
         raw = await self._generate_json(f"{system}\n{user}")
         return _parse_passage_answer(raw, self.name)
+
+    async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
+        system, user = _bid_input_prompts(request)
+        raw = await self._generate_json(f"{system}\n{user}")
+        return _parse_bid_inputs(raw, self.name)
 
 
 class GeminiCloudProvider(LLMProvider):
@@ -577,6 +681,13 @@ class GeminiCloudProvider(LLMProvider):
             "answer_passages", request.model_dump(mode="json"), f"{system}\n{user}"
         )
         return _parse_passage_answer(raw, self.name)
+
+    async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
+        system, user = _bid_input_prompts(request)
+        raw = await self._call_gemini_json(
+            "extract_bid_inputs", request.model_dump(mode="json"), f"{system}\n{user}"
+        )
+        return _parse_bid_inputs(raw, self.name)
 
 
 class CloudflareWorkersAIProvider(LLMProvider):
@@ -781,6 +892,13 @@ class CloudflareWorkersAIProvider(LLMProvider):
         )
         return _parse_passage_answer(raw, self.name)
 
+    async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
+        system, user = _bid_input_prompts(request)
+        raw = await self._call_cloudflare_json(
+            "extract_bid_inputs", request.model_dump(mode="json"), system, user, max_tokens=2048, temperature=0.0
+        )
+        return _parse_bid_inputs(raw, self.name)
+
     async def embed(self, texts: list[str]) -> list[list[float]]:
         if not self._account_id or not self._api_token:
             raise RuntimeError("CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required to embed")
@@ -845,6 +963,9 @@ class FallbackProvider(LLMProvider):
 
     async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
         return await self._answer("answer_passages", request)
+
+    async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
+        return await self._answer("extract_bid_inputs", request)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         # Never falls back: the offline fixture's vectors carry no meaning and must not be stored as real ones.

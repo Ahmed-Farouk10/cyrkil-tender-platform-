@@ -1379,3 +1379,40 @@ export interface ConfirmAnswerResponse {
   status: "CONFIRMED";
   confirmed_by: string;
 }
+
+export type DeadlineKind = "CLOSING" | "ENQUIRY" | "SITE_VISIT" | "OTHER";
+
+/** One AI-proposed bid input. Stays NEEDS_REVIEW until a person confirms it; its quote is the only evidence. */
+export interface BidInputItem {
+  item_key: string;
+  text: string;
+  citations: { chunk_id: string; quote: string }[];
+  kind: DeadlineKind | null;
+  date_text: string | null;
+  verification_status: "NEEDS_REVIEW" | "CONFIRMED";
+  confirmed_by: string | null;
+}
+
+/** Proposed bid inputs of one tender version, after verification. Nothing here feeds the bid card. */
+export interface BidInputsResponse {
+  extraction_id: string;
+  tender_version_id: string;
+  provider: string;
+  created_at: string;
+  created_by: string;
+  kept_count: number;
+  dropped_count: number;
+  mandatory_conditions: BidInputItem[];
+  evaluation_criteria: BidInputItem[];
+  required_forms: BidInputItem[];
+  deadlines: BidInputItem[];
+  sources: AskSource[];
+  ai_disclosure: string;
+}
+
+export interface ConfirmBidInputResponse {
+  extraction_id: string;
+  item_key: string;
+  verification_status: "CONFIRMED";
+  confirmed_by: string;
+}

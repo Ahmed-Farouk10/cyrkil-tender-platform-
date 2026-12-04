@@ -19,6 +19,7 @@ Status: **Live** means the route exists today. **Planned** means the phase named
 | HS code match | `POST /extract/hs-match` | Rank HS code suggestions | A person picks one; suggestions are never applied automatically | Live route; ranking as suggestions Planned (P16) |
 | Translation | `POST /translate` | Translate tender text | Output is labelled as machine translation; no decision rests on it | Live route; label Planned (P14) |
 | Grounded Q&A | `POST /api/v1/tenders/{id}/ask` (core-api); `POST /ask-documents` (ai-worker) | Answer a question from retrieved document passages, with citations | A person reads the cited quote; the answer stays NEEDS_REVIEW until confirmed (audited) | Live (P15) |
+| Bid inputs (mandatory conditions, evaluation criteria, required forms, deadlines) | `POST /extract/bid-inputs` (ai-worker); `POST /api/v1/tenders/{id}/bid-inputs/extract` (core-api) | Propose inputs from document passages, each with verbatim quotes; deadlines as text only, never parsed into dates | A person confirms each item (`bid-inputs/{extraction_id}/items/{item_key}/confirm`, audited). Nothing reaches the bid card automatically, confirmed or not | Live (P16) |
 | Bid / no-bid | none | Nothing. The decision is a human act | An `AUTHORIZED_SIGNATORY` records BID or NO_BID; the record is append-only | Live (P8) |
 | Shipping, origin, requirement checks | none | Nothing. Rules are deterministic | Requirement status is set by a person from the official source | Live (P9) |
 

@@ -21,6 +21,7 @@ _PURGE_TEST_ROWS = (
     f"DELETE FROM supplier_evaluations WHERE tender_version_id IN ({_V})",
     f"DELETE FROM boq_items WHERE tender_version_id IN ({_V})",
     f"DELETE FROM document_chunks WHERE tender_version_id IN ({_V})",
+    f"DELETE FROM bid_input_extractions WHERE tender_id IN ({_T})",
     f"DELETE FROM tender_clauses WHERE tender_version_id IN ({_V})",
     f"DELETE FROM tender_documents WHERE tender_version_id IN ({_V})",
     f"DELETE FROM bid_sections WHERE tender_id IN ({_T})",
@@ -60,6 +61,8 @@ def reset_trial_to_v1() -> None:
                 "details_json = '{}' WHERE tender_version_id = :v1",
                 # Passages of uploaded documents point at their document; they go before it.
                 "DELETE FROM document_chunks WHERE tenant_id = :t",
+                # Bid inputs proposed from those passages; they reference the tender and its versions.
+                "DELETE FROM bid_input_extractions WHERE tender_id = :tid",
                 # Versions recorded from uploads point at their file; they go before the files they point at.
                 "DELETE FROM document_versions WHERE tender_id = :tid AND tender_document_id IS NOT NULL",
                 "DELETE FROM tender_documents WHERE doc_kind = 'BYOT_UPLOAD' AND tender_version_id = :v1",

@@ -1,14 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { AiDisclosureBadge } from "@/components/shell/AiDisclosureBadge";
 import { useTenderSuppliers } from "@/components/sourcing/useTenderSuppliers";
-import { Button, Dialog, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge, Textarea } from "@/components/ui";
+import { Button, Dialog, Drawer, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge, Textarea } from "@/components/ui";
 import {
   BffHttpError,
   compareQuotes,
+  confirmBidInputItem,
   createRfq,
+  extractBidInputs,
   getBidCard,
   getBidDraft,
+  getBidInputs,
   listAddenda,
   listEnquiryDrafts,
   listQuotes,
@@ -17,13 +21,18 @@ import {
   recordQuote,
   replyToEnquiry,
 } from "@/lib/bffClient";
+import { deadlineKindLabel, droppedText, withConfirmed } from "@/lib/bidInputs";
+import { aiWordingLabel, citationLabel, highlightSegments } from "@/lib/documentQa";
 import { formatMoney, formatQty, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
 import type {
   AddendumItem,
+  AskSource,
   BidCardResponse,
   BidDecisionValue,
+  BidInputItem,
+  BidInputsResponse,
   ClauseCardItem,
   CompareQuotesResponse,
   EnquiryDraftItem,
@@ -672,6 +681,268 @@ function EnquiryReplyForm({ tenderId, onSaved }: { tenderId: string; onSaved: ()
 }
 
 /** Bid file for one tender: clauses, decision card, RFQs, quotes, comparison, enquiry replies, draft skeleton. */
+function extractErrorText(err: unknown, fr: boolean): string {
+  const code =
+    err instanceof BffHttpError && typeof err.detail === "object" && err.detail !== null && "code" in err.detail
+      ? String((err.detail as { code: unknown }).code)
+      : null;
+  if (code === "NO_PASSAGES") {
+    return fr
+      ? "Ajoutez d'abord un document de l'appel d'offres : il n'y a pas de texte à lire."
+      : "Upload a tender document first: there is no text to read.";
+  }
+  if (code === "AI_UNAVAILABLE") {
+    return fr ? "Le service d'IA n'a pas répondu. Réessayez." : "The AI service did not answer. Try again.";
+  }
+  return fr ? "Une erreur est survenue. Réessayez." : "Something went wrong. Try again.";
+}
+
+function InputList({
+  testId,
+  title,
+  purpose,
+  items,
+  sourceById,
+  confirmingKey,
+  onOpen,
+  onConfirm,
+}: {
+  testId: string;
+  title: string;
+  purpose: string;
+  items: BidInputItem[];
+  sourceById: Map<string, AskSource>;
+  confirmingKey: string | null;
+  onOpen: (cited: { source: AskSource; quote: string }) => void;
+  onConfirm: (item: BidInputItem) => void;
+}) {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
+  return (
+    <section aria-labelledby={`${testId}-heading`} className="space-y-2" data-testid={testId}>
+      <div>
+        <h4 id={`${testId}-heading`} className="text-sm font-medium">{title}</h4>
+        <p className="text-xs text-muted">{purpose}</p>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted">{fr ? "Rien trouvé dans les documents." : "Nothing found in the documents."}</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {items.map((item) => (
+            <li key={item.item_key} data-testid="bid-input-item" className="space-y-2 px-3 py-2 text-sm">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="min-w-0 [overflow-wrap:anywhere]">{item.text}</p>
+                {item.verification_status === "CONFIRMED" ? (
+                  <StatusBadge code="CONFIRMED" label={fr ? "Confirmée" : "Confirmed"} data-testid="bid-input-confirmed" />
+                ) : (
+                  <StatusBadge code="NEEDS_REVIEW" data-testid="bid-input-needs-review" />
+                )}
+              </div>
+              {item.kind && item.date_text ? (
+                <p className="text-xs text-muted" data-testid="bid-input-deadline">
+                  {`${deadlineKindLabel(item.kind, fr)} · ${fr ? "date telle qu'écrite" : "date as written"} : ${item.date_text}`}
+                </p>
+              ) : null}
+              <p className="text-xs text-muted">{aiWordingLabel(fr)}</p>
+              {item.citations.map((citation) => {
+                const source = sourceById.get(citation.chunk_id);
+                if (!source) return null;
+                return (
+                  <div key={citation.chunk_id} className="flex flex-wrap items-start gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      data-testid="bid-input-citation"
+                      onClick={() => onOpen({ source, quote: citation.quote })}
+                    >
+                      {`[${citationLabel(source.page, source.clause_ref)}]`}
+                    </Button>
+                    <blockquote className="text-sm italic text-muted [overflow-wrap:anywhere]">{`"${citation.quote}"`}</blockquote>
+                  </div>
+                );
+              })}
+              {item.verification_status === "NEEDS_REVIEW" ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  data-testid="bid-input-confirm"
+                  loading={confirmingKey === item.item_key}
+                  onClick={() => onConfirm(item)}
+                >
+                  {fr ? "Confirmer cet élément" : "Confirm this item"}
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Proposed bid inputs from the documents, shown beside the bid card. Nothing here feeds the card; each item needs a person. */
+function AiSuggestedInputs({ tenderId }: { tenderId: string }) {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
+  const [data, setData] = useState<BidInputsResponse | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
+  const [cited, setCited] = useState<{ source: AskSource; quote: string } | null>(null);
+
+  useEffect(() => {
+    getBidInputs(tenderId)
+      .then(setData)
+      .catch(() => setData(null))
+      .finally(() => setLoaded(true));
+  }, [tenderId]);
+
+  async function extract() {
+    setBusy(true);
+    setError(null);
+    try {
+      setData(await extractBidInputs(tenderId, crypto.randomUUID()));
+    } catch (err) {
+      setError(extractErrorText(err, fr));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirm(item: BidInputItem) {
+    if (!data) return;
+    setConfirmingKey(item.item_key);
+    setError(null);
+    try {
+      const done = await confirmBidInputItem(tenderId, data.extraction_id, item.item_key, crypto.randomUUID());
+      setData(withConfirmed(data, item.item_key, done.confirmed_by));
+    } catch (err) {
+      if (err instanceof BffHttpError && err.status === 409) {
+        setData(await getBidInputs(tenderId).catch(() => data));
+      }
+      setError(fr ? "Confirmation impossible. Réessayez." : "Could not confirm. Try again.");
+    } finally {
+      setConfirmingKey(null);
+    }
+  }
+
+  const sourceById = new Map((data?.sources ?? []).map((source) => [source.chunk_id, source]));
+  const itemCount = data
+    ? data.mandatory_conditions.length + data.evaluation_criteria.length + data.required_forms.length + data.deadlines.length
+    : 0;
+
+  return (
+    <section aria-labelledby="ai-inputs-heading" className="space-y-3" data-testid="ai-inputs">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 id="ai-inputs-heading" className="text-sm font-semibold">{fr ? "Suggestions de l'IA" : "AI-suggested inputs"}</h3>
+            <AiDisclosureBadge verificationStatus="NEEDS_REVIEW" compact />
+          </div>
+          <p className="text-xs text-muted">
+            {fr
+              ? "Proposées à partir des documents téléversés. Elles n'alimentent pas le dossier d'offre : confirmez chaque élément."
+              : "Proposed from the uploaded documents. They do not feed the bid file: confirm each item."}
+          </p>
+        </div>
+        <Button variant="secondary" size="sm" data-testid="bid-inputs-extract" loading={busy} onClick={() => void extract()}>
+          {fr ? "Extraire des documents" : "Extract from documents"}
+        </Button>
+      </div>
+
+      {error ? <EmptyState tone="error" title={error} /> : null}
+      {!loaded ? <Skeleton lines={2} /> : null}
+      {loaded && data === null ? (
+        <p className="text-sm text-muted" data-testid="bid-inputs-none">
+          {fr ? "Aucune extraction pour l'instant." : "No extraction yet."}
+        </p>
+      ) : null}
+
+      {data ? (
+        <div className="space-y-4" data-testid="bid-inputs-result">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span>{`${data.kept_count} ${fr ? "retenue(s)" : "kept"}`}</span>
+            {data.provider ? <span>{fr ? `Modèle : ${data.provider}` : `Model: ${data.provider}`}</span> : null}
+          </div>
+          {data.dropped_count > 0 ? (
+            <p className="text-sm text-muted" data-testid="bid-inputs-dropped">
+              {droppedText(data.dropped_count, fr)}
+            </p>
+          ) : null}
+          {itemCount === 0 ? (
+            <EmptyState
+              title={fr ? "Rien trouvé dans les documents." : "Nothing found in the documents."}
+              description={fr ? "Aucun passage ne soutient une condition, un critère, un formulaire ou une date." : "No passage supports a condition, criterion, form or date."}
+            />
+          ) : null}
+          <InputList
+            testId="ai-inputs-mandatory"
+            title={fr ? "Conditions obligatoires" : "Mandatory conditions"}
+            purpose={fr ? "Ce que l'acheteur exige du soumissionnaire." : "What the buyer requires of the bidder."}
+            items={data.mandatory_conditions}
+            sourceById={sourceById}
+            confirmingKey={confirmingKey}
+            onOpen={setCited}
+            onConfirm={(item) => void confirm(item)}
+          />
+          <InputList
+            testId="ai-inputs-evaluation"
+            title={fr ? "Critères d'évaluation" : "Evaluation criteria"}
+            purpose={fr ? "Comment les offres seront notées." : "How bids will be scored."}
+            items={data.evaluation_criteria}
+            sourceById={sourceById}
+            confirmingKey={confirmingKey}
+            onOpen={setCited}
+            onConfirm={(item) => void confirm(item)}
+          />
+          <InputList
+            testId="ai-inputs-forms"
+            title={fr ? "Formulaires requis" : "Required forms"}
+            purpose={fr ? "Formulaires, annexes et déclarations à remettre." : "Forms, annexes and declarations to submit."}
+            items={data.required_forms}
+            sourceById={sourceById}
+            confirmingKey={confirmingKey}
+            onOpen={setCited}
+            onConfirm={(item) => void confirm(item)}
+          />
+          <InputList
+            testId="ai-inputs-deadlines"
+            title={fr ? "Dates et délais" : "Deadlines"}
+            purpose={fr ? "Affichés tels qu'écrits dans le document. Aucune date n'est calculée." : "Shown as the document writes them. No date is calculated."}
+            items={data.deadlines}
+            sourceById={sourceById}
+            confirmingKey={confirmingKey}
+            onOpen={setCited}
+            onConfirm={(item) => void confirm(item)}
+          />
+        </div>
+      ) : null}
+
+      <Drawer
+        open={cited !== null}
+        onClose={() => setCited(null)}
+        title={cited ? `${cited.source.document_name} · ${citationLabel(cited.source.page, cited.source.clause_ref)}` : ""}
+        data-testid="bid-input-source-drawer"
+      >
+        {cited ? (
+          <p className="whitespace-pre-wrap text-sm leading-relaxed">
+            {highlightSegments(cited.source.text, cited.quote).map((segment, i) =>
+              segment.marked ? (
+                <mark key={i} data-testid="bid-input-quote-mark" className="bg-caution/20">
+                  {segment.text}
+                </mark>
+              ) : (
+                <span key={i}>{segment.text}</span>
+              )
+            )}
+          </p>
+        ) : null}
+      </Drawer>
+    </section>
+  );
+}
+
 export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refreshKey: number }) {
   const { locale } = useI18n();
   const fr = locale === "fr";
@@ -748,6 +1019,8 @@ export function BidFilePanel({ tenderId, refreshKey }: { tenderId: string; refre
             purpose={fr ? "Clauses sans mot-clé de rôle : à classer par vous." : "Clauses with no role wording: yours to classify."}
             clauses={card.other_requirements}
           />
+
+          <AiSuggestedInputs tenderId={tenderId} />
 
           <section aria-labelledby="bid-decision-heading" className="space-y-3">
             <h3 id="bid-decision-heading" className="text-sm font-semibold">{fr ? "Offre ou pas d'offre" : "Bid or no bid"}</h3>

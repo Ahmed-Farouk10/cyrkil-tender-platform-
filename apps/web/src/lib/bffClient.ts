@@ -87,6 +87,8 @@ import type {
   TenderItemsResponse,
   AskDocumentsResponse,
   ConfirmAnswerResponse,
+  BidInputsResponse,
+  ConfirmBidInputResponse,
 } from "@/lib/types";
 
 export class BffHttpError extends Error {
@@ -851,6 +853,30 @@ export async function confirmTenderAnswer(
     method: "POST",
     headers: idempotent(idempotencyKey),
   });
+}
+
+/** The latest proposed bid inputs of a tender, or null when none has been extracted. */
+export async function getBidInputs(tenderId: string): Promise<BidInputsResponse | null> {
+  return requestBff<BidInputsResponse | null>(`${tenderPath(tenderId)}/bid-inputs`);
+}
+
+export async function extractBidInputs(tenderId: string, idempotencyKey: string): Promise<BidInputsResponse> {
+  return requestBff<BidInputsResponse>(`${tenderPath(tenderId)}/bid-inputs/extract`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+  });
+}
+
+export async function confirmBidInputItem(
+  tenderId: string,
+  extractionId: string,
+  itemKey: string,
+  idempotencyKey: string
+): Promise<ConfirmBidInputResponse> {
+  return requestBff<ConfirmBidInputResponse>(
+    `${tenderPath(tenderId)}/bid-inputs/${encodeURIComponent(extractionId)}/items/${encodeURIComponent(itemKey)}/confirm`,
+    { method: "POST", headers: idempotent(idempotencyKey) }
+  );
 }
 
 export async function assignSectionReviewer(
