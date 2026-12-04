@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.idempotency import IdempotencyService
 from app.db.models import OriginEligibility, OutboxEvent, SupplyCostLine, SupplyOption, SupplyRouteLeg, Tender, TenderRequirement
 from app.db.rls import set_tenant_context
+from app.modules.alerts.rules import OptionRef, RouteChange, affected_option_ids
 from app.modules.audit.service import AuditService
 from app.modules.governance.repository import GovernanceRepository
 from app.modules.shipping_requirements.repository import ShippingRequirementsRepository
@@ -141,6 +142,8 @@ class ShippingRequirementsService:
             lines.append(_cost_item(line.kind, line.amount, line.note))
         result = _option_item(row, lines)
         await self._record(session, tenant_id, actor_id, tender_id, "SUPPLY_OPTION_RECORDED", "supply_option", row.id, body)
+        if any(line.kind == "DUTY" for line in payload.cost_lines):
+            await self._route_affected(session, tenant_id, tender_id, "duty", "Import duty", [OptionRef(str(row.id), row.origin_country)], option_id=str(row.id))
         await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
         await session.commit()
         return result
@@ -242,6 +245,7 @@ class ShippingRequirementsService:
 
         await self._require_tender(session, tenant_id, tender_id)
         row = await self._repository.get_eligibility(session, tenant_id, tender_id, country)
+        previous_eligible = row.eligible if row is not None else None
         if row is None:
             row = await self._repository.add_eligibility(
                 session, tenant_id, tender_id, actor_id, country, payload.eligible, payload.source_note
@@ -254,6 +258,8 @@ class ShippingRequirementsService:
             await session.flush()
         result = _eligibility_item(row)
         await self._record(session, tenant_id, actor_id, tender_id, "ORIGIN_ELIGIBILITY_RECORDED", "origin_eligibility", row.id, {"country": country, **body})
+        if previous_eligible != payload.eligible:
+            await self._route_affected(session, tenant_id, tender_id, "origin_eligibility", country, await self._option_refs(session, tenant_id, tender_id), origin_country=country)
         await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
         await session.commit()
         return result
@@ -315,12 +321,15 @@ class ShippingRequirementsService:
         row = await self._repository.get_requirement(session, tenant_id, tender_id, requirement_id)
         if row is None:
             raise HTTPException(status_code=404, detail="Requirement not found on this tender.")
+        previous_status = row.status
         row.status = payload.status
         row.official_url = payload.official_url
         row.last_checked_on = payload.last_checked_on
         await session.flush()
         result = _requirement_item(row, today)
         await self._record(session, tenant_id, actor_id, tender_id, "REQUIREMENT_CHECKED", "tender_requirement", row.id, body)
+        if previous_status != payload.status:
+            await self._route_affected(session, tenant_id, tender_id, "requirement", row.label, await self._option_refs(session, tenant_id, tender_id))
         await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
         await session.commit()
         return result
@@ -331,6 +340,43 @@ class ShippingRequirementsService:
         today = datetime.now(UTC).date()
         rows = await self._repository.list_requirements(session, tenant_id, tender_id)
         return RequirementsResponse(tender_id=tender_id, items=[_requirement_item(row, today) for row in rows])
+
+    async def _option_refs(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> list[OptionRef]:
+        options = await self._repository.list_options(session, tenant_id, tender_id)
+        return [OptionRef(str(option.id), option.origin_country) for option in options]
+
+    async def _route_affected(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender_id: UUID,
+        change: RouteChange,
+        what: str,
+        options: list[OptionRef],
+        *,
+        origin_country: str | None = None,
+        option_id: str | None = None,
+    ) -> None:
+        """Outbox event for the supply options a change affects; nothing is written when no option is affected."""
+        option_ids = affected_option_ids(change, options, origin_country=origin_country, option_id=option_id)
+        if not option_ids:
+            return
+        session.add(
+            OutboxEvent(
+                id=uuid4(),
+                tenant_id=tenant_id,
+                tender_id=tender_id,
+                event_type="SUPPLY_ROUTE_AFFECTED",
+                payload_json={
+                    "tender_id": str(tender_id),
+                    "change": change,
+                    "what": what,
+                    "option_ids": option_ids,
+                },
+                status="PENDING",
+            )
+        )
+        await session.flush()
 
     async def _require_tender(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> Tender:
         tender = await self._repository.get_tender(session, tenant_id, tender_id)

@@ -1,5 +1,6 @@
 "use client";
 
+import type { EarlySignal } from "@/lib/earlySignals";
 import type { ImportMarketsResponse } from "@/lib/comtrade";
 import type {
   AddendumItem,
@@ -562,6 +563,17 @@ export async function getLiveMarketAwards(
   return requestBff<LiveMarketAwardsResponse>(
     `/api/bff/analytics/live-awards?${params.toString()}`
   );
+}
+
+export interface EarlySignalsResponse {
+  source: string;
+  total: number;
+  items: EarlySignal[];
+}
+
+/** World Bank projects in preparation or financing. Kept apart from tenders. */
+export async function listEarlySignals(): Promise<EarlySignalsResponse> {
+  return requestBff<EarlySignalsResponse>("/api/bff/market/early-signals");
 }
 
 export async function addTenderSupplier(
