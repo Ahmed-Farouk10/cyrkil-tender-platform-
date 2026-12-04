@@ -153,3 +153,9 @@ def test_lexical_query_keeps_content_words_only() -> None:
 
 def test_lexical_query_is_empty_for_filler_only() -> None:
     assert lexical_query("what is the?") == ""
+
+
+def test_a_question_asserts_nothing_and_is_dropped() -> None:
+    # Seen in the live eval: the model echoed the question back as a "claim", with a real quote under it.
+    assert not _kept(_claim("Is delivery due within 90 days of award?", "Delivery is due within 90 days of award."))
+    assert _kept(_claim("Delivery is due within 90 days of award.", "Delivery is due within 90 days of award."))

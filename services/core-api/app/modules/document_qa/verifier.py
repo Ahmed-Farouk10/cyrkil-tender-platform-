@@ -4,7 +4,8 @@ The model's wording is never trusted. A claim is kept only if every rule holds; 
   (d) it has a text and at least one citation;
   (c) every cited passage was among the passages retrieved for this question;
   (a) every quote is a verbatim substring of its passage, after whitespace normalisation;
-  (b) every number, all-caps code and capitalised word in the claim appears in its quotes.
+  (b) every number, all-caps code and capitalised word in the claim appears in its quotes;
+  (e) it is a statement: a claim that is a question asserts nothing and is dropped.
 When no claim survives, or the best retrieval score is under MIN_RELEVANCE, the answer is an abstention.
 """
 
@@ -76,6 +77,8 @@ def _supported(claim_text: str, quotes: Sequence[str]) -> bool:
 
 def _holds(claim: Claim, retrieved: Mapping[UUID, str]) -> bool:
     if not claim.text.strip() or not claim.citations:  # (d)
+        return False
+    if claim.text.strip().endswith("?"):  # (e)
         return False
     if any(citation.chunk_id not in retrieved for citation in claim.citations):  # (c)
         return False
