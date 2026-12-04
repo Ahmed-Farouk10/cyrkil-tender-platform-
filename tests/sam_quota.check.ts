@@ -50,19 +50,21 @@ async function main() {
     assert.equal(samCalls(), 0);
 
     // A 429: one call only, no retry, then SAM.gov is paused until the reset time.
-    respond = () => new Response(body, { status: 429 });
+    // The live search runs on the real clock, so its 429 names a reset far in the future.
+    const futureBody = JSON.stringify({ ...JSON.parse(body), nextAccessTime: "2099-Jan-01 00:00:00+0000 UTC" });
+    respond = () => new Response(futureBody, { status: 429 });
     const limited = await searchAllLivePortals({ q: "valve", country: "US" });
     assert.equal(samCalls(), 1);
     assert.equal(limited.sources.sam, "error");
     assert.match(limited.source_reasons?.sam ?? "", /^SAM\.gov daily limit reached; available again at /);
-    assert.equal(limited.sam_available_at, "2026-12-04T00:00:00.000Z");
+    assert.equal(limited.sam_available_at, "2099-01-01T00:00:00.000Z");
     assert.ok(samPauseEnd(), "pause is active");
 
     // While paused, nothing reaches SAM.gov, for a new search or a refresh.
     const paused = await searchAllLivePortals({ q: "motor", country: "US" });
     assert.equal(samCalls(), 1);
     assert.equal(paused.sources.sam, "error");
-    assert.equal(paused.sam_available_at, "2026-12-04T00:00:00.000Z");
+    assert.equal(paused.sam_available_at, "2099-01-01T00:00:00.000Z");
 
     // After the pause is lifted, calls resume.
     clearSamPause();
