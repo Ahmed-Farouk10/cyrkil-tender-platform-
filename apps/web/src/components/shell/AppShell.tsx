@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   BarChart3,
   Bell,
@@ -25,6 +25,7 @@ import { CommandPalette, CommandPaletteTrigger, useCommandPaletteShortcut } from
 import { CreateUserModal } from "@/components/shell/CreateUserModal";
 import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
 import { Button, cx, Drawer, Select, StatusBadge } from "@/components/ui";
+import { SLOW_REQUESTS_EVENT } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
 import type { WorkspaceTab } from "@/lib/navigation";
@@ -241,6 +242,28 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+/** Shown while a request is taking long, usually the database waking after a quiet period. Clears by itself. */
+function SlowRequestsNotice() {
+  const { locale } = useI18n();
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    const onSlow = (event: Event) => setWaiting((event as CustomEvent<number>).detail);
+    window.addEventListener(SLOW_REQUESTS_EVENT, onSlow);
+    return () => window.removeEventListener(SLOW_REQUESTS_EVENT, onSlow);
+  }, []);
+  return (
+    <div role="status" aria-live="polite" data-testid="slow-requests-notice">
+      {waiting > 0 ? (
+        <p className="border-b border-primary/30 bg-primary/10 px-4 py-2 text-sm text-foreground">
+          {locale === "fr"
+            ? "La base de données redémarre après une période d'inactivité. Votre action se termine dans quelques secondes, inutile de recliquer."
+            : "The database is waking up after a quiet period. Your action will finish in a few seconds, no need to click again."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function AppShell({
   activeTab,
   onTabChange,
@@ -299,6 +322,7 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <SlowRequestsNotice />
         <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-surface px-2 sm:px-4 lg:px-6">
           <Button
             variant="ghost"

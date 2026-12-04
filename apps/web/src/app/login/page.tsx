@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { CyrkilLogo } from "@/components/shell/CyrkilLogo";
 import { Button, cx, Field, Input, Panel } from "@/components/ui";
@@ -16,6 +16,8 @@ const SERVER_ERROR_FR: Record<string, string> = {
     "Trop de tentatives échouées. Réessayez dans quelques minutes.",
   "Invalid request body.":
     "Requête de connexion invalide.",
+  "The database is starting. Try again in a few seconds.":
+    "La base de données démarre. Réessayez dans quelques secondes.",
   "Authentication is not configured on this deployment.":
     "L'authentification n'est pas configurée sur ce déploiement.",
 };
@@ -51,6 +53,21 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [rawError, setRawError] = useState<string | null>(null);
   const error = localizeAuthError(rawError, locale);
+  // "waking" until the database answers; the sign-in is never blocked on it, it only waits for it if needed.
+  const [dbState, setDbState] = useState<"waking" | "ready" | "slow">("waking");
+  const wake = useRef<Promise<boolean> | null>(null);
+
+  useEffect(() => {
+    const slow = window.setTimeout(() => setDbState((s) => (s === "waking" ? "slow" : s)), 6_000);
+    wake.current = fetch("/api/auth/wake", { cache: "no-store" })
+      .then((res) => res.ok)
+      .catch(() => false);
+    void wake.current.then((ready) => {
+      window.clearTimeout(slow);
+      setDbState(ready ? "ready" : "slow");
+    });
+    return () => window.clearTimeout(slow);
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -61,11 +78,18 @@ export default function LoginPage() {
     setLoading(true);
     setRawError(null);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
+      const signIn = () =>
+        fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+      let res = await signIn();
+      if (res.status === 503) {
+        // The database was still waking: wait for the wake call, then try once more instead of showing an error.
+        await (wake.current ?? Promise.resolve(false));
+        res = await signIn();
+      }
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setRawError(data.error?.trim() || "__GENERIC_ERROR__");
@@ -216,8 +240,27 @@ export default function LoginPage() {
               data-testid="login-submit"
               className="w-full"
             >
-              {locale === "fr" ? "Se connecter" : "Sign in"}
+              {loading && dbState !== "ready"
+                ? locale === "fr"
+                  ? "Connexion… la base de données démarre"
+                  : "Signing in… starting the database"
+                : locale === "fr"
+                  ? "Se connecter"
+                  : "Sign in"}
             </Button>
+            <p role="status" aria-live="polite" data-testid="db-status" className="text-center text-xs text-secondary">
+              {dbState === "ready"
+                ? locale === "fr"
+                  ? "Prêt."
+                  : "Ready."
+                : dbState === "slow"
+                  ? locale === "fr"
+                    ? "La base de données met plus de temps à démarrer. Vous pouvez quand même vous connecter."
+                    : "The database is taking longer to start. You can still sign in."
+                  : locale === "fr"
+                    ? "Démarrage de la base de données… (quelques secondes après une période d'inactivité)"
+                    : "Starting the database… (a few seconds after a quiet period)"}
+            </p>
           </form>
 
           <p className="mt-4 text-center text-xs text-secondary">
