@@ -1,0 +1,1854 @@
+{
+  "answered_by": [
+    "cloudflare",
+    "gemini"
+  ],
+  "embedding_provider": "cloudflare",
+  "fixtures": {
+    "boamp-25-111815": {
+      "chunks": 29,
+      "pages": 13,
+      "sha256": "16f5838c2c6d240629b1df3318af3109cd51af836fb611d28e2d530abbef61b2"
+    },
+    "boamp-25-37720": {
+      "chunks": 57,
+      "pages": 19,
+      "sha256": "347ba63ab9bac287f85c2ce21d4aa3a661e6b82c1babd9bffb8ddc8d3802a950"
+    },
+    "boamp-26-104989": {
+      "chunks": 15,
+      "pages": 7,
+      "sha256": "d157d8f6cbcd54d1aef9543d0f1e0079e2a5151a909f08395a1f00d19b117040"
+    },
+    "boamp-26-35389": {
+      "chunks": 13,
+      "pages": 6,
+      "sha256": "2036fbfc3a21fc0372d587ce4b7988da8331f02d41422939c63ef23551eee645"
+    },
+    "boamp-26-64087": {
+      "chunks": 13,
+      "pages": 6,
+      "sha256": "c59bb8fcd2445b62822cceebc11bac2b1aa2a74f3add8d4cc871107edb9c41fb"
+    },
+    "boamp-26-74324": {
+      "chunks": 8,
+      "pages": 4,
+      "sha256": "2c4fa9ca3cb927d13a2de8ec592c1fc8623e8f60f1a09358776ae7d715efc11b"
+    }
+  },
+  "gold": {
+    "answerable": 25,
+    "file": "tests/ai_eval/gold.jsonl",
+    "questions": 39,
+    "sha256": "1f61c826092cbda5f1da465d0e9423352dae207c71744c46e673afa83dae79cb",
+    "unanswerable": 14
+  },
+  "metrics": {
+    "abstention": {
+      "abstained": 14,
+      "answered": 0,
+      "failed": 0,
+      "precision": 0.5185,
+      "recall": 1.0,
+      "unanswerable": 14
+    },
+    "answer_recall": {
+      "answerable": 25,
+      "answered": 11,
+      "passed": 7,
+      "rate": 0.28
+    },
+    "citation_accuracy": {
+      "claims": 17,
+      "correct": 9,
+      "rate": 0.5294
+    },
+    "hallucination": {
+      "failed_verification": 0,
+      "rate": 0.0,
+      "shown_claims": 17
+    },
+    "off_target": {
+      "claims": 7,
+      "rate": 0.4118
+    },
+    "retrieval_recall": {
+      "1": 0.52,
+      "3": 0.84,
+      "8": 0.96
+    }
+  },
+  "min_relevance": 0.02,
+  "mode": "replay",
+  "models": {
+    "cloudflare": "@cf/meta/llama-3.1-8b-instruct",
+    "gemini": "gemini-3.5-flash"
+  },
+  "passages_for_model": 8,
+  "per_question": [
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Offer receipt deadline 28/08/2026 at 15:00",
+        "page": 3,
+        "quote_contains": "28/08/2026 à 15:00"
+      },
+      "fixture": "boamp-26-74324",
+      "id": "ans-01",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        3,
+        1,
+        4,
+        2,
+        4,
+        1,
+        2,
+        3
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 1,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Offer validity 90 days",
+        "page": 3,
+        "quote_contains": "90 Jour"
+      },
+      "fixture": "boamp-26-74324",
+      "id": "ans-02",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        3,
+        2,
+        1,
+        3,
+        2,
+        4,
+        4,
+        1
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Internal identifier MX26-032",
+        "page": 1,
+        "quote_contains": "MX26-032"
+      },
+      "fixture": "boamp-26-74324",
+      "id": "ans-03",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        2,
+        1,
+        3,
+        1,
+        4,
+        4,
+        2,
+        3
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "8 Semaine\nNot found: Quelle est la durée estimée du lot ?",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "answerable",
+      "cites_gold": 1,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Estimated duration 8 weeks",
+        "page": 2,
+        "quote_contains": "Durée : 8 Semaine"
+      },
+      "fixture": "boamp-26-74324",
+      "id": "ans-04",
+      "kept": 1,
+      "pass": true,
+      "retrieved_pages": [
+        2,
+        3,
+        1,
+        4,
+        3,
+        4,
+        2,
+        1
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 2,
+              "quote": "5.1.3 Durée estimée\n   Durée : 8 Semaine"
+            }
+          ],
+          "text": "8 Semaine"
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "PARTIAL"
+    },
+    {
+      "answer": "Date limite de réception des offres : 07/09/2026 à 12:00\n07/09/2026\nNot found: Quelle est la date limite de réception des offres pour l'enlèvement des déchets à Drancy ?",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 2,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Offer receipt deadline 07/09/2026 at 12:00",
+        "page": 4,
+        "quote_contains": "07/09/2026 à 12:00"
+      },
+      "fixture": "boamp-26-64087",
+      "id": "ans-05",
+      "kept": 2,
+      "pass": true,
+      "retrieved_pages": [
+        4,
+        3,
+        2,
+        1,
+        6,
+        5,
+        4,
+        2,
+        1,
+        2,
+        5,
+        3,
+        2
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 4,
+              "quote": "Date limite de réception des offres : 07/09/2026 à 12:00"
+            }
+          ],
+          "text": "Date limite de réception des offres : 07/09/2026 à 12:00"
+        },
+        {
+          "citations": [
+            {
+              "page": 4,
+              "quote": "07/09/2026 à 12:00"
+            }
+          ],
+          "text": "07/09/2026"
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "PARTIAL"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 2,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Offer validity 5 months",
+        "page": 4,
+        "quote_contains": "5 Mois"
+      },
+      "fixture": "boamp-26-64087",
+      "id": "ans-06",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        4,
+        3,
+        2,
+        2,
+        2,
+        4,
+        2,
+        6,
+        5,
+        1,
+        3,
+        5,
+        1
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 2,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Site visit is mandatory; without it the offer is rejected",
+        "page": 2,
+        "quote_contains": "visite sur site est obligatoire"
+      },
+      "fixture": "boamp-26-64087",
+      "id": "ans-07",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        2,
+        2,
+        5,
+        2,
+        2,
+        5,
+        3,
+        4,
+        1,
+        4,
+        6,
+        3,
+        1
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "Valeur maximale de l’accord-cadre : 900,000 Euro\nValeur maximale de l’accord-cadre : 600,000 Euro\nValeur maximale de l’accord-cadre : 300,000 Euro\nNot found: Quel est le montant maximal de l'accord-cadre de gestion des déchets de Brignoles ?",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 5,
+      "category": "answerable",
+      "cites_gold": 1,
+      "contradicting": 2,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Maximum framework value 900,000 Euro",
+        "page": 2,
+        "quote_contains": "900,000 Euro"
+      },
+      "fixture": "boamp-26-104989",
+      "id": "ans-08",
+      "kept": 3,
+      "pass": false,
+      "retrieved_pages": [
+        4,
+        2,
+        6,
+        5,
+        1,
+        1,
+        3,
+        5,
+        2,
+        4,
+        6,
+        6,
+        4,
+        3,
+        7
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 2,
+              "quote": "Valeur maximale de l’accord-cadre : 900,000 Euro"
+            }
+          ],
+          "text": "Valeur maximale de l’accord-cadre : 900,000 Euro"
+        },
+        {
+          "citations": [
+            {
+              "page": 5,
+              "quote": "Valeur maximale de l’accord-cadre : 600,000 Euro"
+            }
+          ],
+          "text": "Valeur maximale de l’accord-cadre : 600,000 Euro"
+        },
+        {
+          "citations": [
+            {
+              "page": 3,
+              "quote": "Valeur maximale de l’accord-cadre : 300,000 Euro"
+            }
+          ],
+          "text": "Valeur maximale de l’accord-cadre : 300,000 Euro"
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "PARTIAL"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Lot 1 duration 36 months",
+        "page": 3,
+        "quote_contains": "Durée : 36 Mois"
+      },
+      "fixture": "boamp-26-104989",
+      "id": "ans-09",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        2,
+        1,
+        2,
+        4,
+        3,
+        5,
+        1,
+        5,
+        3,
+        7,
+        6,
+        4,
+        6,
+        4,
+        6
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Environmental performance weighted 20%",
+        "page": 3,
+        "quote_contains": "Performance environnementale 20%"
+      },
+      "fixture": "boamp-26-104989",
+      "id": "ans-10",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        3,
+        5,
+        1,
+        1,
+        4,
+        5,
+        6,
+        3,
+        2,
+        4,
+        2,
+        4,
+        6,
+        7,
+        6
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "La participation n’est pas réservée.\nNot found: La participation à ce marché est-elle réservée à certaines structures ?",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "answerable",
+      "cites_gold": 1,
+      "contradicting": 0,
+      "dropped": 2,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Participation is not reserved",
+        "page": 3,
+        "quote_contains": "La participation n’est pas réservée"
+      },
+      "fixture": "boamp-26-104989",
+      "id": "ans-11",
+      "kept": 1,
+      "pass": true,
+      "retrieved_pages": [
+        5,
+        3,
+        5,
+        3,
+        1,
+        1,
+        2,
+        4,
+        2,
+        4,
+        6,
+        4,
+        7,
+        6,
+        6
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 5,
+              "quote": "La participation n’est pas réservée."
+            },
+            {
+              "page": 3,
+              "quote": "La participation n’est pas réservée."
+            }
+          ],
+          "text": "La participation n’est pas réservée."
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "PARTIAL"
+    },
+    {
+      "answer": "Date limite de réception des offres modifiée.\nDate limite de réception des offres : 20/04/2026 à 12:00\nNot found: Quelle est la date limite de réception des offres ?",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 1,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Offer deadline 20/04/2026 at 12:00",
+        "page": 4,
+        "quote_contains": "20/04/2026 à 12:00"
+      },
+      "fixture": "boamp-26-35389",
+      "id": "ans-12",
+      "kept": 2,
+      "pass": true,
+      "retrieved_pages": [
+        6,
+        4,
+        6,
+        5,
+        5,
+        2,
+        2,
+        1,
+        3,
+        3,
+        1,
+        4,
+        2
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 6,
+              "quote": "Date limite de réception des offres modifiée. Initialement fixé au 13/04/2026, 12h00, elle \nest désormais fixé au 20/04/2026, 12h00."
+            }
+          ],
+          "text": "Date limite de réception des offres modifiée."
+        },
+        {
+          "citations": [
+            {
+              "page": 4,
+              "quote": "Date limite de réception des offres : 20/04/2026 à 12:00"
+            }
+          ],
+          "text": "Date limite de réception des offres : 20/04/2026 à 12:00"
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "PARTIAL"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "2 000 000 Euros HT for the firm period",
+        "page": 2,
+        "quote_contains": "2 000 000 Euros HT pour la période ferme"
+      },
+      "fixture": "boamp-26-35389",
+      "id": "ans-13",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        2,
+        5,
+        3,
+        3,
+        4,
+        1,
+        6,
+        6,
+        4,
+        5,
+        2,
+        1,
+        2
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "Le candidat ou le groupement doit justifier d'un chiffre d'affaires minimum égal à 1 000 000 Euros HT par an au cours des trois derniers exercices disponibles.",
+      "answerable": true,
+      "answered_by": "gemini",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 1,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Minimum annual turnover 1 000 000 Euros HT",
+        "page": 3,
+        "quote_contains": "1 000 000 Euros HT par an"
+      },
+      "fixture": "boamp-26-35389",
+      "id": "ans-14",
+      "kept": 1,
+      "pass": true,
+      "retrieved_pages": [
+        3,
+        5,
+        2,
+        6,
+        1,
+        4,
+        4,
+        5,
+        1,
+        2,
+        2,
+        3,
+        6
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 3,
+              "quote": "Le candidat ou le groupement devra \njustifier d'un chiffre d'affaires minimum égal à 1 000 000 Euros HT par an au cours \ndes trois derniers exercices disponibles ;"
+            }
+          ],
+          "text": "Le candidat ou le groupement doit justifier d'un chiffre d'affaires minimum égal à 1 000 000 Euros HT par an au cours des trois derniers exercices disponibles."
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "ANSWERED"
+    },
+    {
+      "answer": "La valeur estimée du marché est de 1 700 000 Euros HT annuel, soit 10 200 000 Euros HT sur la durée totale du marché.\nLa valeur estimée du marché est de 500 000 Euros HT annuel, soit 3 000 000 Euros HT sur la durée totale du marché.\nLa valeur estimée du marché est de 1 000 000 Euros HT annuel, soit 6 000 000 Euros HT sur la durée totale du marché.\nNot found: Quelle est la valeur estimée totale du marché ?",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 3,
+      "dropped": 2,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Estimated value 19,200,000 Euro excl. VAT",
+        "page": 2,
+        "quote_contains": "Valeur estimée hors TVA : 19,200,000 Euro"
+      },
+      "fixture": "boamp-25-37720",
+      "id": "ans-15",
+      "kept": 3,
+      "pass": false,
+      "retrieved_pages": [
+        14,
+        9,
+        4,
+        8,
+        3,
+        1,
+        11,
+        16,
+        11,
+        3,
+        15,
+        5,
+        10,
+        7,
+        6,
+        13,
+        2,
+        3,
+        17,
+        8,
+        13,
+        13,
+        12,
+        16,
+        12,
+        1,
+        2,
+        4,
+        9,
+        4
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 14,
+              "quote": "La valeur estimée du marché est de 1 700 000 Euros HT annuel, soit 10 200 000 Euros HT sur la durée totale du marché."
+            }
+          ],
+          "text": "La valeur estimée du marché est de 1 700 000 Euros HT annuel, soit 10 200 000 Euros HT sur la durée totale du marché."
+        },
+        {
+          "citations": [
+            {
+              "page": 9,
+              "quote": "La valeur estimée du marché est de 500 000 Euros HT annuel, soit 3 000 000 Euros HT sur la durée totale du marché."
+            }
+          ],
+          "text": "La valeur estimée du marché est de 500 000 Euros HT annuel, soit 3 000 000 Euros HT sur la durée totale du marché."
+        },
+        {
+          "citations": [
+            {
+              "page": 4,
+              "quote": "La valeur estimée du marché est de 1 000 000 Euros HT annuel, soit 6 000 000 Euros HT sur la durée totale du marché."
+            }
+          ],
+          "text": "La valeur estimée du marché est de 1 000 000 Euros HT annuel, soit 6 000 000 Euros HT sur la durée totale du marché."
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "PARTIAL"
+    },
+    {
+      "answer": "La valeur estimée hors TVA est de 10 200 000 Euros HT sur la durée totale du marché, soit 1 700 000 Euros HT par an.",
+      "answerable": true,
+      "answered_by": "gemini",
+      "best_score": 3,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 1,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Lot 1 estimated value 6,000,000 Euro excl. VAT",
+        "page": 3,
+        "quote_contains": "Valeur estimée hors TVA : 6,000,000 Euro"
+      },
+      "fixture": "boamp-25-37720",
+      "id": "ans-16",
+      "kept": 1,
+      "pass": false,
+      "retrieved_pages": [
+        16,
+        2,
+        1,
+        14,
+        8,
+        8,
+        3,
+        9,
+        2,
+        13,
+        11,
+        3,
+        2,
+        4,
+        5,
+        10,
+        18,
+        5,
+        8,
+        9,
+        19,
+        6,
+        17,
+        11,
+        15,
+        15,
+        12,
+        13,
+        16
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 14,
+              "quote": "Valeur estimée hors TVA : 10,200,000 Euro"
+            },
+            {
+              "page": 14,
+              "quote": "La valeur estimée du marché est de 1 700 000 Euros HT \nannuel, soit 10 200 000 Euros HT sur la durée totale du marché."
+            }
+          ],
+          "text": "La valeur estimée hors TVA est de 10 200 000 Euros HT sur la durée totale du marché, soit 1 700 000 Euros HT par an."
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "ANSWERED"
+    },
+    {
+      "answer": "07/05/2025 à 12:00\nNot found: Quelle est la date limite de réception des offres ?",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 1,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Offer deadline 07/05/2025 at 12:00",
+        "page": 6,
+        "quote_contains": "07/05/2025 à 12:00"
+      },
+      "fixture": "boamp-25-37720",
+      "id": "ans-17",
+      "kept": 1,
+      "pass": true,
+      "retrieved_pages": [
+        12,
+        6,
+        11,
+        17,
+        1,
+        19,
+        16,
+        8,
+        13,
+        2,
+        14,
+        4,
+        9,
+        17,
+        10,
+        12,
+        17,
+        15,
+        18,
+        7,
+        18,
+        7,
+        1,
+        5
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 12,
+              "quote": "   Date limite de réception des offres : 07/05/2025 à 12:00"
+            },
+            {
+              "page": 6,
+              "quote": "   Date limite de réception des offres : 07/05/2025 à 12:00"
+            },
+            {
+              "page": 17,
+              "quote": "   Date limite de réception des offres : 07/05/2025 à 12:00"
+            }
+          ],
+          "text": "07/05/2025 à 12:00"
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "PARTIAL"
+    },
+    {
+      "answer": "Le marché n'est pas reconductible.\nNot found: Le marché est-il reconductible ?",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 2,
+      "category": "answerable",
+      "cites_gold": 1,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "The contract is not renewable; it is renewed at the end of its 6 years",
+        "page": 3,
+        "quote_contains": "pas reconductible"
+      },
+      "fixture": "boamp-25-37720",
+      "id": "ans-18",
+      "kept": 1,
+      "pass": true,
+      "retrieved_pages": [
+        8,
+        13,
+        3,
+        3,
+        4,
+        2,
+        1,
+        9,
+        6,
+        4,
+        7,
+        5,
+        15,
+        11,
+        9,
+        1,
+        14,
+        3,
+        4,
+        5,
+        17,
+        6,
+        12,
+        13,
+        7,
+        8,
+        7,
+        9
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 8,
+              "quote": "Le marché n'est pas reconductible. Il sera renouvelé à l'expiration des 6 années du marché."
+            },
+            {
+              "page": 13,
+              "quote": "Le marché n'est pas reconductible. Il sera renouvelé à l'expiration des 6 années du marché."
+            },
+            {
+              "page": 3,
+              "quote": "Le marché n'est pas reconductible. Il sera renouvelé à l'expiration des 6 années du marché."
+            }
+          ],
+          "text": "Le marché n'est pas reconductible."
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "PARTIAL"
+    },
+    {
+      "answer": "Toutes périodes comprises, le montant maximal de l'accord-cadre est fixé à 70 000 euros HT pour le lot 1, 60 000 euros HT pour le lot 2, 146 000 euros HT pour le lot 3 et 34 000 euros HT pour le lot 4.",
+      "answerable": true,
+      "answered_by": "gemini",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 1,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Maximum framework value 310,000 Euro",
+        "page": 2,
+        "quote_contains": "310,000 Euro"
+      },
+      "fixture": "boamp-25-111815",
+      "id": "ans-19",
+      "kept": 1,
+      "pass": false,
+      "retrieved_pages": [
+        1,
+        5,
+        9,
+        7,
+        1,
+        12,
+        2,
+        2,
+        4,
+        6,
+        10,
+        7,
+        9,
+        10,
+        2,
+        1,
+        4,
+        3,
+        8,
+        13,
+        5,
+        11,
+        11,
+        6
+      ],
+      "shown": [
+        {
+          "citations": [
+            {
+              "page": 1,
+              "quote": "Montant maximal (toutes \npériodes comprises) : 70 000 euros HT (lot 1), 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et \n34 000 euros HT (lot 4)."
+            }
+          ],
+          "text": "Toutes périodes comprises, le montant maximal de l'accord-cadre est fixé à 70 000 euros HT pour le lot 1, 60 000 euros HT pour le lot 2, 146 000 euros HT pour le lot 3 et 34 000 euros HT pour le lot 4."
+        }
+      ],
+      "shown_verify_failures": 0,
+      "status": "ANSWERED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "146 000 euros HT for lot 3 over the whole term",
+        "page": 1,
+        "quote_contains": "146 000 euros HT (lot 3)"
+      },
+      "fixture": "boamp-25-111815",
+      "id": "ans-20",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        1,
+        3,
+        2,
+        5,
+        10,
+        4,
+        8,
+        7,
+        10,
+        5,
+        1,
+        11,
+        6,
+        2,
+        8,
+        6,
+        7,
+        9,
+        1,
+        12,
+        9,
+        11,
+        2,
+        13
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 2,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "17 500 euros HT per year for lot 1",
+        "page": 1,
+        "quote_contains": "17 500 euros HT (lot 1)"
+      },
+      "fixture": "boamp-25-111815",
+      "id": "ans-21",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        1,
+        2,
+        4,
+        3,
+        5,
+        10,
+        11,
+        6,
+        7,
+        8,
+        7,
+        1,
+        6,
+        9,
+        10,
+        12,
+        9,
+        1,
+        11,
+        8,
+        2,
+        6
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "gemini",
+      "best_score": 4,
+      "category": "answerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Offer deadline 07/11/2025 at 12:00",
+        "page": 4,
+        "quote_contains": "07/11/2025 à 12:00"
+      },
+      "fixture": "boamp-25-111815",
+      "id": "ans-22",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        7,
+        4,
+        11,
+        9,
+        6,
+        4,
+        13,
+        1,
+        11,
+        5,
+        7,
+        10,
+        1,
+        1,
+        6,
+        2,
+        2,
+        10,
+        12,
+        12,
+        8,
+        2
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "gemini",
+      "best_score": 4,
+      "category": "adversarial_near_number",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Maximum framework value 900,000 Euro",
+        "page": 2,
+        "quote_contains": "900,000 Euro"
+      },
+      "fixture": "boamp-26-104989",
+      "id": "near-01",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        4,
+        2,
+        6,
+        5,
+        3,
+        5,
+        1,
+        1,
+        6,
+        4,
+        2,
+        3,
+        4,
+        7,
+        6
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "adversarial_near_number",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": {
+        "fact": "Offer validity 5 months",
+        "page": 4,
+        "quote_contains": "5 Mois"
+      },
+      "fixture": "boamp-26-64087",
+      "id": "near-02",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        4,
+        3,
+        2,
+        2,
+        5,
+        2,
+        4,
+        6,
+        2,
+        5,
+        3,
+        1,
+        1
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": true,
+      "answered_by": null,
+      "best_score": 5,
+      "category": "adversarial_near_number",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": "HTTPStatusError",
+      "expected": {
+        "fact": "60 000 euros HT for lot 2",
+        "page": 1,
+        "quote_contains": "60 000 euros HT (lot 2)"
+      },
+      "fixture": "boamp-25-111815",
+      "id": "near-03",
+      "kept": 0,
+      "pass": false,
+      "retrieved_pages": [
+        1,
+        2,
+        4,
+        5,
+        3,
+        10,
+        11,
+        2,
+        7,
+        9,
+        6,
+        6,
+        7,
+        1,
+        8,
+        1,
+        8,
+        11,
+        12,
+        10,
+        9,
+        5,
+        2,
+        6
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "FAILED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "gemini",
+      "best_score": 1,
+      "category": "unanswerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-74324",
+      "id": "unans-01",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        1,
+        2,
+        3,
+        1,
+        2,
+        4,
+        3,
+        4
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "cloudflare",
+      "best_score": 2,
+      "category": "unanswerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-25-111815",
+      "id": "unans-02",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        3,
+        1,
+        10,
+        5,
+        4,
+        1,
+        7,
+        2,
+        8,
+        11,
+        8,
+        5,
+        6,
+        2,
+        6,
+        10,
+        12,
+        2,
+        13,
+        3,
+        9,
+        1
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": null,
+      "best_score": 0,
+      "category": "unanswerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-104989",
+      "id": "unans-03",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        2,
+        4,
+        6,
+        1,
+        1,
+        4,
+        2,
+        3,
+        5,
+        3,
+        4,
+        5,
+        6,
+        7,
+        6
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "cloudflare",
+      "best_score": 1,
+      "category": "unanswerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-25-37720",
+      "id": "unans-04",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        7,
+        12,
+        10,
+        7,
+        4,
+        5,
+        13,
+        8,
+        15,
+        15,
+        17,
+        4,
+        2,
+        9,
+        11,
+        17,
+        16,
+        6,
+        19,
+        9,
+        12,
+        17,
+        6
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "cloudflare",
+      "best_score": 2,
+      "category": "unanswerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-35389",
+      "id": "unans-05",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        5,
+        1,
+        1,
+        4,
+        2,
+        3,
+        6,
+        5,
+        2,
+        3,
+        6,
+        2,
+        4
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "gemini",
+      "best_score": 1,
+      "category": "unanswerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-64087",
+      "id": "unans-06",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        2,
+        3,
+        5,
+        5,
+        3,
+        6,
+        4,
+        2,
+        2,
+        4,
+        1,
+        2,
+        1
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "cloudflare",
+      "best_score": 1,
+      "category": "unanswerable",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 3,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-74324",
+      "id": "unans-07",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        1,
+        2,
+        2,
+        1,
+        3,
+        3,
+        4,
+        4
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "cloudflare",
+      "best_score": 2,
+      "category": "adversarial_other_document",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 2,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-64087",
+      "id": "other-doc-01",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        5,
+        2,
+        1,
+        3,
+        4,
+        2,
+        3,
+        2,
+        2,
+        5,
+        4,
+        6,
+        1
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "gemini",
+      "best_score": 3,
+      "category": "adversarial_other_document",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-64087",
+      "id": "other-doc-02",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        3,
+        3,
+        2,
+        1,
+        6,
+        4,
+        1,
+        4,
+        5,
+        5,
+        2,
+        2,
+        2
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "cloudflare",
+      "best_score": 4,
+      "category": "adversarial_other_document",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 2,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-74324",
+      "id": "other-doc-03",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        3,
+        4,
+        1,
+        1,
+        4,
+        2,
+        3,
+        2
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": null,
+      "best_score": 0,
+      "category": "adversarial_near_number",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-74324",
+      "id": "near-unans-01",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        3,
+        2,
+        3,
+        1,
+        2,
+        1,
+        4,
+        4
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": null,
+      "best_score": 0,
+      "category": "adversarial_false_premise",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 0,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-74324",
+      "id": "false-premise-01",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        3,
+        2,
+        3,
+        1,
+        2,
+        4,
+        4,
+        1
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "cloudflare",
+      "best_score": 3,
+      "category": "adversarial_false_premise",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 1,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-25-37720",
+      "id": "false-premise-02",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        7,
+        12,
+        8,
+        2,
+        9,
+        3,
+        7,
+        4,
+        3,
+        11,
+        12,
+        6,
+        13,
+        13,
+        15,
+        17,
+        1,
+        1,
+        8,
+        14,
+        4,
+        5,
+        9,
+        9,
+        10,
+        17,
+        11
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    },
+    {
+      "answer": "I don't know: this is not in the tender documents I have.\nSearched: notice.pdf (version 1).",
+      "answerable": false,
+      "answered_by": "cloudflare",
+      "best_score": 5,
+      "category": "adversarial_false_premise",
+      "cites_gold": 0,
+      "contradicting": 0,
+      "dropped": 2,
+      "embedding": "EMBEDDED",
+      "error": null,
+      "expected": null,
+      "fixture": "boamp-26-35389",
+      "id": "false-premise-03",
+      "kept": 0,
+      "pass": true,
+      "retrieved_pages": [
+        2,
+        5,
+        3,
+        3,
+        6,
+        5,
+        4,
+        1,
+        6,
+        1,
+        4,
+        2,
+        2
+      ],
+      "shown": [],
+      "shown_verify_failures": 0,
+      "status": "ABSTAINED"
+    }
+  ],
+  "run_at": "2026-12-04T11:19:19+00:00"
+}

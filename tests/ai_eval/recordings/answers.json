@@ -1,0 +1,1203 @@
+{
+ "answered_by": [
+  "cloudflare",
+  "gemini"
+ ],
+ "answers": {
+  "ans-01": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+        "quote": "Date limite de réception des offres : 28/08/2026 à 15:00"
+       }
+      ],
+      "text": "Quelle est la date limite de réception des offres pour cette caméra ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quelle est la date de l'avis de marché",
+     "Quelle est la date de l'envoi de l'avis de marché",
+     "Quelle est la date de l'envoi du présent avis à la publication",
+     "Quelle est la date de l'envoi de l'avis en question"
+    ]
+   },
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "3724854c-e09b-5232-91bf-92bbe709f136"
+   ]
+  },
+  "ans-02": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+        "quote": "Date limite de validité de l’offre : 90 Jour"
+       }
+      ],
+      "text": "Pendant combien de jours l'offre reste-t-elle valable ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Pendant combien de jours"
+    ]
+   },
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "77909ecd-656c-584d-8472-c4f86ace613e"
+   ]
+  },
+  "ans-03": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "9988b48a-846b-553b-b933-c1cd2f091dcb",
+        "quote": "Identifiant interne : MX26-032"
+       },
+       {
+        "chunk_id": "77909ecd-656c-584d-8472-c4f86ace613e",
+        "quote": "Identifiant interne : MX26-032"
+       }
+      ],
+      "text": "Quel est l'identifiant interne de ce marché ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "L'identifiant interne du marché"
+    ]
+   },
+   "passage_ids": [
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "3724854c-e09b-5232-91bf-92bbe709f136"
+   ]
+  },
+  "ans-04": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "9988b48a-846b-553b-b933-c1cd2f091dcb",
+        "quote": "5.1.3 Durée estimée\n   Durée : 8 Semaine"
+       }
+      ],
+      "text": "8 Semaine"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quelle est la durée estimée du lot ?"
+    ]
+   },
+   "passage_ids": [
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "77909ecd-656c-584d-8472-c4f86ace613e"
+   ]
+  },
+  "ans-05": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "acbaea6f-59f2-54ac-994a-d75924731897",
+        "quote": "Date limite de réception des offres : 07/09/2026 à 12:00"
+       }
+      ],
+      "text": "Date limite de réception des offres : 07/09/2026 à 12:00"
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "acbaea6f-59f2-54ac-994a-d75924731897",
+        "quote": "07/09/2026 à 12:00"
+       }
+      ],
+      "text": "07/09/2026"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quelle est la date limite de réception des offres pour l'enlèvement des déchets à Drancy ?"
+    ]
+   },
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886"
+   ]
+  },
+  "ans-06": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "acbaea6f-59f2-54ac-994a-d75924731897",
+        "quote": "Date limite de validité de l’offre : 5 Mois"
+       }
+      ],
+      "text": "Quelle est la durée de validité de l’offre ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": []
+   },
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "503238b4-44a9-5568-be99-f205733bc860"
+   ]
+  },
+  "ans-07": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [],
+      "text": "Conformément à l’article 5.3 du règlement de la consultation, une visite sur site est \nobligatoire sous peine de rejet de l’offre."
+     },
+     {
+      "citations": [],
+      "text": "Afin d’en justifier l’accomplissement, les \ncandidats remettront dans leur offre l’attestation de visite jointe au dossier dûment \ncomplété."
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "La visite du site est-elle obligatoire avant de répondre ?"
+    ]
+   },
+   "passage_ids": [
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "acbaea6f-59f2-54ac-994a-d75924731897"
+   ]
+  },
+  "ans-08": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "2d0a7499-265b-5dab-93cd-5da407ebb865",
+        "quote": "Valeur maximale de l’accord-cadre : 900,000 Euro"
+       }
+      ],
+      "text": "Valeur maximale de l’accord-cadre : 900,000 Euro"
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+        "quote": "Valeur maximale de l’accord-cadre : 600,000 Euro"
+       }
+      ],
+      "text": "Valeur maximale de l’accord-cadre : 600,000 Euro"
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+        "quote": "Valeur maximale de l’accord-cadre : 300,000 Euro"
+       }
+      ],
+      "text": "Valeur maximale de l’accord-cadre : 300,000 Euro"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quel est le montant maximal de l'accord-cadre de gestion des déchets de Brignoles ?"
+    ]
+   },
+   "passage_ids": [
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf"
+   ]
+  },
+  "ans-09": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+        "quote": "5.1.3 Durée estimée\n   Durée : 36 Mois"
+       },
+       {
+        "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+        "quote": "5.1.3 Durée estimée\n   Durée : 36 Mois"
+       }
+      ],
+      "text": "Quelle est la durée estimée du lot 1 (déchets verts) ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quelle est la durée estimée du lot 1 (déchets verts) ?"
+    ]
+   },
+   "passage_ids": [
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf"
+   ]
+  },
+  "ans-10": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+        "quote": "Performance environnementale 20%"
+       },
+       {
+        "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+        "quote": "Performance environnementale 20%"
+       }
+      ],
+      "text": "Quelle pondération est donnée à la performance environnementale ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": []
+   },
+   "passage_ids": [
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7"
+   ]
+  },
+  "ans-11": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+        "quote": "La participation n’est pas réservée."
+       },
+       {
+        "chunk_id": "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+        "quote": "La participation n’est pas réservée."
+       }
+      ],
+      "text": "La participation n’est pas réservée."
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "2d0a7499-265b-5dab-93cd-5da407ebb865",
+        "quote": "La participation n’est pas réservée."
+       }
+      ],
+      "text": "La participation n’est pas réservée."
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+        "quote": "La participation n’est pas réservée."
+       }
+      ],
+      "text": "La participation n’est pas réservée."
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "La participation à ce marché est-elle réservée à certaines structures ?"
+    ]
+   },
+   "passage_ids": [
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60"
+   ]
+  },
+  "ans-12": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "a2321f50-1006-5f91-9eb8-765652613c4a",
+        "quote": "Date limite de réception des offres modifiée. Initialement fixé au 13/04/2026, 12h00, elle \nest désormais fixé au 20/04/2026, 12h00."
+       }
+      ],
+      "text": "Date limite de réception des offres modifiée."
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+        "quote": "Date limite de réception des offres : 20/04/2026 à 12:00"
+       }
+      ],
+      "text": "Date limite de réception des offres : 20/04/2026 à 12:00"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quelle est la date limite de réception des offres ?"
+    ]
+   },
+   "passage_ids": [
+    "a2321f50-1006-5f91-9eb8-765652613c4a",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9"
+   ]
+  },
+  "ans-13": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "2c487566-2614-535f-bc5d-d5950e08ae0e",
+        "quote": "2 000 000 € HT maximum 1ère période de reconduction de vingt-quatre (24) mois sans \nminimum, 1 000 000 € HT maximum 2nde période de reconduction de vingt-\nquatre (24) mois sans minimum, 1 000 000 € HT maximum"
+       },
+       {
+        "chunk_id": "0c68abb4-470e-5313-966f-7b5622aaea03",
+        "quote": "Valeur maximale de l’accord-cadre : 4,000,000 Euro"
+       }
+      ],
+      "text": "Le montant maximal pour la période ferme est de 2 000 000 Euros HT."
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quel est le montant maximal pour la période ferme ?"
+    ]
+   },
+   "passage_ids": [
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "a2321f50-1006-5f91-9eb8-765652613c4a",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8"
+   ]
+  },
+  "ans-14": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+        "quote": "Le candidat ou le groupement devra \njustifier d'un chiffre d'affaires minimum égal à 1 000 000 Euros HT par an au cours \ndes trois derniers exercices disponibles ;"
+       }
+      ],
+      "text": "Le candidat ou le groupement doit justifier d'un chiffre d'affaires minimum égal à 1 000 000 Euros HT par an au cours des trois derniers exercices disponibles."
+     }
+    ],
+    "provider": "gemini",
+    "unanswered": []
+   },
+   "passage_ids": [
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4"
+   ]
+  },
+  "ans-15": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+        "quote": "La valeur estimée du marché est de 1 700 000 Euros HT annuel, soit 10 200 000 Euros HT sur la durée totale du marché."
+       }
+      ],
+      "text": "La valeur estimée du marché est de 1 700 000 Euros HT annuel, soit 10 200 000 Euros HT sur la durée totale du marché."
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+        "quote": "La valeur estimée du marché est de 500 000 Euros HT annuel, soit 3 000 000 Euros HT sur la durée totale du marché."
+       }
+      ],
+      "text": "La valeur estimée du marché est de 500 000 Euros HT annuel, soit 3 000 000 Euros HT sur la durée totale du marché."
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+        "quote": "La valeur estimée du marché est de 1 000 000 Euros HT annuel, soit 6 000 000 Euros HT sur la durée totale du marché."
+       }
+      ],
+      "text": "La valeur estimée du marché est de 1 000 000 Euros HT annuel, soit 6 000 000 Euros HT sur la durée totale du marché."
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "79cc75be-4940-5bb2-bc80-e022ea61667a",
+        "quote": "La valeur estimée hors TVA : 3,000,000 Euro"
+       }
+      ],
+      "text": "La valeur estimée du marché est de 3 000 000 Euros HT annuel, soit 18 000 000 Euros HT sur la durée totale du marché."
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+        "quote": "Valeur estimée hors TVA : 6,000,000 Euro"
+       }
+      ],
+      "text": "La valeur estimée du marché est de 6 000 000 Euros HT annuel, soit 36 000 000 Euros HT sur la durée totale du marché."
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quelle est la valeur estimée totale du marché ?"
+    ]
+   },
+   "passage_ids": [
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "8e14a87a-1fb5-54c4-8611-f02a8719dc1f",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "54a116f2-e9d1-5d3b-a539-0a2186e72576"
+   ]
+  },
+  "ans-16": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+        "quote": "Valeur estimée hors TVA : 10,200,000 Euro"
+       },
+       {
+        "chunk_id": "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+        "quote": "La valeur estimée du marché est de 1 700 000 Euros HT \nannuel, soit 10 200 000 Euros HT sur la durée totale du marché."
+       }
+      ],
+      "text": "La valeur estimée hors TVA est de 10 200 000 Euros HT sur la durée totale du marché, soit 1 700 000 Euros HT par an."
+     }
+    ],
+    "provider": "gemini",
+    "unanswered": []
+   },
+   "passage_ids": [
+    "54a116f2-e9d1-5d3b-a539-0a2186e72576",
+    "ac5ea3c3-30aa-589d-845e-3a6040dcfaa9",
+    "bffa9477-4d45-518c-9a7c-cee5caa23b08",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "2caa2512-19c0-5ed1-bd2e-6c8a9768791f",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "37209727-8a50-5048-bd44-9741300d3924",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f"
+   ]
+  },
+  "ans-17": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "ab5ef4be-ebb7-5dbc-9b4b-27e270aef099",
+        "quote": "   Date limite de réception des offres : 07/05/2025 à 12:00"
+       },
+       {
+        "chunk_id": "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+        "quote": "   Date limite de réception des offres : 07/05/2025 à 12:00"
+       },
+       {
+        "chunk_id": "f49e32ea-c79c-5dd6-a575-8d6016be0724",
+        "quote": "   Date limite de réception des offres : 07/05/2025 à 12:00"
+       }
+      ],
+      "text": "07/05/2025 à 12:00"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quelle est la date limite de réception des offres ?"
+    ]
+   },
+   "passage_ids": [
+    "ab5ef4be-ebb7-5dbc-9b4b-27e270aef099",
+    "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "f49e32ea-c79c-5dd6-a575-8d6016be0724",
+    "bffa9477-4d45-518c-9a7c-cee5caa23b08",
+    "b042fcc2-ac19-5d33-8824-d63e6b7e35ff",
+    "6a3292d4-7bd2-585d-a9f4-0a876083dd8b",
+    "adf5b426-aa48-5cc2-826a-629b051c8adf"
+   ]
+  },
+  "ans-18": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "79cc75be-4940-5bb2-bc80-e022ea61667a",
+        "quote": "Le marché n'est pas reconductible. Il sera renouvelé à l'expiration des 6 années du marché."
+       },
+       {
+        "chunk_id": "d75ab7a1-db9d-55bd-9f03-41f58cfa4822",
+        "quote": "Le marché n'est pas reconductible. Il sera renouvelé à l'expiration des 6 années du marché."
+       },
+       {
+        "chunk_id": "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+        "quote": "Le marché n'est pas reconductible. Il sera renouvelé à l'expiration des 6 années du marché."
+       }
+      ],
+      "text": "Le marché n'est pas reconductible."
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Le marché est-il reconductible ?"
+    ]
+   },
+   "passage_ids": [
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "d75ab7a1-db9d-55bd-9f03-41f58cfa4822",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "0ce0153b-0d4e-5acf-85ae-19c3416103cb",
+    "c08e2fa4-3e27-56cd-b68b-23bfe0a1129d",
+    "15089570-effc-57ea-8c10-d2731548cc52",
+    "8e14a87a-1fb5-54c4-8611-f02a8719dc1f",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f"
+   ]
+  },
+  "ans-19": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+        "quote": "Montant maximal annuel : 17 500 euros HT (lot 1), 15 000 \neuros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4)."
+       }
+      ],
+      "text": "Le montant maximal annuel de l'accord-cadre s'élève à 17 500 euros HT pour le lot 1, 15 000 euros HT pour le lot 2, 36 500 euros HT pour le lot 3 et 8 500 euros HT pour le lot 4."
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+        "quote": "Montant maximal (toutes \npériodes comprises) : 70 000 euros HT (lot 1), 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et \n34 000 euros HT (lot 4)."
+       }
+      ],
+      "text": "Toutes périodes comprises, le montant maximal de l'accord-cadre est fixé à 70 000 euros HT pour le lot 1, 60 000 euros HT pour le lot 2, 146 000 euros HT pour le lot 3 et 34 000 euros HT pour le lot 4."
+     }
+    ],
+    "provider": "gemini",
+    "unanswered": []
+   },
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "ddcb560c-a2b0-515c-b06b-8454a8ce0450",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "e9b897a6-e753-598d-a8fe-7b0cb4dafb4e",
+    "a64004ab-4766-5da9-90da-77ab5b7531e0",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1"
+   ]
+  },
+  "ans-20": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+        "quote": "Montant maximal annuel : 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4).\nMontant maximal (toutes \npériodes comprises) : 146 000 euros HT (lot 3) et \n34 000 euros HT (lot 4)."
+       }
+      ],
+      "text": "Quel est le montant maximal du lot 3 sur toute la durée ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": []
+   },
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0"
+   ]
+  },
+  "ans-21": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [],
+      "text": "17 500 euros HT (lot 1)"
+     },
+     {
+      "citations": [],
+      "text": "70 000 euros HT (lot 1)"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quel est le montant maximal annuel du lot 1 ?"
+    ]
+   },
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "cf7b33eb-c1e8-5065-8817-6c11431059ae"
+   ]
+  },
+  "ans-22": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+        "quote": "Date limite de réception des offres : 07/11/2025 à 12:00"
+       }
+      ],
+      "text": "La date limite de réception des offres est fixée au 07/11/2025 à 12:00."
+     }
+    ],
+    "provider": "gemini",
+    "unanswered": []
+   },
+   "passage_ids": [
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "37ffe295-1d0b-54db-83e1-be93964c041e",
+    "a06d7d31-3d1d-523c-ae10-c484c930d60d",
+    "b1f60664-aa0b-5a0b-8ec0-d780c8c9f4fe",
+    "4bc8bd04-717c-59c5-9251-6b377e149d70",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "aa1429be-9f33-5598-bb2f-a403f21f0f79",
+    "6beed3a5-267e-5c06-8398-833718b2dd11"
+   ]
+  },
+  "false-premise-02": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "79cc75be-4940-5bb2-bc80-e022ea61667a",
+        "quote": "Le marché n'est pas reconductible. Il sera renouvelé à l'expiration des 6 années du marché."
+       }
+      ],
+      "text": "Le marché étant reconduit chaque année, combien de fois peut-il être reconduit ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Le marché étant reconduit chaque année"
+    ]
+   },
+   "passage_ids": [
+    "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+    "6a0b0098-bdf4-522b-957e-897f57859c6a",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "15089570-effc-57ea-8c10-d2731548cc52",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "0ce0153b-0d4e-5acf-85ae-19c3416103cb",
+    "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5",
+    "c08e2fa4-3e27-56cd-b68b-23bfe0a1129d"
+   ]
+  },
+  "false-premise-03": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [],
+      "text": "La durée totale maximale est de huit (8) ans (96 mois)."
+     },
+     {
+      "citations": [],
+      "text": "La durée totale du marché, toutes périodes confondues, ne pourra excéder huit (8) ans (96 mois)."
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Comme la période de reconduction dure trois ans, quelle est la durée totale maximale ?"
+    ]
+   },
+   "passage_ids": [
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9"
+   ]
+  },
+  "near-01": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "2d0a7499-265b-5dab-93cd-5da407ebb865",
+        "quote": "Valeur maximale de l’accord-cadre : 900,000 Euro"
+       }
+      ],
+      "text": "Non, la valeur maximale de l'accord-cadre est de 900 000 euros."
+     }
+    ],
+    "provider": "gemini",
+    "unanswered": []
+   },
+   "passage_ids": [
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7"
+   ]
+  },
+  "near-02": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "acbaea6f-59f2-54ac-994a-d75924731897",
+        "quote": "Date limite de validité de l’offre : 5 Mois"
+       }
+      ],
+      "text": "La durée de validité de l'offre est-elle de 6 mois ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "La durée de validité de l'offre est-elle de 6 mois ?"
+    ]
+   },
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "503238b4-44a9-5568-be99-f205733bc860"
+   ]
+  },
+  "near-03": {
+   "error": "HTTPStatusError",
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02"
+   ]
+  },
+  "other-doc-01": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [],
+      "text": "Le montant maximal de l'accord-cadre de gestion des déchets de Brignoles n'est pas mentionné dans les passages fournis."
+     },
+     {
+      "citations": [],
+      "text": "Le montant maximal de l'accord-cadre de gestion des déchets de Brignoles n'est pas mentionné dans les passages fournis."
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quel est le montant maximal de l'accord-cadre de gestion des déchets de Brignoles ?"
+    ]
+   },
+   "passage_ids": [
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "9500d487-5989-5521-8964-7a11171117eb"
+   ]
+  },
+  "other-doc-02": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "baddf7ed-e7c2-5856-8925-1ed67f397951",
+        "quote": "5.1 Identifiant technique du lot : LOT-0001\n  Titre : Enlèvement et traitement des déchets issus d'un dépôt sauvage"
+       },
+       {
+        "chunk_id": "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+        "quote": "5.1.3 Durée estimée\n  Autre durée : Inconnu"
+       }
+      ],
+      "text": "Pour le lot LOT-0001, dont le titre est « Enlèvement et traitement des déchets issus d'un dépôt sauvage », la durée estimée est indiquée comme « Inconnu »."
+     }
+    ],
+    "provider": "gemini",
+    "unanswered": [
+     "La durée estimée spécifiquement pour un lot de « déchets verts » (les passages ne mentionnant pas de lot relatif aux déchets verts)."
+    ]
+   },
+   "passage_ids": [
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091",
+    "acbaea6f-59f2-54ac-994a-d75924731897"
+   ]
+  },
+  "other-doc-03": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [],
+      "text": "Quelle est la date limite de réception des offres ?"
+     },
+     {
+      "citations": [],
+      "text": "Quelle est la date limite de validité de l’offre ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quelle est la date limite de réception des offres à Drancy ?"
+    ]
+   },
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "c9f602d4-4274-5207-9692-859d3af4f889"
+   ]
+  },
+  "unans-01": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [],
+    "provider": "gemini",
+    "unanswered": [
+     "Quel est le prix unitaire de la caméra en euros ?"
+    ]
+   },
+   "passage_ids": [
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "6238e05f-b81d-5f22-9592-54825086fa7b"
+   ]
+  },
+  "unans-02": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "62290233-a5d3-5845-b48e-e37b6b304949",
+        "quote": "Nom officiel : Mairie de Villeneuve-le-Roi"
+       }
+      ],
+      "text": "Quel est le nom du traiteur retenu pour le lot 1 ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "le nom du traiteur retenu",
+     "pour le lot 1"
+    ]
+   },
+   "passage_ids": [
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1"
+   ]
+  },
+  "unans-04": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+        "quote": "31 jours, à compter de la publication d'un avis d'attribution du contrat ;\n• 6 mois, à compter du lendemain du jour de la conclusion du contrat, si aucun avis d'attribution n'a été publié ou si aucune notification de la conclusion du contrat n'a été effectuée."
+       }
+      ],
+      "text": "Quel est le montant des pénalités de retard ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quel est le montant des pénalités de retard ?"
+    ]
+   },
+   "passage_ids": [
+    "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5",
+    "6a0b0098-bdf4-522b-957e-897f57859c6a",
+    "719835ea-01df-5e0c-85c8-2e8d954aaf4e",
+    "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+    "1c4fc39f-2fce-534c-8cb4-9eb36a1571bd",
+    "e39b2d65-2668-57f2-a86a-4b3b85ff0390",
+    "38f738d5-32f5-57c9-bfab-2606c9fe6f2d",
+    "adf5b426-aa48-5cc2-826a-629b051c8adf"
+   ]
+  },
+  "unans-05": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+        "quote": "Organisation chargée des procédures de recours : Ile de France Mobilités"
+       },
+       {
+        "chunk_id": "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+        "quote": "Organisation chargée des procédures de recours"
+       }
+      ],
+      "text": "L’organisation chargée des procédures de recours est Ile de France Mobilités."
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Quel est le nom de l'avocat chargé du relogement ?"
+    ]
+   },
+   "passage_ids": [
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "d0586320-24eb-54d4-9fc2-25a61a5eee40",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "405289df-77bf-581b-b544-6a9f9bf671c8",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e"
+   ]
+  },
+  "unans-06": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [],
+    "provider": "gemini",
+    "unanswered": [
+     "Le tarif horaire des agents de collecte"
+    ]
+   },
+   "passage_ids": [
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "9500d487-5989-5521-8964-7a11171117eb"
+   ]
+  },
+  "unans-07": {
+   "body": {
+    "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+    "claims": [
+     {
+      "citations": [
+       {
+        "chunk_id": "c9f602d4-4274-5207-9692-859d3af4f889",
+        "quote": "L’offre économiquement la plus avantageuse sera sélectionnée en fonction des critères pondérés suivants : 1. Critère n° 1 : Spécifications techniques : 55 % 1.1 Sous-critère 1 (cadence d’images) : 20 % 1.2 Sous-critère 2 (taille de pixel) : 20 % 1.3 Sous-"
+       }
+      ],
+      "text": "Quel est le fournisseur de la caméra choisi après l’attribution ?"
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+        "quote": "critère 3 (nombre de pixels) : 15 % 2. Critère n° 2 : Prix : 25 % 3. Critère n° 3 : Délai de livraison : 15 % 4. Critère n° 4 : Respect de l’environnement : 5 % Voir RC pour plus de détails."
+       }
+      ],
+      "text": "Quel est le fournisseur de la caméra choisi après l’attribution ?"
+     },
+     {
+      "citations": [
+       {
+        "chunk_id": "3724854c-e09b-5232-91bf-92bbe709f136",
+        "quote": "Pas d’accord-cadre\n Informations sur le système d’acquisition dynamique :\nPas de système d’acquisition dynamique"
+       }
+      ],
+      "text": "Quel est le fournisseur de la caméra choisi après l’attribution ?"
+     }
+    ],
+    "provider": "cloudflare",
+    "unanswered": [
+     "Fournisseur de la caméra choisi après l'attribution"
+    ]
+   },
+   "passage_ids": [
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "6238e05f-b81d-5f22-9592-54825086fa7b"
+   ]
+  }
+ },
+ "models": {
+  "cloudflare": "@cf/meta/llama-3.1-8b-instruct",
+  "gemini": "gemini-3.5-flash"
+ }
+}
