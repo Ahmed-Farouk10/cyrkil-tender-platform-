@@ -18,6 +18,7 @@ from app.modules.audit.router import router as audit_router
 from app.modules.costing.router import router as costing_router
 from app.modules.diff.router import router as diff_router
 from app.modules.governance.router import router as governance_router
+from app.modules.organisations.router import router as organisations_router
 from app.modules.items.router import router as items_router
 from app.modules.partners.router import router as partners_router
 from app.modules.readiness.router import router as readiness_router
@@ -103,6 +104,7 @@ def create_app() -> FastAPI:
     application.include_router(private_requests_router)
     application.include_router(document_qa_router)
     application.include_router(bid_inputs_router)
+    application.include_router(organisations_router)
     return application
 
 

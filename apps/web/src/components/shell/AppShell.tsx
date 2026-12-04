@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, ty
 import {
   BarChart3,
   Bell,
+  Building2,
   ChevronDown,
   CircleHelp,
   Cpu,
@@ -35,7 +36,7 @@ import type { DemoActor, Locale, TenderSummaryItem } from "@/lib/types";
 const NAV_GROUPS: Array<{ heading: string; items: Array<[WorkspaceTab, typeof List]> }> = [
   { heading: "nav.find", items: [["tenders", List], ["search", Search], ["countries", Globe]] },
   { heading: "nav.current", items: [["workspace", FileSearch], ["sourcing", Scale], ["governance", ShieldCheck]] },
-  { heading: "nav.research", items: [["market", BarChart3], ["ai-lab", Cpu], ["ai-quality", Gauge]] },
+  { heading: "nav.research", items: [["market", BarChart3], ["companies", Building2], ["ai-lab", Cpu], ["ai-quality", Gauge]] },
 ];
 
 const HELP_STEPS: Array<{ tab: WorkspaceTab; key: string }> = [
@@ -137,7 +138,15 @@ function ThemeButton({ testId, className }: { testId?: string; className?: strin
   );
 }
 
-function UserMenu({ actor, onManageUsers }: { actor: DemoActor | null; onManageUsers: () => void }) {
+function UserMenu({
+  actor,
+  onManageUsers,
+  onOpenOwnCompany,
+}: {
+  actor: DemoActor | null;
+  onManageUsers: () => void;
+  onOpenOwnCompany: () => void;
+}) {
   const { locale, t } = useI18n();
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -199,6 +208,18 @@ function UserMenu({ actor, onManageUsers }: { actor: DemoActor | null; onManageU
           </div>
         ) : null}
         <div className="pt-1">
+          <button
+            type="button"
+            data-testid="our-company-btn"
+            onClick={() => {
+              menuRef.current?.hidePopover();
+              onOpenOwnCompany();
+            }}
+            className={cx(NAV_ITEM, NAV_IDLE)}
+          >
+            <Building2 className="h-4 w-4 text-muted" aria-hidden="true" />
+            {t("header.ourCompany")}
+          </button>
           {actor?.role === "AUTHORIZED_SIGNATORY" ? (
             <button
               type="button"
@@ -237,6 +258,8 @@ interface AppShellProps {
   onSelectTender?: (tenderId: string) => void;
   /** Opens a tender's workspace, as the tender list does. Used by the command palette. */
   onOpenTender: (tenderId: string) => void;
+  /** Opens our company's file in the Companies view. */
+  onOpenOwnCompany: () => void;
   refreshKey: number;
   actor: DemoActor | null;
   children: ReactNode;
@@ -271,6 +294,7 @@ export function AppShell({
   tenders = [],
   onSelectTender,
   onOpenTender,
+  onOpenOwnCompany,
   refreshKey,
   actor,
   children,
@@ -388,7 +412,7 @@ export function AppShell({
                 </span>
               ) : null}
             </Button>
-            <UserMenu actor={actor} onManageUsers={() => setUsersOpen(true)} />
+            <UserMenu actor={actor} onManageUsers={() => setUsersOpen(true)} onOpenOwnCompany={onOpenOwnCompany} />
           </div>
         </header>
 
