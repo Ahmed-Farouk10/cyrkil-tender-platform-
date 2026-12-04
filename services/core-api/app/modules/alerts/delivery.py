@@ -27,6 +27,17 @@ def summarize(event: OutboxEvent, tender: Tender | None) -> str:
     return " | ".join(parts).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+async def send_message(url: str, body: dict[str, Any]) -> str | None:
+    """POST a Slack or Teams message body; None on success, else a short code that never contains the URL."""
+    try:
+        async with asyncio.timeout(SEND_TIMEOUT_SECONDS):
+            async with httpx.AsyncClient(timeout=SEND_TIMEOUT_SECONDS) as client:
+                response = await client.post(url, json=body)
+    except Exception as exc:
+        return type(exc).__name__[:200]
+    return None if response.is_success else f"HTTP {response.status_code}"
+
+
 async def send_webhook(url: str, summary: str, event: dict[str, Any]) -> str | None:
     """POST the event; return None on success, else a short error that never contains the URL."""
     try:

@@ -224,7 +224,8 @@ async def test_no_webhook_url_reports_disabled_and_changes_nothing(
     monkeypatch.setattr(settings, "outbox_webhook_url", "")
     await _add_events(tenant)
     async with _client() as client:
-        assert (await client.post(URL, headers=AUTH)).json() == {"delivery": "disabled"}
+        # Routed matches still go out without a default webhook, so the counts are reported; none were sent here.
+        assert (await client.post(URL, headers=AUTH)).json() == {"delivery": "disabled", "delivered": 0, "failed": 0}
         alerts = await client.get(f"/api/v1/tenders/{uuid4()}/alerts", headers={"X-Tenant-ID": str(tenant)})
     assert alerts.json()["delivery"] == "disabled"
     (event,) = await _events(tenant)

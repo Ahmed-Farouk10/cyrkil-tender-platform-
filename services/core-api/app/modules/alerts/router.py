@@ -74,12 +74,13 @@ def require_dispatch_token(authorization: str | None = Header(default=None)) -> 
     dependencies=[Depends(require_dispatch_token)],
 )
 async def dispatch_outbox(session: AsyncSession = Depends(get_db_session)) -> OutboxDispatchResponse:
-    """Deliver due PENDING outbox events of all tenants to the configured webhook."""
+    """Deliver due PENDING outbox events: routed matches to their rule's webhook, the rest to the default webhook.
+
+    Without a default webhook the rest stay pending, while routed matches still go out.
+    """
     url = webhook_url()
-    if not url:
-        return OutboxDispatchResponse(delivery="disabled")
     delivered, failed = await _alerts_service.dispatch_pending(session, url)
-    return OutboxDispatchResponse(delivery="enabled", delivered=delivered, failed=failed)
+    return OutboxDispatchResponse(delivery="enabled" if url else "disabled", delivered=delivered, failed=failed)
 
 
 @router.get("/tenders/{tender_id}/alerts", response_model=TenderAlertsResponse)

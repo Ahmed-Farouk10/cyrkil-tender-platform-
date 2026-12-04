@@ -13,6 +13,7 @@ import {
   askCyrkilLive,
   BffHttpError,
   getMarketAwards,
+  fetchLivePortalPage,
   importLiveTender,
   searchLivePortals,
   searchTenders,
@@ -20,6 +21,7 @@ import {
 import { formatMoney, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { ISO2_CODES } from "@/lib/portalNormalize";
+import { FIRST_PAGE_SIZE, isPageablePortal, pageCount, pageRange } from "@/lib/livePaging";
 import { foldText, noticeMatchesSector, SECTORS } from "@/lib/sectors";
 import { buildSavedSearchQuery } from "@/lib/savedSearches";
 import type {
@@ -46,6 +48,15 @@ function samQuotaMessage(availableAtIso: string, fr: boolean): string {
   return fr
     ? `Limite quotidienne de SAM.gov atteinte ; de nouveau disponible à ${when} UTC`
     : `SAM.gov daily limit reached; available again at ${when} UTC`;
+}
+
+/** One portal's pager state. On a SAM.gov quota error the last good page stays on screen. */
+interface PortalPageState {
+  page: number;
+  total: number;
+  items: LivePortalNotice[];
+  loading: boolean;
+  error: "SAM_QUOTA" | "FAILED" | null;
 }
 
 const searchKey = (query: string, country: string) => JSON.stringify([query, country]);
@@ -199,6 +210,9 @@ export function ClauseSearchPanel({
   const [copiedAnswer, setCopiedAnswer] = useState(false);
   const [failed, setFailed] = useState<{ portals: boolean; list: boolean }>({ portals: false, list: false });
   const [importFailed, setImportFailed] = useState<{ id: string; status: number } | null>(null);
+  // Portals the user paged; a portal not here shows the first search's notices.
+  const [portalPages, setPortalPages] = useState<Partial<Record<SourceKey, PortalPageState>>>({});
+  const pagesInFlight = useRef(new Set<SourceKey>());
 
   const filters = { sector: sectorFilter, buyer: buyerFilter };
 
@@ -211,9 +225,11 @@ export function ClauseSearchPanel({
       onSearch(trimmed, country);
       setLoading(true);
       setFailed({ portals: false, list: false });
+      setPortalPages({});
+      pagesInFlight.current.clear();
       const [localRes, liveRes] = await Promise.allSettled([
         searchTenders(trimmed, 15, { ...narrowed, country }),
-        searchLivePortals(trimmed, country, 12, narrowed),
+        searchLivePortals(trimmed, country, FIRST_PAGE_SIZE, narrowed, FIRST_PAGE_SIZE),
       ]);
       if (seq !== searchSeq.current) return; // a newer search replaced this one
 
@@ -233,6 +249,34 @@ export function ClauseSearchPanel({
     },
     [onSearch]
   );
+
+  /** Loads one numbered page of one portal and replaces that portal's list. A click while it loads is ignored. */
+  const goToPage = async (key: SourceKey, page: number, query: string, country: string) => {
+    if (pagesInFlight.current.has(key)) return;
+    pagesInFlight.current.add(key);
+    const seq = searchSeq.current;
+    setPortalPages((prev) => {
+      const before: PortalPageState = prev[key] ?? { page: 1, total: 0, items: [], loading: false, error: null };
+      return { ...prev, [key]: { ...before, loading: true, error: null } };
+    });
+    try {
+      const res = await fetchLivePortalPage(query, country, SOURCE_PORTALS[key], page);
+      if (seq !== searchSeq.current) return; // a newer search replaced this one
+      setPortalPages((prev) => {
+        const before: PortalPageState = prev[key] ?? { page: 1, total: 0, items: [], loading: false, error: null };
+        if (res.error === "SAM_QUOTA") return { ...prev, [key]: { ...before, loading: false, error: "SAM_QUOTA" } };
+        return { ...prev, [key]: { page, total: res.total, items: res.items, loading: false, error: null } };
+      });
+    } catch {
+      if (seq !== searchSeq.current) return;
+      setPortalPages((prev) => {
+        const before: PortalPageState = prev[key] ?? { page: 1, total: 0, items: [], loading: false, error: null };
+        return { ...prev, [key]: { ...before, loading: false, error: "FAILED" } };
+      });
+    } finally {
+      if (seq === searchSeq.current) pagesInFlight.current.delete(key);
+    }
+  };
 
   const runAsk = useCallback(
     async (qText: string) => {
@@ -362,6 +406,69 @@ export function ClauseSearchPanel({
   const nothingFound =
     hasResults && !loading && !failed.portals && !failed.list &&
     liveItems.length === 0 && filteredTenders.length === 0 && filteredAwards.length === 0;
+  // Search results grouped by portal in source order; a portal the user paged shows that page.
+  const liveGroups: Array<{ key: SourceKey; items: LivePortalNotice[] }> = SOURCE_KEYS.map((key) => ({
+    key,
+    items: portalPages[key]?.items ?? (liveData?.items ?? []).filter((n) => n.portal === SOURCE_PORTALS[key]),
+  })).filter((group) => group.items.length > 0 || portalPages[group.key] !== undefined);
+  const displayGroups: Array<{ key: SourceKey | null; items: LivePortalNotice[] }> =
+    mode === "ask" ? [{ key: null, items: liveItems }] : liveGroups;
+  // Paging is for the plain search: a sector or buyer filter is applied after each fetch, so pages would not add up.
+  const pagingAllowed = !sectorFilter && buyerFilter.trim() === "";
+
+  const renderGroupFooter = (key: SourceKey) => {
+    const state = portalPages[key];
+    const name = portalName(SOURCE_PORTALS[key]);
+    const total = state?.total ?? shownLive?.[`total_${key}`] ?? 0;
+    const count = pagingAllowed && shownLive && isPageablePortal(SOURCE_PORTALS[key]) ? pageCount(total) : 0;
+    const current = state?.page ?? 1;
+    const busy = state?.loading === true;
+    const go = (page: number) => {
+      if (shownLive) void goToPage(key, page, shownLive.query, shownLive.country);
+    };
+    return (
+      <>
+        {state?.error === "SAM_QUOTA" ? (
+          <p role="status" className="px-4 pb-3 text-sm text-caution sm:px-6">{t("live.samLimit")}</p>
+        ) : null}
+        {state?.error === "FAILED" ? (
+          <p role="status" className="px-4 pb-3 text-sm text-caution sm:px-6">{t("live.unavailable").replace("{portal}", name)}</p>
+        ) : null}
+        {count >= 2 ? (
+          <nav
+            aria-label={t("live.pager.label").replace("{portal}", name)}
+            data-testid={`live-pager-${key}`}
+            className="flex flex-wrap items-center gap-1 px-4 py-3 sm:px-6"
+          >
+            <Button size="sm" variant="secondary" disabled={busy || current <= 1} aria-label={t("live.pager.prev")} onClick={() => go(current - 1)}>
+              ‹
+            </Button>
+            {pageRange(current, count).map((p, i) =>
+              p === null ? (
+                <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-muted">…</span>
+              ) : (
+                <Button
+                  key={p}
+                  size="sm"
+                  variant={p === current ? "primary" : "secondary"}
+                  aria-current={p === current ? "page" : undefined}
+                  aria-label={t("live.pager.page").replace("{page}", String(p))}
+                  disabled={busy || p === current}
+                  onClick={() => go(p)}
+                >
+                  {p}
+                </Button>
+              )
+            )}
+            <Button size="sm" variant="secondary" disabled={busy || current >= count} aria-label={t("live.pager.next")} onClick={() => go(current + 1)}>
+              ›
+            </Button>
+          </nav>
+        ) : null}
+      </>
+    );
+  };
+
   const retry = (
     <Button onClick={() => void (mode === "ask" ? runAsk(question) : runSearch(query, countryFilter, filters))}>
       {fr ? "Réessayer" : "Retry"}
@@ -604,8 +711,21 @@ export function ClauseSearchPanel({
                 : "Import tender adds the notice to your tender list."
             }
           >
-            <ul className="divide-y divide-border">
-              {liveItems.map((notice) => (
+            {displayGroups.map((group) => (
+              <section key={group.key ?? "ask"} className="border-t border-border first:border-t-0">
+                {group.key ? (
+                  <p className="px-4 pt-3 text-xs font-semibold text-muted sm:px-6">{portalName(SOURCE_PORTALS[group.key])}</p>
+                ) : null}
+                {group.key && portalPages[group.key]?.loading ? (
+                  <div aria-busy="true" className="px-4 py-4 sm:px-6">
+                    <p role="status" className="sr-only">
+                      {t("live.pager.loading").replace("{portal}", portalName(SOURCE_PORTALS[group.key]))}
+                    </p>
+                    <Skeleton lines={3} className="h-16 w-full" />
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {group.items.map((notice) => (
                 <li key={notice.id} className="flex flex-col gap-3 px-4 py-4 sm:px-6 md:flex-row md:items-start md:justify-between">
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="text-sm font-semibold text-foreground">{highlightMatch(notice.title, highlight)}</p>
@@ -638,12 +758,16 @@ export function ClauseSearchPanel({
                     </span>
                   </div>
                 </li>
-              ))}
-            </ul>
+                    ))}
+                  </ul>
+                )}
+                {group.key ? renderGroupFooter(group.key) : null}
+              </section>
+            ))}
             {shownLive && answered.length > 0 ? (
               <ul className="divide-y divide-border border-t border-border text-xs">
                 {answered.map((key) => {
-                  const shown = shownLive.items.filter((n) => n.portal === SOURCE_PORTALS[key]).length;
+                  const shown = portalPages[key]?.items.length ?? shownLive.items.filter((n) => n.portal === SOURCE_PORTALS[key]).length;
                   const total = shownLive[`total_${key}`];
                   const name = portalName(SOURCE_PORTALS[key]);
                   return (

@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 import logging
+import os
 import random
 import time
 from typing import Any
@@ -13,6 +14,7 @@ from app.config import settings
 from app.core.metrics import OUTBOX_DELIVERED, OUTBOX_DELIVERY_FAILURES
 from app.db.models import OutboxEvent
 from app.modules.alerts import delivery, repository
+from app.modules.alerts.rules import FINAL_CODES, WAITING_CODES, channel_body, route_target, routed_text
 
 logger = logging.getLogger("cyrkil.outbox")
 
@@ -21,6 +23,9 @@ DISPATCH_BATCH_LIMIT = 50
 DISPATCH_BUDGET_SECONDS = 40.0
 MAX_DELIVERY_ATTEMPTS = 5
 BACKOFF_BASE_SECONDS = 300
+# A routed event waiting for its channel is re-checked this often; waiting is not a failed try.
+WAITING_RETRY_SECONDS = 3600
+ROUTED_TENDER = "ROUTED_TENDER"
 
 
 def webhook_url() -> str:
@@ -112,8 +117,27 @@ class AlertsService:
             if event is None:
                 await session.rollback()
                 continue
-            tender = await repository.get_tender(session, event.tender_id) if event.tender_id else None
-            error = await delivery.send_webhook(url, delivery.summarize(event, tender), serialize_event(event))
+            if event.event_type == ROUTED_TENDER:
+                error = await _send_routed(session, event)
+                if error in WAITING_CODES:
+                    event.last_error = error
+                    event.next_attempt_at = datetime.now(UTC) + timedelta(seconds=WAITING_RETRY_SECONDS)
+                    await session.commit()
+                    continue
+                if error in FINAL_CODES:
+                    event.status, event.last_error, event.next_attempt_at = "FAILED", error, None
+                    failed += 1
+                    OUTBOX_DELIVERY_FAILURES.inc()
+                    logger.warning("routed_delivery_refused", extra={"event_id": str(event_id), "error": error})
+                    await session.commit()
+                    continue
+            else:
+                if not url:
+                    # shortcut: with no default webhook these stay pending and can crowd the batch limit; upgrade by filtering event types in SQL.
+                    await session.rollback()
+                    continue
+                tender = await repository.get_tender(session, event.tender_id) if event.tender_id else None
+                error = await delivery.send_webhook(url, delivery.summarize(event, tender), serialize_event(event))
             if error is None:
                 event.status = "DELIVERED"
                 event.delivered_at = datetime.now(UTC)
@@ -133,3 +157,14 @@ class AlertsService:
                 logger.warning("outbox_delivery_failed", extra={"event_id": str(event_id), "error": error})
             await session.commit()
         return delivered, failed
+
+
+async def _send_routed(session: AsyncSession, event: OutboxEvent) -> str | None:
+    """Send one routed match to its rule's webhook. None when sent; else a code, and nothing was posted."""
+    rule = await repository.get_routing_rule(session, event.tenant_id, UUID(event.payload_json["rule_id"]))
+    if rule is None:
+        return "RULE_REMOVED"
+    target, code = route_target(rule.active, rule.webhook_env_key, os.environ)
+    if target is None:
+        return code
+    return await delivery.send_message(target, channel_body(rule.channel, routed_text(event.payload_json)))

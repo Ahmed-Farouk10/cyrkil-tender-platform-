@@ -628,6 +628,17 @@ export interface LivePortalNotice {
   official_url: string;
 }
 
+/** One numbered page of one portal. `error` is set when the page could not be read (SAM.gov quota). */
+export interface LivePortalPageResponse {
+  portal: string;
+  page: number;
+  page_count?: number;
+  total: number;
+  items: LivePortalNotice[];
+  error?: "SAM_QUOTA";
+  sam_available_at?: string;
+}
+
 export interface LivePortalSearchResponse {
   query: string;
   country: string;
@@ -975,6 +986,28 @@ export interface SavedSearch {
 export interface SavedSearchListResponse {
   total: number;
   items: SavedSearch[];
+}
+
+export type RoutingChannel = "SLACK" | "TEAMS";
+
+/** connection is CONNECTED, NOT_CONNECTED or URL_HOST_NOT_ALLOWED; the webhook address is never sent to the browser. */
+export interface RoutingRule {
+  id: string;
+  saved_search_id: string;
+  channel: RoutingChannel;
+  label: string;
+  webhook_env_key: string;
+  active: boolean;
+  created_at: string;
+  connection: "CONNECTED" | "NOT_CONNECTED" | "URL_HOST_NOT_ALLOWED";
+  last_status: string | null;
+  last_error: string | null;
+  last_routed_at: string | null;
+}
+
+export interface RoutingRuleListResponse {
+  total: number;
+  items: RoutingRule[];
 }
 
 export type NoticeStatus = "OPEN" | "CANCELLED" | "AWARDED" | "CLOSED";

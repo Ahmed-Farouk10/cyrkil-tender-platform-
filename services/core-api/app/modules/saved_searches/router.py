@@ -9,13 +9,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db_session
 from app.modules.alerts.router import require_dispatch_token
 from app.modules.saved_searches.schemas import (
+    CreateRoutingRuleRequest,
     CreateSavedSearchRequest,
+    DeleteRoutingRuleResponse,
     DeleteSavedSearchResponse,
     DueSavedSearchesResponse,
     RecordMatchesRequest,
     RecordMatchesResponse,
+    RoutingRuleItem,
+    RoutingRuleListResponse,
     SavedSearchItem,
     SavedSearchListResponse,
+    UpdateRoutingRuleRequest,
 )
 from app.modules.saved_searches.service import SavedSearchService
 
@@ -59,6 +64,53 @@ async def delete_saved_search(
 ) -> DeleteSavedSearchResponse:
     """Remove a saved search and the matches recorded for it."""
     return await _service.delete_saved_search(session, x_tenant_id, x_actor_id, saved_search_id, idempotency_key)
+
+
+@router.get("/routing-rules", response_model=RoutingRuleListResponse)
+async def list_routing_rules(
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> RoutingRuleListResponse:
+    """Routing rules of the tenant, with whether each webhook is connected and its last routed result."""
+    return await _service.list_routing_rules(session, x_tenant_id)
+
+
+@router.post("/{saved_search_id}/routing-rules", response_model=RoutingRuleItem)
+async def create_routing_rule(
+    saved_search_id: UUID,
+    payload: CreateRoutingRuleRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> RoutingRuleItem:
+    """Send this saved search's new matches to a Slack or Teams webhook named by an env key."""
+    return await _service.create_routing_rule(session, x_tenant_id, x_actor_id, idempotency_key, saved_search_id, payload)
+
+
+@router.patch("/routing-rules/{rule_id}", response_model=RoutingRuleItem)
+async def update_routing_rule(
+    rule_id: UUID,
+    payload: UpdateRoutingRuleRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> RoutingRuleItem:
+    """Rename a routing rule or switch it on and off."""
+    return await _service.update_routing_rule(session, x_tenant_id, x_actor_id, idempotency_key, rule_id, payload)
+
+
+@router.delete("/routing-rules/{rule_id}", response_model=DeleteRoutingRuleResponse)
+async def delete_routing_rule(
+    rule_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> DeleteRoutingRuleResponse:
+    """Remove a routing rule; events already waiting for it are then marked failed."""
+    return await _service.delete_routing_rule(session, x_tenant_id, x_actor_id, idempotency_key, rule_id)
 
 
 @internal_router.get("/due", response_model=DueSavedSearchesResponse)
