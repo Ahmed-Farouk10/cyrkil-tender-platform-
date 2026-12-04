@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     cloudflare_r2_access_key_id: str = ""
     cloudflare_r2_secret_access_key: str = ""
     document_store_dir: str = "var/documents"
+    # Workers AI free tier is 10,000 neurons a day for the whole account; the ceiling stays below it.
+    ai_daily_neuron_budget: int = 9000
+    # Share of the ceiling one tenant may spend per day before its requests use the fallback only.
+    ai_tenant_neuron_share: float = 0.5
 
 
 settings = Settings()

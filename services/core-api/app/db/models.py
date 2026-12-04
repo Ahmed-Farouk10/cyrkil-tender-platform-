@@ -8,6 +8,7 @@ from uuid import UUID
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CHAR,
+    BigInteger,
     Boolean,
     CheckConstraint,
     Computed,
@@ -684,8 +685,42 @@ class DocumentChunk(Base):
     clause_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     # Null when the embedding failed: the chunk is still found by its full text.
-    embedding: Mapped[list[float] | None] = mapped_column(Vector(768), nullable=True)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(1024), nullable=True)
     search_tsv: Mapped[Any] = mapped_column(
         TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True), nullable=True
     )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AiUsageDaily(Base):
+    """Workers AI neurons and calls per UTC day. Scope ACCOUNT (no tenant) is the account total; otherwise a tenant id."""
+
+    __tablename__ = "ai_usage_daily"
+    __table_args__ = (
+        CheckConstraint("neurons >= 0 AND calls >= 0", name="ck_ai_usage_daily_non_negative"),
+        CheckConstraint("(scope = 'ACCOUNT') = (tenant_id IS NULL)", name="ck_ai_usage_daily_scope"),
+    )
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    scope: Mapped[str] = mapped_column(Text, primary_key=True)
+    tenant_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=True)
+    neurons: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    calls: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
+
+class QaAnswerCache(Base):
+    """A verified answer, per tender version and normalised question. Written once; a new version is a new key."""
+
+    __tablename__ = "qa_answer_cache"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "tender_version_id", "question_key", name="uq_qa_answer_cache_key"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_version_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tender_versions.id"), nullable=False
+    )
+    question_key: Mapped[str] = mapped_column(Text, nullable=False)
+    answer_json: Mapped[dict[str, Any]] = mapped_column(JSONB(none_as_null=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

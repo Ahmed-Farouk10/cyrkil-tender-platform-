@@ -19,6 +19,7 @@ import {
   aiExtractClauses,
   aiMatchHsCode,
   aiTranslateText,
+  getAiUsage,
   getAiWorkerHealth,
 } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
@@ -26,6 +27,7 @@ import type {
   AiExtractClausesResponse,
   AiHsMatchResponse,
   AiTranslateResponse,
+  AiUsageResponse,
   AiWorkerHealthResponse,
   TenderSummaryItem,
 } from "@/lib/types";
@@ -83,6 +85,7 @@ export function AiDocumentLabView({
   const { locale, t } = useI18n();
   const isFr = locale === "fr";
   const [health, setHealth] = useState<AiWorkerHealthResponse | null>(null);
+  const [usage, setUsage] = useState<AiUsageResponse | null>(null);
   const [activeTool, setActiveTool] = useState<"extract" | "hs" | "translate">("extract");
 
   const [sourceMode, setSourceMode] = useState<"tender" | "paste">(
@@ -176,6 +179,9 @@ export function AiDocumentLabView({
     void getAiWorkerHealth()
       .then(setHealth)
       .catch(() => setHealth(null));
+    void getAiUsage()
+      .then(setUsage)
+      .catch(() => setUsage(null));
   }, []);
 
   useEffect(() => {
@@ -376,6 +382,13 @@ export function AiDocumentLabView({
             <span>
               {isFr ? "Fournisseur :" : "Provider:"} {activeProvider}
             </span>
+            {usage ? (
+              <span data-testid="ai-lab-usage">
+                {isFr
+                  ? `Quota IA aujourd'hui : ${usage.neurons_used} / ${usage.ceiling} neurones (${usage.percent_used.toFixed(0)} %)`
+                  : `AI quota today: ${usage.neurons_used} / ${usage.ceiling} neurons (${usage.percent_used.toFixed(0)}%)`}
+              </span>
+            ) : null}
           </>
         }
       />

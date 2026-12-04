@@ -36,10 +36,14 @@ from app.schemas import (
     TranslateRequest,
     TranslateResponse,
 )
+from app.usage import record_usage
 
 _CLAUSE_REF_PATTERN = re.compile(r"\b(?:Clause|Section|Article|Art\.?)\s+\d+(?:\.\d+)*\b", re.IGNORECASE)
-# Workers AI model for passage embeddings; 768 dimensions, matching the clauses and chunks columns.
-CLOUDFLARE_EMBEDDING_MODEL = "@cf/baai/bge-base-en-v1.5"
+# Multilingual embeddings (1024 dimensions): tender documents are French as often as English.
+CLOUDFLARE_EMBEDDING_MODEL = "@cf/baai/bge-m3"
+# Cross-encoder reranker: orders candidate passages for a question; it writes no text.
+CLOUDFLARE_RERANK_MODEL = "@cf/baai/bge-reranker-base"
+AI_ROUTES = ("primary", "cheapest", "fallback_only")
 
 
 def _infer_category(text: str) -> str:
@@ -195,6 +199,15 @@ def _pseudo_vector(text: str) -> list[float]:
     return [v / norm for v in values]
 
 
+def _record_cloudflare_usage(model: str, result: Any, prompt_chars: int, output_chars: int) -> None:
+    """Tokens a call used: Cloudflare's own count when it returns one, else characters / 4 (an estimate)."""
+    usage = result.get("usage") if isinstance(result, dict) else None
+    if isinstance(usage, dict) and "prompt_tokens" in usage:
+        record_usage(model, usage["prompt_tokens"], usage.get("completion_tokens", 0), measured=True)
+    else:
+        record_usage(model, prompt_chars // 4, output_chars // 4, measured=False)
+
+
 def _passage_prompts(request: AnswerPassagesRequest) -> tuple[str, str]:
     """System and user prompt for a grounded answer. The model sees the passages and nothing else."""
     passages = [
@@ -203,8 +216,14 @@ def _passage_prompts(request: AnswerPassagesRequest) -> tuple[str, str]:
     ]
     system = (
         "You answer a question about tender documents using ONLY the passages given. Use no outside knowledge. "
-        'Output ONLY valid JSON: {"claims": [{"text": str, "citations": [{"chunk_id": str, "quote": str}]}], '
-        '"unanswered": [str]}. Every quote MUST be copied word for word from the passage whose chunk_id it cites. '
+        'Output ONLY valid JSON: {"claims": [{"citations": [{"chunk_id": str, "quote": str}], "label": str}], '
+        '"unanswered": [str]}. Each claim has one citation. Its quote comes first and is copied character for character '
+        "from the passage with that chunk_id. The label is optional, at most six words, and names what the quote answers, "
+        'for example "deadline for offers". Write label words in lower case unless they are names or codes that appear in '
+        "the quote. A label never contains a number, date, name or code that is not in its quote. "
+        "A quote answers only the exact question: a quote about a different subject, such as another penalty, amount or "
+        "date than the one asked, is not an answer. Then put that part of the question in unanswered instead. "
+        "The label names what the quote is actually about, not the wording of the question. "
         "List in unanswered each part of the question the passages do not answer."
     )
     user = f"Language: {request.response_lang}\nQuestion: {request.question}\nPassages JSON: {json.dumps(passages)}"
@@ -322,6 +341,14 @@ class LLMProvider(ABC):
         """One embedding vector per text. Providers without an embedding model refuse, rather than guess."""
         raise RuntimeError(f"Provider '{self.name}' has no embedding model; use cloudflare or offline_fixture")
 
+    async def rerank(self, question: str, passages: list[str]) -> list[float]:
+        """One relevance score per passage, in order. Providers without a reranker refuse; core-api keeps its order."""
+        raise RuntimeError(f"Provider '{self.name}' has no reranker; use cloudflare or offline_fixture")
+
+    async def rewrite_query(self, question: str) -> str:
+        """Search keywords for a question. Never facts, never an answer."""
+        raise RuntimeError(f"Provider '{self.name}' cannot rewrite queries; use cloudflare or offline_fixture")
+
     @abstractmethod
     async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
         """Answer a question from the given passages only, with a quote per claim, at temperature 0."""
@@ -419,13 +446,17 @@ class OfflineFixtureProvider(LLMProvider):
     async def embed(self, texts: list[str]) -> list[list[float]]:
         return [_pseudo_vector(text) for text in texts]
 
+    async def rerank(self, question: str, passages: list[str]) -> list[float]:
+        words = set(re.findall(r"\w+", question.lower()))
+        return [len(words & set(re.findall(r"\w+", p.lower()))) / (len(words) or 1) for p in passages]
+
+    async def rewrite_query(self, question: str) -> str:
+        return question
+
     async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
         # Fixture: the first sentence of each leading passage, quoted verbatim. Relevance is core-api's call.
         claims = [
-            PassageClaim(
-                text=_extract_first_quote(p.text),
-                citations=[PassageCitation(chunk_id=p.chunk_id, quote=_extract_first_quote(p.text))],
-            )
+            PassageClaim(citations=[PassageCitation(chunk_id=p.chunk_id, quote=_extract_first_quote(p.text))])
             for p in request.passages[:3]
         ]
         return AnswerPassagesResponse(claims=claims, provider=self.name)
@@ -751,6 +782,7 @@ class CloudflareWorkersAIProvider(LLMProvider):
             content = choices[0]["message"]["content"]
             parsed = _extract_json_object(content)
 
+        _record_cloudflare_usage(self._model, result, len(system_prompt) + len(user_prompt), len(json.dumps(parsed)))
         self._cache[key] = parsed
         return parsed
 
@@ -899,20 +931,51 @@ class CloudflareWorkersAIProvider(LLMProvider):
         )
         return _parse_bid_inputs(raw, self.name)
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def _run_model(self, model: str, body: dict[str, Any]) -> dict[str, Any]:
         if not self._account_id or not self._api_token:
-            raise RuntimeError("CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required to embed")
-        url = f"https://api.cloudflare.com/client/v4/accounts/{self._account_id}/ai/run/{CLOUDFLARE_EMBEDDING_MODEL}"
+            raise RuntimeError("CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required for Workers AI")
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self._account_id}/ai/run/{model}"
         async with httpx.AsyncClient(timeout=25.0) as client:
-            response = await client.post(
-                url, headers={"Authorization": f"Bearer {self._api_token}"}, json={"text": texts}
-            )
+            response = await client.post(url, headers={"Authorization": f"Bearer {self._api_token}"}, json=body)
             response.raise_for_status()
-            vectors = (response.json().get("result") or {}).get("data")
+            return response.json().get("result") or {}
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        result = await self._run_model(CLOUDFLARE_EMBEDDING_MODEL, {"text": texts})
+        vectors = result.get("data")
         # A count mismatch would attach vectors to the wrong chunks; it is refused, not repaired.
         if not isinstance(vectors, list) or len(vectors) != len(texts):
             raise ValueError("Workers AI returned a different number of embeddings than texts")
-        return [[float(x) for x in vector] for vector in vectors]
+        converted = [[float(x) for x in vector] for vector in vectors]
+        if any(len(vector) != EMBEDDING_DIMENSIONS for vector in converted):
+            raise ValueError("Workers AI returned vectors of the wrong size")
+        _record_cloudflare_usage(CLOUDFLARE_EMBEDDING_MODEL, result, sum(len(t) for t in texts), 0)
+        return converted
+
+    async def rerank(self, question: str, passages: list[str]) -> list[float]:
+        result = await self._run_model(
+            CLOUDFLARE_RERANK_MODEL, {"query": question, "contexts": [{"text": text} for text in passages]}
+        )
+        ranked = result.get("response")
+        if not isinstance(ranked, list):
+            raise ValueError("Workers AI reranker returned no scores")
+        scores = {int(item["id"]): float(item["score"]) for item in ranked}
+        # Every passage must be scored exactly once; a gap would silently misplace a passage.
+        if sorted(scores) != list(range(len(passages))):
+            raise ValueError("Workers AI reranker did not score every passage once")
+        _record_cloudflare_usage(CLOUDFLARE_RERANK_MODEL, result, len(question) + sum(map(len, passages)), 0)
+        return [scores[index] for index in range(len(passages))]
+
+    async def rewrite_query(self, question: str) -> str:
+        system_prompt = (
+            "You turn a question about a tender document into search keywords. Output ONLY valid JSON: "
+            '{"keywords": str}. Give three to eight words taken from the question: nouns, codes and key terms. '
+            "Do not answer the question and do not add facts, numbers or dates."
+        )
+        raw = await self._call_cloudflare_json(
+            "rewrite_query", {"question": question}, system_prompt, question, max_tokens=128, temperature=0.0
+        )
+        return str(raw.get("keywords") or "")[:200]
 
 
 class FallbackProvider(LLMProvider):
@@ -921,9 +984,11 @@ class FallbackProvider(LLMProvider):
     Auth and configuration errors are raised, not hidden: a wrong key should be seen, not silently answered by the fallback.
     """
 
-    def __init__(self, primary: LLMProvider, fallback: LLMProvider) -> None:
+    def __init__(self, primary: LLMProvider, fallback: LLMProvider, *, fallback_only: bool = False) -> None:
         self._primary = primary
         self._fallback = fallback
+        # Set by the budget route at the daily limit: answers come from the fallback alone, with no primary call.
+        self._fallback_only = fallback_only
         # Per request (asyncio task), not per instance: the provider is shared by concurrent requests.
         self._answered_by: ContextVar[str | None] = ContextVar(f"answered_by_{id(self)}", default=None)
 
@@ -932,6 +997,10 @@ class FallbackProvider(LLMProvider):
         return self._answered_by.get() or self._primary.name
 
     async def _answer(self, operation: str, request: Any) -> Any:
+        if self._fallback_only:
+            result = await getattr(self._fallback, operation)(request)
+            self._answered_by.set(self._fallback.name)
+            return result
         try:
             result = await getattr(self._primary, operation)(request)
             self._answered_by.set(self._primary.name)
@@ -967,11 +1036,19 @@ class FallbackProvider(LLMProvider):
     async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
         return await self._answer("extract_bid_inputs", request)
 
+    async def rewrite_query(self, question: str) -> str:
+        return await self._answer("rewrite_query", question)
+
+    def _cloudflare(self) -> LLMProvider:
+        # Embeddings and reranking use Cloudflare's models whenever it is in the pair: one vector space, and cheap.
+        # They never fall back, because vectors from two models are not comparable.
+        return self._fallback if self._fallback.name == "cloudflare" else self._primary
+
     async def embed(self, texts: list[str]) -> list[list[float]]:
-        # One embedding model for every stored vector, whichever provider answers: Cloudflare's when it is in the pair.
-        # Never falls back: vectors from two models are not comparable, and the offline fixture's carry no meaning.
-        embedder = self._fallback if self._fallback.name == "cloudflare" else self._primary
-        return await embedder.embed(texts)
+        return await self._cloudflare().embed(texts)
+
+    async def rerank(self, question: str, passages: list[str]) -> list[float]:
+        return await self._cloudflare().rerank(question, passages)
 
 
 def _single_provider(worker_settings: AiWorkerSettings, name: str) -> LLMProvider:
@@ -994,12 +1071,26 @@ def _single_provider(worker_settings: AiWorkerSettings, name: str) -> LLMProvide
     raise ValueError(f"Unsupported AI provider: {name}")
 
 
-def get_provider(worker_settings: AiWorkerSettings) -> LLMProvider:
-    """Instantiate the configured LLMProvider, wrapped with its fallback when one is configured."""
-    primary = _single_provider(worker_settings, worker_settings.ai_provider)
+def get_provider(worker_settings: AiWorkerSettings, route: str = "primary") -> LLMProvider:
+    """The provider for one request. Route "cheapest" swaps in the cheap Cloudflare model; "fallback_only" answers from
+    the fallback alone, because the daily budget is spent. Embeddings and reranking keep Cloudflare in every route."""
+    if route not in AI_ROUTES:
+        raise ValueError(f"Unsupported AI route: {route}")
     fallback_name = worker_settings.ai_fallback_provider
+    if fallback_name and fallback_name == worker_settings.ai_provider:
+        raise ValueError("AI_FALLBACK_PROVIDER must differ from AI_PROVIDER")
+    if route == "cheapest" and worker_settings.ai_provider == "cloudflare" and worker_settings.cloudflare_cheap_ai_model:
+        primary: LLMProvider = CloudflareWorkersAIProvider(
+            account_id=worker_settings.cloudflare_account_id,
+            api_token=worker_settings.cloudflare_api_token,
+            model=worker_settings.cloudflare_cheap_ai_model,
+        )
+    else:
+        primary = _single_provider(worker_settings, worker_settings.ai_provider)
+    if route == "fallback_only":
+        if not fallback_name:
+            raise RuntimeError("AI_FALLBACK_PROVIDER is not configured, so no answers are possible at the daily limit")
+        return FallbackProvider(primary, _single_provider(worker_settings, fallback_name), fallback_only=True)
     if not fallback_name:
         return primary
-    if fallback_name == worker_settings.ai_provider:
-        raise ValueError("AI_FALLBACK_PROVIDER must differ from AI_PROVIDER")
     return FallbackProvider(primary, _single_provider(worker_settings, fallback_name))

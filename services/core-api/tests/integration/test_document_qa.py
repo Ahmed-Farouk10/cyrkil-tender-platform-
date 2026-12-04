@@ -33,16 +33,23 @@ def _offline_vector(text: str) -> list[float]:
     return [x / norm for x in raw]
 
 
-async def _offline_embed(_self: AiWorkerClient, payload: dict[str, Any]) -> dict[str, Any]:
+async def _offline_embed(_self: AiWorkerClient, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
     return {"vectors": [_offline_vector(t) for t in payload["texts"]], "dimensions": EMBEDDING_DIMENSIONS, "provider": "offline_fixture"}
 
 
-async def _offline_answer(_self: AiWorkerClient, payload: dict[str, Any]) -> dict[str, Any]:
-    # Each of the top passages, quoted whole: every quote is verbatim, so the verifier keeps it.
-    claims = [
-        {"text": p["text"], "citations": [{"chunk_id": p["chunk_id"], "quote": p["text"]}]} for p in payload["passages"][:3]
-    ]
+async def _offline_answer(_self: AiWorkerClient, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
+    # Each of the top passages, quoted whole: every quote is verbatim, so the verifier keeps it. No label: the quote is shown.
+    claims = [{"citations": [{"chunk_id": p["chunk_id"], "quote": p["text"]}]} for p in payload["passages"][:3]]
     return {"claims": claims, "unanswered": [], "provider": "offline_fixture"}
+
+
+async def _offline_rerank(_self: AiWorkerClient, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
+    # Equal scores: the fused order stands, as it does when the reranker is down.
+    return {"scores": [0.0] * len(payload["passages"]), "provider": "offline_fixture"}
+
+
+async def _offline_rewrite(_self: AiWorkerClient, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
+    return {"keywords": payload["question"], "provider": "offline_fixture"}
 
 
 @pytest.fixture(autouse=True)
@@ -50,6 +57,8 @@ def offline_ai(monkeypatch: pytest.MonkeyPatch) -> None:
     # The ai-worker is not running in CI. Only its two calls are stubbed; chunking, retrieval, RRF and verification stay real.
     monkeypatch.setattr(AiWorkerClient, "embed", _offline_embed)
     monkeypatch.setattr(AiWorkerClient, "ask_documents", _offline_answer)
+    monkeypatch.setattr(AiWorkerClient, "rerank", _offline_rerank)
+    monkeypatch.setattr(AiWorkerClient, "rewrite_query", _offline_rewrite)
 
 
 def _headers(tenant: UUID = TENANT_CYRKIL_ID, key: str | None = None) -> dict[str, str]:
@@ -128,9 +137,10 @@ async def test_a_fabricated_claim_is_not_shown_and_the_answer_abstains(
 ) -> None:
     await _upload_and_index(client)
 
-    async def fabricated(payload: dict[str, Any]) -> dict[str, Any]:
+    async def fabricated(payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
+        # The label states a figure the quote does not contain: the verifier must drop the claim.
         chunk_id = payload["passages"][0]["chunk_id"]
-        claim = {"text": "Delivery is due within 45 days.", "citations": [{"chunk_id": chunk_id, "quote": "within 90 days"}]}
+        claim = {"label": "Delivery is due within 45 days.", "citations": [{"chunk_id": chunk_id, "quote": "within 90 days"}]}
         return {"claims": [claim], "unanswered": [], "provider": "offline_fixture"}
 
     monkeypatch.setattr(document_qa_router._service._ai, "ask_documents", fabricated)
@@ -148,7 +158,7 @@ async def test_a_question_the_documents_do_not_answer_never_reaches_the_model(
 ) -> None:
     await _upload_and_index(client)
 
-    async def must_not_be_called(_payload: dict[str, Any]) -> dict[str, Any]:
+    async def must_not_be_called(_payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
         raise AssertionError("the model was asked about a question the passages do not match")
 
     monkeypatch.setattr(document_qa_router._service._ai, "ask_documents", must_not_be_called)
@@ -163,7 +173,7 @@ async def test_an_embedding_outage_is_reported_and_full_text_still_answers(
     client: AsyncClient,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def unreachable(_texts: list[str]) -> dict[str, Any]:
+    async def unreachable(_payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
         raise ConnectError("embedding service down")
 
     monkeypatch.setattr(document_qa_router._service._ai, "embed", unreachable)

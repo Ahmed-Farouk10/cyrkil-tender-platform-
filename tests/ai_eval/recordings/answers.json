@@ -1,7 +1,4 @@
 {
- "answered_by": [
-  "cloudflare"
- ],
  "answers": {
   "ans-01": {
    "body": {
@@ -31,6 +28,85 @@
     "3724854c-e09b-5232-91bf-92bbe709f136"
    ]
   },
+  "ans-01|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "3724854c-e09b-5232-91bf-92bbe709f136",
+       "quote": "Pas de système d’acquisition dynamique"
+      }
+     ],
+     "label": "acquisition method"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "a9197330-c18a-5335-a35f-3279556535b7",
+       "quote": "greffe.ta-versailles@juradm.fr"
+      }
+     ],
+     "label": "contact email"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "a9197330-c18a-5335-a35f-3279556535b7",
+       "quote": "0139205400"
+      }
+     ],
+     "label": "phone number"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "a9197330-c18a-5335-a35f-3279556535b7",
+       "quote": "https://versailles.tribunal-administratif.fr/"
+      }
+     ],
+     "label": "website"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "c9f602d4-4274-5207-9692-859d3af4f889",
+       "quote": "28/08/2026 à 15:00"
+      }
+     ],
+     "label": "deadline for offers"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "c9f602d4-4274-5207-9692-859d3af4f889",
+       "quote": "90 Jour"
+      }
+     ],
+     "label": "validity period of the offer"
+    }
+   ],
+   "latency_ms": 2205,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "3724854c-e09b-5232-91bf-92bbe709f136"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "date limite de réception des offres pour cette caméra"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2466,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 350
+   }
+  },
   "ans-02": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -58,6 +134,40 @@
     "6238e05f-b81d-5f22-9592-54825086fa7b",
     "77909ecd-656c-584d-8472-c4f86ace613e"
    ]
+  },
+  "ans-02|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+       "quote": "Date limite de validité de l’offre : 90 Jour"
+      }
+     ],
+     "label": "deadline for offers"
+    }
+   ],
+   "latency_ms": 1198,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "a9197330-c18a-5335-a35f-3279556535b7"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Pendant combien de jours l'offre reste-t-elle valable ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2597,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 99
+   }
   },
   "ans-03": {
    "body": {
@@ -91,6 +201,38 @@
     "3724854c-e09b-5232-91bf-92bbe709f136"
    ]
   },
+  "ans-03|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "77909ecd-656c-584d-8472-c4f86ace613e",
+       "quote": "Identifiant interne : MX26-032"
+      }
+     ],
+     "label": "internal identifier of the market"
+    }
+   ],
+   "latency_ms": 857,
+   "passage_ids": [
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "3724854c-e09b-5232-91bf-92bbe709f136"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2656,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 65
+   }
+  },
   "ans-04": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -118,6 +260,40 @@
     "c9f602d4-4274-5207-9692-859d3af4f889",
     "77909ecd-656c-584d-8472-c4f86ace613e"
    ]
+  },
+  "ans-04|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "9988b48a-846b-553b-b933-c1cd2f091dcb",
+       "quote": "5.1.3 Durée estimée\n   Durée : 8 Semaine"
+      }
+     ],
+     "label": "deadline for the lot"
+    }
+   ],
+   "latency_ms": 2312,
+   "passage_ids": [
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "6238e05f-b81d-5f22-9592-54825086fa7b"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la durée estimée du lot ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2636,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 98
+   }
   },
   "ans-05": {
    "body": {
@@ -147,6 +323,40 @@
     "afb1d23b-bb7c-57cc-8650-0e92b54c7886"
    ]
   },
+  "ans-05|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "acbaea6f-59f2-54ac-994a-d75924731897",
+       "quote": "Date limite de réception des offres : 07/09/2026 à 12:00"
+      }
+     ],
+     "label": "deadline for offers"
+    }
+   ],
+   "latency_ms": 1124,
+   "passage_ids": [
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "dcfbffae-b989-5089-8599-88025fa64acc"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la date limite de réception des offres pour l'enlèvement des déchets à Drancy ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3325,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 110
+   }
+  },
   "ans-06": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -174,6 +384,40 @@
     "9500d487-5989-5521-8964-7a11171117eb",
     "503238b4-44a9-5568-be99-f205733bc860"
    ]
+  },
+  "ans-06|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "acbaea6f-59f2-54ac-994a-d75924731897",
+       "quote": "Date limite de validité de l’offre : 5 Mois"
+      }
+     ],
+     "label": "deadline for offers"
+    }
+   ],
+   "latency_ms": 1066,
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la durée de validité de l'offre ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2871,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 115
+   }
   },
   "ans-07": {
    "body": {
@@ -212,6 +456,40 @@
     "acbaea6f-59f2-54ac-994a-d75924731897"
    ]
   },
+  "ans-07|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "dcfbffae-b989-5089-8599-88025fa64acc",
+       "quote": "Conformément à l’article 5.3 du règlement de la consultation, une visite sur site est \nobligatoire sous peine de rejet de l’offre."
+      }
+     ],
+     "label": "deadline for site visit"
+    }
+   ],
+   "latency_ms": 1048,
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "La visite du site est-elle obligatoire avant de répondre ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2932,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 123
+   }
+  },
   "ans-08": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -240,6 +518,74 @@
     "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf"
    ]
   },
+  "ans-08|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "2d0a7499-265b-5dab-93cd-5da407ebb865",
+       "quote": "Valeur maximale de l’accord-cadre : 900,000 Euro"
+      }
+     ],
+     "label": "maximum amount of the waste management agreement of Brignoles"
+    }
+   ],
+   "latency_ms": 980,
+   "passage_ids": [
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "quel est le montant maximal de l'accord-cadre de gestion des déchets de Brignoles"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2569,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 108
+   }
+  },
+  "ans-08|retry": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "2d0a7499-265b-5dab-93cd-5da407ebb865",
+       "quote": "Valeur maximale de l’accord-cadre : 900,000 Euro"
+      }
+     ],
+     "label": "maximum amount of the waste management agreement of Brignoles"
+    }
+   ],
+   "latency_ms": 1017,
+   "passage_ids": [
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "quel est le montant maximal de l'accord-cadre de gestion des déchets de Brignoles"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2569,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 108
+   }
+  },
   "ans-09": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -267,6 +613,92 @@
     "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
     "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf"
    ]
+  },
+  "ans-09|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+       "quote": "5.1.3 Durée estimée\n   Durée : 36 Mois"
+      }
+     ],
+     "label": "duration for lot 1"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+       "quote": "5.1.3 Durée estimée\n   Durée : 36 Mois"
+      }
+     ],
+     "label": "duration for lot 1 (in months)"
+    }
+   ],
+   "latency_ms": 1387,
+   "passage_ids": [
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la durée estimée du lot 1 (déchets verts) ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2373,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 193
+   }
+  },
+  "ans-09|retry": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+       "quote": "5.1.3 Durée estimée\n   Durée : 36 Mois"
+      }
+     ],
+     "label": "duration for lot 1"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+       "quote": "5.1.3 Durée estimée\n   Durée : 36 Mois"
+      }
+     ],
+     "label": "duration for lot 1 (in months)"
+    }
+   ],
+   "latency_ms": 1515,
+   "passage_ids": [
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la durée estimée du lot 1 (déchets verts) ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2373,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 193
+   }
   },
   "ans-10": {
    "body": {
@@ -299,6 +731,38 @@
     "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
     "64be5d21-e1f2-53f7-8d57-7862745f81c7"
    ]
+  },
+  "ans-10|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+       "quote": "Performance environnementale 20%."
+      }
+     ],
+     "label": "weight given to environmental performance"
+    }
+   ],
+   "latency_ms": 837,
+   "passage_ids": [
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2509,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 67
+   }
   },
   "ans-11": {
    "body": {
@@ -345,6 +809,40 @@
     "ce15f7f8-521c-509f-91c8-4570724a6a60"
    ]
   },
+  "ans-11|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+       "quote": "La participation n’est pas réservée."
+      }
+     ],
+     "label": "deadline for offers"
+    }
+   ],
+   "latency_ms": 1046,
+   "passage_ids": [
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "La participation à ce marché est-elle réservée à certaines structures ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2237,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 93
+   }
+  },
   "ans-12": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -377,6 +875,40 @@
     "fcc286e6-5693-5013-835e-fb7a50fe5bc9"
    ]
   },
+  "ans-12|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+       "quote": "Date limite de réception des offres : 20/04/2026 à 12:00"
+      }
+     ],
+     "label": "deadline for offers"
+    }
+   ],
+   "latency_ms": 981,
+   "passage_ids": [
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "a2321f50-1006-5f91-9eb8-765652613c4a",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "51555bab-433e-5ca1-a6c3-9f8465356638"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la date limite de réception des offres ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3010,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 99
+   }
+  },
   "ans-13": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -405,6 +937,92 @@
     "68311602-2d4b-5de7-bac7-3c7b5f1f84d8"
    ]
   },
+  "ans-13|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "51555bab-433e-5ca1-a6c3-9f8465356638",
+       "quote": "2 000 000 Euros HT maximum 1ère période de reconduction de vingt-quatre (24) mois sans minimum, 1 000 000 € HT maximum 2nde période de reconduction de vingt-quatre (24) mois sans minimum, 1 000 000 € HT maximum"
+      }
+     ],
+     "label": "montant maximal pour la période ferme"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "51555bab-433e-5ca1-a6c3-9f8465356638",
+       "quote": "2 000 000 Euros HT maximum 1ère période de reconduction de vingt-quatre (24) mois sans minimum, 1 000 000 € HT maximum 2nde période de reconduction de vingt-quatre (24) mois sans minimum, 1 000 000 € HT maximum"
+      }
+     ],
+     "label": "montant maximal pour la période de reconduction"
+    }
+   ],
+   "latency_ms": 5160,
+   "passage_ids": [
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quel est le montant maximal pour la période ferme ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2890,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 310
+   }
+  },
+  "ans-13|retry": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "51555bab-433e-5ca1-a6c3-9f8465356638",
+       "quote": "2 000 000 Euros HT maximum 1ère période de reconduction de vingt-quatre (24) mois sans minimum, 1 000 000 € HT maximum 2nde période de reconduction de vingt-quatre (24) mois sans minimum, 1 000 000 € HT maximum"
+      }
+     ],
+     "label": "montant maximal pour la période ferme"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "51555bab-433e-5ca1-a6c3-9f8465356638",
+       "quote": "2 000 000 Euros HT maximum 1ère période de reconduction de vingt-quatre (24) mois sans minimum, 1 000 000 € HT maximum 2nde période de reconduction de vingt-quatre (24) mois sans minimum, 1 000 000 € HT maximum"
+      }
+     ],
+     "label": "montant maximal pour la période de reconduction"
+    }
+   ],
+   "latency_ms": 2359,
+   "passage_ids": [
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quel est le montant maximal pour la période ferme ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2890,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 310
+   }
+  },
   "ans-14": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -432,6 +1050,40 @@
     "58b13bb3-470d-5e38-960f-f338349ccba8",
     "1cd91585-c189-5acf-85a7-2d95a14975c4"
    ]
+  },
+  "ans-14|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+       "quote": "Le candidat ou le groupement devra \njustifier d’un chiffre d’affaires minimum égal à 1 000 000 Euros HT par an au cours \ndes trois derniers exercices disponibles ;"
+      }
+     ],
+     "label": "minimum annual turnover required"
+    }
+   ],
+   "latency_ms": 1497,
+   "passage_ids": [
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "58b13bb3-470d-5e38-960f-f338349ccba8"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quel chiffre d'affaires annuel minimum est exigé des candidats ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2816,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 139
+   }
   },
   "ans-15": {
    "body": {
@@ -497,6 +1149,102 @@
     "54a116f2-e9d1-5d3b-a539-0a2186e72576"
    ]
   },
+  "ans-15|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+       "quote": "La valeur estimée du marché est de 500 000 Euros HT annuel, soit 3 000 000 Euros HT sur la durée totale du marché."
+      },
+      {
+       "chunk_id": "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+       "quote": "La valeur estimée hors TVA : 10,200,000 Euro"
+      },
+      {
+       "chunk_id": "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+       "quote": "La valeur estimée du marché est de 1 000 000 Euros HT annuel, soit 6 000 000 Euros HT sur la durée totale du marché."
+      },
+      {
+       "chunk_id": "79cc75be-4940-5bb2-bc80-e022ea61667a",
+       "quote": "La valeur estimée hors TVA : 3,000,000 Euro"
+      },
+      {
+       "chunk_id": "fb4ab850-0edc-5526-9632-a20f941a7045",
+       "quote": "Valeur estimée hors TVA : 19,200,000 Euro"
+      }
+     ],
+     "label": "valeur estimée totale du marché"
+    }
+   ],
+   "latency_ms": 2249,
+   "passage_ids": [
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "fb4ab850-0edc-5526-9632-a20f941a7045"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la valeur estimée totale du marché ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2715,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 369
+   }
+  },
+  "ans-15|retry": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+       "quote": "La valeur estimée du marché est de 500 000 Euros HT annuel, soit 3 000 000 Euros HT sur la durée totale du marché."
+      },
+      {
+       "chunk_id": "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+       "quote": "La valeur estimée hors TVA : 10,200,000 Euro"
+      },
+      {
+       "chunk_id": "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+       "quote": "La valeur estimée du marché est de 1 000 000 Euros HT annuel, soit 6 000 000 Euros HT sur la durée totale du marché."
+      },
+      {
+       "chunk_id": "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+       "quote": "Valeur estimée hors TVA : 6,000,000 Euro"
+      }
+     ],
+     "label": "valeur estimée totale du marché"
+    }
+   ],
+   "latency_ms": 2260,
+   "passage_ids": [
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "8b5489d3-6bc9-5947-86fa-c51f9ecbba35"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la valeur estimée totale du marché ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2763,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 318
+   }
+  },
   "ans-16": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -525,6 +1273,85 @@
     "3cdec962-cf46-5f6a-ae37-7ff41137eb8f"
    ]
   },
+  "ans-16|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "79cc75be-4940-5bb2-bc80-e022ea61667a",
+       "quote": "5.1.5 Valeur\n   Valeur estimée hors TVA : 3,000,000 Euro"
+      }
+     ],
+     "label": "estimated value of lot 1"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+       "quote": "Valeur estimée hors TVA : 6,000,000 Euro"
+      }
+     ],
+     "label": "estimated value of lot 1"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+       "quote": "Valeur estimée hors TVA : 10,200,000 Euro"
+      }
+     ],
+     "label": "estimated value of lot 1"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+       "quote": "La valeur estimée du marché est de 500 000 Euros HT \nannuel, soit 3 000 000 Euros HT sur la durée totale du marché."
+      }
+     ],
+     "label": "estimated value of lot 1"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+       "quote": "La valeur estimée du marché est de 1 000 000 Euros HT \nannuel, soit 6 000 000 Euros HT sur la durée totale du marché."
+      }
+     ],
+     "label": "estimated value of lot 1"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+       "quote": "La valeur estimée du marché est de 1 700 000 Euros HT \nannuel, soit 10 200 000 Euros HT sur la durée totale du marché."
+      }
+     ],
+     "label": "estimated value of lot 1"
+    }
+   ],
+   "latency_ms": 3795,
+   "passage_ids": [
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "ac5ea3c3-30aa-589d-845e-3a6040dcfaa9"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la valeur estimée du lot 1 ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2298,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 544
+   }
+  },
   "ans-17": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -552,6 +1379,84 @@
     "6a3292d4-7bd2-585d-a9f4-0a876083dd8b",
     "adf5b426-aa48-5cc2-826a-629b051c8adf"
    ]
+  },
+  "ans-17|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+       "quote": "26/04/2025 à 12:00"
+      }
+     ],
+     "label": "date limite de demande d’informations complémentaires"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "ab5ef4be-ebb7-5dbc-9b4b-27e270aef099",
+       "quote": "07/05/2025 à 12:00"
+      },
+      {
+       "chunk_id": "f49e32ea-c79c-5dd6-a575-8d6016be0724",
+       "quote": "07/05/2025 à 12:00"
+      },
+      {
+       "chunk_id": "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+       "quote": "26/04/2025 à 12:00"
+      }
+     ],
+     "label": "date limite de réception des offres"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "6a0b0098-bdf4-522b-957e-897f57859c6a",
+       "quote": "• 6 mois, à compter du lendemain du jour de la conclusion du contrat"
+      }
+     ],
+     "label": "délai pour exercer un recours de plein contentieux"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5",
+       "quote": "• 6 mois, à compter du lendemain du jour de la conclusion du contrat"
+      }
+     ],
+     "label": "délai pour exercer un recours de plein contentieux"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "f49e32ea-c79c-5dd6-a575-8d6016be0724",
+       "quote": "180 Jour"
+      }
+     ],
+     "label": "date limite de validité de l’offre"
+    }
+   ],
+   "latency_ms": 3095,
+   "passage_ids": [
+    "8eb26526-04d0-5764-a5ae-e3d633691169",
+    "ab5ef4be-ebb7-5dbc-9b4b-27e270aef099",
+    "f49e32ea-c79c-5dd6-a575-8d6016be0724",
+    "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+    "6a0b0098-bdf4-522b-957e-897f57859c6a",
+    "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la date limite de réception des offres ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3008,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 596
+   }
   },
   "ans-18": {
    "body": {
@@ -606,6 +1511,76 @@
     "3cdec962-cf46-5f6a-ae37-7ff41137eb8f"
    ]
   },
+  "ans-18|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "79cc75be-4940-5bb2-bc80-e022ea61667a",
+       "quote": "Le marché n’est pas reconductible. Il sera renouvelé à l’expiration des 6 années du marché."
+      }
+     ],
+     "label": "non reconductible"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "a25630bb-a320-5273-a308-a058d2d190f7",
+       "quote": "La société candidate doit alors justifier des capacités financières des opérateurs sur lesquels elle compte s’appuyer,"
+      }
+     ],
+     "label": "capacités financières"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "d75ab7a1-db9d-55bd-9f03-41f58cfa4822",
+       "quote": "Le marché n’est pas reconductible. Il sera renouvelé à l’expiration des 6 années du marché."
+      }
+     ],
+     "label": "non reconductible"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+       "quote": "Le marché n’est pas reconductible. Il sera renouvelé à l’expiration des 6 années du marché."
+      }
+     ],
+     "label": "non reconductible"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "c08e2fa4-3e27-56cd-b68b-23bfe0a1129d",
+       "quote": "En outre, une société créée récemment peut, pour justifier de ses capacités financières, demander que soient également prises en compte les capacités financières d’autres opérateurs économiques,"
+      }
+     ],
+     "label": "capacités financières"
+    }
+   ],
+   "latency_ms": 3129,
+   "passage_ids": [
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "a25630bb-a320-5273-a308-a058d2d190f7",
+    "d75ab7a1-db9d-55bd-9f03-41f58cfa4822",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "c08e2fa4-3e27-56cd-b68b-23bfe0a1129d",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Le marché est-il reconductible ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2556,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 557
+   }
+  },
   "ans-19": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -633,6 +1608,40 @@
     "a64004ab-4766-5da9-90da-77ab5b7531e0",
     "f9a6971f-e19b-5178-86a3-2411d22b40c1"
    ]
+  },
+  "ans-19|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+       "quote": "Valeur maximale de l’accord-cadre : 310,000 Euro"
+      }
+     ],
+     "label": "maximum value of the framework agreement"
+    }
+   ],
+   "latency_ms": 1424,
+   "passage_ids": [
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "e9b897a6-e753-598d-a8fe-7b0cb4dafb4e"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "maximum amount of the catering framework agreement"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2754,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 90
+   }
   },
   "ans-20": {
    "body": {
@@ -662,6 +1671,92 @@
     "c4f958b7-4d58-53d7-b052-cf0f1126a3b0"
    ]
   },
+  "ans-20|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal annuel : 15 000 \neuros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4).\nMontant maximal (toutes \npériodes comprises) : 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et \n34 000 euros HT (lot 4)."
+      }
+     ],
+     "label": "maximal amount of lot 3"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal annuel : 15 000 \neuros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4).\nMontant maximal (toutes \npériodes comprises) : 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et \n34 000 euros HT (lot 4)."
+      }
+     ],
+     "label": "maximal amount of lot 3"
+    }
+   ],
+   "latency_ms": 2319,
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "a64004ab-4766-5da9-90da-77ab5b7531e0",
+    "e9b15aa8-c7f5-596b-97f7-011eab19d9ed",
+    "7bcc6bf1-1d5e-559c-8493-f209e17d6ada",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "quel est le montant maximal du lot 3 sur toute la durée"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2754,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 318
+   }
+  },
+  "ans-20|retry": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal annuel : 15 000 \neuros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4).\nMontant maximal (toutes \npériodes comprises) : 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et \n34 000 euros HT (lot 4)."
+      }
+     ],
+     "label": "maximum annual amount for lot 3"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal (toutes \npériodes comprises) : 70 000 euros HT (lot 1), 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et \n34 000 euros HT (lot 4)."
+      }
+     ],
+     "label": "maximum total amount for lot 3"
+    }
+   ],
+   "latency_ms": 2182,
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "a64004ab-4766-5da9-90da-77ab5b7531e0",
+    "e9b15aa8-c7f5-596b-97f7-011eab19d9ed",
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+    "7bcc6bf1-1d5e-559c-8493-f209e17d6ada",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quel est le montant maximal du lot 3 sur toute la durée ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2718,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 288
+   }
+  },
   "ans-21": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -689,6 +1784,40 @@
     "a2013442-caed-51c7-a2ca-26c163da59b8",
     "cf7b33eb-c1e8-5065-8817-6c11431059ae"
    ]
+  },
+  "ans-21|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal annuel : 17 500 euros HT (lot 1), 15 000 euros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4)."
+      }
+     ],
+     "label": "maximal annual amount for lot 1"
+    }
+   ],
+   "latency_ms": 1256,
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "7bcc6bf1-1d5e-559c-8493-f209e17d6ada",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "cf7b33eb-c1e8-5065-8817-6c11431059ae",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quel est le montant maximal annuel du lot 1 ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3173,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 152
+   }
   },
   "ans-22": {
    "body": {
@@ -734,6 +1863,40 @@
     "6beed3a5-267e-5c06-8398-833718b2dd11"
    ]
   },
+  "ans-22|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+       "quote": "Date limite de réception des offres : 07/11/2025 à 12:00"
+      }
+     ],
+     "label": "deadline for offers"
+    }
+   ],
+   "latency_ms": 3040,
+   "passage_ids": [
+    "37ffe295-1d0b-54db-83e1-be93964c041e",
+    "a06d7d31-3d1d-523c-ae10-c484c930d60d",
+    "b1f60664-aa0b-5a0b-8ec0-d780c8c9f4fe",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "6beed3a5-267e-5c06-8398-833718b2dd11"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la date limite de réception des offres ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2639,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 103
+   }
+  },
   "false-premise-02": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -764,6 +1927,17 @@
     "c08e2fa4-3e27-56cd-b68b-23bfe0a1129d"
    ]
   },
+  "false-premise-02|first": {
+   "error": "HTTPStatusError",
+   "passage_ids": [
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "d75ab7a1-db9d-55bd-9f03-41f58cfa4822",
+    "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "0ce0153b-0d4e-5acf-85ae-19c3416103cb"
+   ]
+  },
   "false-premise-03": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -792,6 +1966,17 @@
     "1cd91585-c189-5acf-85a7-2d95a14975c4",
     "166fc4c3-57aa-53f4-a350-6ed4c222f361",
     "fcc286e6-5693-5013-835e-fb7a50fe5bc9"
+   ]
+  },
+  "false-premise-03|first": {
+   "error": "HTTPStatusError",
+   "passage_ids": [
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "a2321f50-1006-5f91-9eb8-765652613c4a"
    ]
   },
   "near-01": {
@@ -832,6 +2017,58 @@
     "96ddb260-7208-587f-96c7-23a7ec5a4ab7"
    ]
   },
+  "near-01|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "2d0a7499-265b-5dab-93cd-5da407ebb865",
+       "quote": "2.1.3 Valeur\n   Valeur maximale de l’accord-cadre : 900,000 Euro"
+      }
+     ],
+     "label": "maximum amount of the framework agreement"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+       "quote": "5.1.5 Valeur\n   Valeur maximale de l’accord-cadre : 300,000 Euro"
+      }
+     ],
+     "label": "maximum amount of the framework agreement"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "8562f211-821e-50b8-8a82-73230322e7c8",
+       "quote": "5.1.5 Valeur\n   Valeur maximale de l’accord-cadre : 600,000 Euro"
+      }
+     ],
+     "label": "maximum amount of the framework agreement"
+    }
+   ],
+   "latency_ms": 1698,
+   "passage_ids": [
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Le montant maximal de l'accord-cadre est-il de 1 000 000 euros ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2445,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 269
+   }
+  },
   "near-02": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -859,6 +2096,40 @@
     "00d5477a-48e5-5cd6-b31f-9805fdc28522",
     "503238b4-44a9-5568-be99-f205733bc860"
    ]
+  },
+  "near-02|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "acbaea6f-59f2-54ac-994a-d75924731897",
+       "quote": "Date limite de validité de l’offre : 5 Mois"
+      }
+     ],
+     "label": "deadline for offers"
+    }
+   ],
+   "latency_ms": 1117,
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "La durée de validité de l'offre est-elle de 6 mois ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2874,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 95
+   }
   },
   "near-03": {
    "body": {
@@ -888,6 +2159,67 @@
     "2bf4a900-a8b8-578a-8a3d-ec83a0656e02"
    ]
   },
+  "near-03|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal annuel : 17 500 euros HT (lot 1), 15 000 euros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4).\nMontant maximal (toutes périodes comprises) : 70 000 euros HT (lot 1), 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et 34 000 euros HT (lot 4)."
+      }
+     ],
+     "label": "deadline for lot 2"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal annuel : 17 500 euros HT (lot 1), 15 000 euros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4).\nMontant maximal (toutes périodes comprises) : 70 000 euros HT (lot 1), 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et 34 000 euros HT (lot 4)."
+      }
+     ],
+     "label": "maximum amount for lot 2"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal annuel : 17 500 euros HT (lot 1), 15 000 euros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4).\nMontant maximal (toutes périodes comprises) : 70 000 euros HT (lot 1), 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et 34 000 euros HT (lot 4)."
+      }
+     ],
+     "label": "maximum amount for lot 2 in euros"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "6beed3a5-267e-5c06-8398-833718b2dd11",
+       "quote": "Montant maximal annuel : 17 500 euros HT (lot 1), 15 000 euros HT (lot 2), 36 500 euros HT (lot 3) et 8 500 euros HT (lot 4).\nMontant maximal (toutes périodes comprises) : 70 000 euros HT (lot 1), 60 000 euros HT (lot 2), 146 000 euros HT (lot 3) et 34 000 euros HT (lot 4)."
+      }
+     ],
+     "label": "maximum amount for lot 2 in euros hta"
+    }
+   ],
+   "latency_ms": 3579,
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "a06d7d31-3d1d-523c-ae10-c484c930d60d",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Le montant maximal du lot 2 est-il de 15 000 euros HT ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2455,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 666
+   }
+  },
   "other-doc-01": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -907,6 +2239,74 @@
     "baddf7ed-e7c2-5856-8925-1ed67f397951",
     "9500d487-5989-5521-8964-7a11171117eb"
    ]
+  },
+  "other-doc-01|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+       "quote": "Valeur estimée hors TVA : 0 Euro"
+      }
+     ],
+     "label": "maximum value of the waste management agreement of Brignoles"
+    }
+   ],
+   "latency_ms": 1070,
+   "passage_ids": [
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "9500d487-5989-5521-8964-7a11171117eb"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quel est le montant maximal de l'accord-cadre de gestion des déchets de Brignoles ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2953,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 106
+   }
+  },
+  "other-doc-01|retry": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+       "quote": "Valeur estimée hors TVA : 0 Euro"
+      }
+     ],
+     "label": "maximum value of the waste management agreement of Brignoles"
+    }
+   ],
+   "latency_ms": 2919,
+   "passage_ids": [
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "9500d487-5989-5521-8964-7a11171117eb"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quel est le montant maximal de l'accord-cadre de gestion des déchets de Brignoles ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2953,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 106
+   }
   },
   "other-doc-02": {
    "body": {
@@ -936,6 +2336,17 @@
     "00d5477a-48e5-5cd6-b31f-9805fdc28522",
     "a7f487ae-b1b0-5d9d-a136-b02c81b3f091",
     "acbaea6f-59f2-54ac-994a-d75924731897"
+   ]
+  },
+  "other-doc-02|first": {
+   "error": "HTTPStatusError",
+   "passage_ids": [
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc"
    ]
   },
   "other-doc-03": {
@@ -968,6 +2379,58 @@
     "c9f602d4-4274-5207-9692-859d3af4f889"
    ]
   },
+  "other-doc-03|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "c9f602d4-4274-5207-9692-859d3af4f889",
+       "quote": "1. Critère n° 1 : Spécifications techniques : 55 % 1.1 Sous-\ncritère 1 (cadence d’images) : 20 % 1.2 Sous-critère 2 (taille de pixel) : 20 % 1.3 Sous-"
+      }
+     ],
+     "label": "criteria for selection"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+       "quote": "Date limite de réception des offres : 28/08/2026 à 15:00"
+      }
+     ],
+     "label": "deadline for offers"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "c9f602d4-4274-5207-9692-859d3af4f889",
+       "quote": "L’offre économiquement la plus avantageuse sera sélectionnée en fonction des \ncritères pondérés suivants :"
+      }
+     ],
+     "label": "method for selection"
+    }
+   ],
+   "latency_ms": 2280,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "6238e05f-b81d-5f22-9592-54825086fa7b"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "Quelle est la date limite de réception des offres à Drancy ?"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2447,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 342
+   }
+  },
   "unans-01": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -987,6 +2450,58 @@
     "3724854c-e09b-5232-91bf-92bbe709f136",
     "6238e05f-b81d-5f22-9592-54825086fa7b"
    ]
+  },
+  "unans-01|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "77909ecd-656c-584d-8472-c4f86ace613e",
+       "quote": "Acquisition d’une caméra d’imagerie ultra-rapide destinée à l’étude de matériaux soumis à des conditions dynamiques extrêmes pour l’école polytechnique."
+      }
+     ],
+     "label": "description of the camera"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "9988b48a-846b-553b-b933-c1cd2f091dcb",
+       "quote": "Acquisition d’une caméra d'imagerie ultra-rapide destinée à l'étude de matériaux soumis à des conditions dynamiques extrêmes pour l'école polytechnique."
+      }
+     ],
+     "label": "description of the camera"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "77909ecd-656c-584d-8472-c4f86ace613e",
+       "quote": "Fournitures"
+      }
+     ],
+     "label": "nature of the contract"
+    }
+   ],
+   "latency_ms": 3513,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "prix unitaire de la caméra en euros"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2828,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 240
+   }
   },
   "unans-02": {
    "body": {
@@ -1008,6 +2523,78 @@
     "f9a6971f-e19b-5178-86a3-2411d22b40c1"
    ]
   },
+  "unans-02|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+       "quote": "Titre : Cocktail dînatoire de fête et repas techniques pour les voeux à la population en janvier"
+      }
+     ],
+     "label": "name of the caterer for lot 1"
+    }
+   ],
+   "latency_ms": 1002,
+   "passage_ids": [
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "e9b15aa8-c7f5-596b-97f7-011eab19d9ed"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "lot 2",
+    "lot 3",
+    "lot 4"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2900,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 114
+   }
+  },
+  "unans-02|retry": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+       "quote": "Titre : Cocktail dînatoire de fête et repas techniques pour les voeux à la population en janvier"
+      }
+     ],
+     "label": "name of the caterer for lot 1"
+    }
+   ],
+   "latency_ms": 1068,
+   "passage_ids": [
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "e9b15aa8-c7f5-596b-97f7-011eab19d9ed"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "lot 2",
+    "lot 3",
+    "lot 4"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2900,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 114
+   }
+  },
   "unans-04": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -1027,6 +2614,62 @@
     "38f738d5-32f5-57c9-bfab-2606c9fe6f2d",
     "adf5b426-aa48-5cc2-826a-629b051c8adf"
    ]
+  },
+  "unans-04|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+       "quote": "La valeur estimée du marché est de 500 000 Euros HT \nannuel, soit 3 000 000 Euros HT sur la durée totale du marché."
+      }
+     ],
+     "label": "amount of the contract"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "4348ac26-389b-5199-a1f3-d73cc0184f76",
+       "quote": "Si un ou \nplusieurs des intitulés des items est modifié par le candidat ou que le mémoire \ntechnique ne correspond pas au cadre et consignes, 5 points seront retirés à la \nnotation technique."
+      }
+     ],
+     "label": "penalty for late submission"
+    },
+    {
+     "citations": [
+      {
+       "chunk_id": "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+       "quote": "La note technique maximale n'excédera alors pas 95 points (/ \n100)."
+      },
+      {
+       "chunk_id": "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5",
+       "quote": "Le recours doit être \nexercé dans un délai de deux mois « à compter de l'accomplissement des mesures de \npublicité appropriées »."
+      }
+     ],
+     "label": "deadline for appeals"
+    }
+   ],
+   "latency_ms": 2349,
+   "passage_ids": [
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "4348ac26-389b-5199-a1f3-d73cc0184f76",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+    "6a3292d4-7bd2-585d-a9f4-0a876083dd8b",
+    "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "amount of penalties for late submission"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2782,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 409
+   }
   },
   "unans-05": {
    "body": {
@@ -1048,6 +2691,40 @@
     "2c487566-2614-535f-bc5d-d5950e08ae0e"
    ]
   },
+  "unans-05|first": {
+   "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
+   "claims": [
+    {
+     "citations": [
+      {
+       "chunk_id": "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+       "quote": "1.1 Acheteur\n  Nom officiel : Ile de France Mobilités"
+      }
+     ],
+     "label": "name of the contracting authority"
+    }
+   ],
+   "latency_ms": 927,
+   "passage_ids": [
+    "405289df-77bf-581b-b544-6a9f9bf671c8",
+    "d0586320-24eb-54d4-9fc2-25a61a5eee40",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8"
+   ],
+   "provider": "cloudflare",
+   "unanswered": [
+    "name of the lawyer in charge of relocation"
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2607,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 90
+   }
+  },
   "unans-06": {
    "body": {
     "ai_disclosure": "AI SYSTEM — NOT A HUMAN",
@@ -1066,6 +2743,17 @@
     "503238b4-44a9-5568-be99-f205733bc860",
     "acbaea6f-59f2-54ac-994a-d75924731897",
     "9500d487-5989-5521-8964-7a11171117eb"
+   ]
+  },
+  "unans-06|first": {
+   "error": "HTTPStatusError",
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522"
    ]
   },
   "unans-07": {
@@ -1087,9 +2775,2296 @@
     "a9197330-c18a-5335-a35f-3279556535b7",
     "6238e05f-b81d-5f22-9592-54825086fa7b"
    ]
+  },
+  "unans-07|first": {
+   "error": "HTTPStatusError",
+   "passage_ids": [
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "c9f602d4-4274-5207-9692-859d3af4f889"
+   ]
   }
  },
- "models": {
-  "cloudflare": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+ "reranks": {
+  "ans-01|first": {
+   "latency_ms": 755,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "3724854c-e09b-5232-91bf-92bbe709f136"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.26683464646339417,
+    0.0026112475898116827,
+    5.9673518990166485e-05,
+    4.1986306314356625e-05,
+    3.734356869244948e-05,
+    0.00014539113908540455,
+    6.502816540887579e-05,
+    5.562206570175477e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1525,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-02|first": {
+   "latency_ms": 682,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "77909ecd-656c-584d-8472-c4f86ace613e"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.04518375545740128,
+    3.7931622500764206e-05,
+    4.101373633602634e-05,
+    3.7636447814293206e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1522,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-03|first": {
+   "latency_ms": 797,
+   "passage_ids": [
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "3724854c-e09b-5232-91bf-92bbe709f136"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.003039649687707424,
+    0.01737566478550434,
+    0.00045121065340936184,
+    0.0004060639475937933,
+    5.266206790111028e-05,
+    3.734356869244948e-05,
+    0.0008459375239908695,
+    0.0003366621967870742
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1519,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-04|first": {
+   "latency_ms": 647,
+   "passage_ids": [
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "77909ecd-656c-584d-8472-c4f86ace613e"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.0016420665197074411,
+    0.00035557945375330746,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    4.985958003089763e-05,
+    3.7636447814293206e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1517,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-05|first": {
+   "latency_ms": 647,
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "9500d487-5989-5521-8964-7a11171117eb"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.14829370379447937,
+    0.000706905557308346,
+    0.2716379463672638,
+    0.01609087362885475,
+    3.734356869244948e-05,
+    3.7931622500764206e-05,
+    0.00014539113908540455,
+    3.852893496514298e-05,
+    0.00012243441597092897,
+    0.0003640086797531694,
+    8.547616744181141e-05,
+    3.822911457973533e-05,
+    0.0018458482809364796
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2935,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-06|first": {
+   "latency_ms": 590,
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.3296074867248535,
+    0.0014779430348426104,
+    3.734356869244948e-05,
+    0.001314724562689662,
+    3.734356869244948e-05,
+    6.0613183450186625e-05,
+    0.002296159043908119,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    4.101373633602634e-05,
+    3.734356869244948e-05,
+    0.0008360903011634946,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2924,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-07|first": {
+   "latency_ms": 568,
+   "passage_ids": [
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    3.734356869244948e-05,
+    0.003260345896705985,
+    0.00029365462251007557,
+    0.0003225071995984763,
+    4.1659583075670525e-05,
+    3.734356869244948e-05,
+    0.000124362253700383,
+    0.004810982849448919,
+    3.7931622500764206e-05,
+    4.006369272246957e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2927,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-08|first": {
+   "latency_ms": 1140,
+   "passage_ids": [
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "55bfa638-30b7-5de3-9df9-80332cc63181",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.0008009536541067064,
+    0.8071568012237549,
+    0.002992665395140648,
+    0.9526622891426086,
+    4.832564081880264e-05,
+    0.01652955636382103,
+    0.939581573009491,
+    0.00013032974675297737,
+    0.0001713081874186173,
+    0.00016093082376755774,
+    0.0005152657395228744,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    6.502816540887579e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2949,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-08|retry": {
+   "latency_ms": 651,
+   "passage_ids": [
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "55bfa638-30b7-5de3-9df9-80332cc63181",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.01652955636382103,
+    0.8071568012237549,
+    0.939581573009491,
+    0.0005152657395228744,
+    0.9526622891426086,
+    0.002992665395140648,
+    0.00016093082376755774,
+    0.0001713081874186173,
+    4.832564081880264e-05,
+    0.00013032974675297737,
+    0.0008009536541067064,
+    6.502816540887579e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2949,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-09|first": {
+   "latency_ms": 650,
+   "passage_ids": [
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "55bfa638-30b7-5de3-9df9-80332cc63181",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.0008360903011634946,
+    0.0003053489199373871,
+    4.1986306314356625e-05,
+    5.783766391687095e-05,
+    0.01297038607299328,
+    0.008348053321242332,
+    0.00021654405281879008,
+    0.003087369492277503,
+    0.00031015597051009536,
+    3.734356869244948e-05,
+    3.7636447814293206e-05,
+    0.008610767312347889,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2942,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-09|retry": {
+   "latency_ms": 1048,
+   "passage_ids": [
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "55bfa638-30b7-5de3-9df9-80332cc63181",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.00021654405281879008,
+    0.0003053489199373871,
+    0.0008360903011634946,
+    5.783766391687095e-05,
+    4.1986306314356625e-05,
+    3.7636447814293206e-05,
+    0.008610767312347889,
+    3.734356869244948e-05,
+    0.01297038607299328,
+    3.734356869244948e-05,
+    0.008348053321242332,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.003087369492277503,
+    0.00031015597051009536
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2942,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-10|first": {
+   "latency_ms": 585,
+   "passage_ids": [
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35",
+    "55bfa638-30b7-5de3-9df9-80332cc63181"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.02203226462006569,
+    0.008061991073191166,
+    3.822911457973533e-05,
+    4.870464181294665e-05,
+    0.0002234163403045386,
+    0.002140589291229844,
+    7.602479308843613e-05,
+    0.0009399438858963548,
+    0.0005378763889893889,
+    0.0020911062601953745,
+    0.0011291546979919076,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2945,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-11|first": {
+   "latency_ms": 540,
+   "passage_ids": [
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "55bfa638-30b7-5de3-9df9-80332cc63181"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.0005907104350626469,
+    0.0008393599418923259,
+    0.5246990919113159,
+    0.506595253944397,
+    4.2647468944778666e-05,
+    4.231559796608053e-05,
+    0.00015843621804378927,
+    0.000539980421308428,
+    0.0004442183708306402,
+    3.7636447814293206e-05,
+    3.734356869244948e-05,
+    0.0004189483588561416,
+    3.734356869244948e-05,
+    0.000626334105618298,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2946,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-12|first": {
+   "latency_ms": 817,
+   "passage_ids": [
+    "a2321f50-1006-5f91-9eb8-765652613c4a",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "d0586320-24eb-54d4-9fc2-25a61a5eee40",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "405289df-77bf-581b-b544-6a9f9bf671c8"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.46141111850738525,
+    0.8338664174079895,
+    5.562206570175477e-05,
+    0.0006878511630930007,
+    0.0001673405058681965,
+    0.0006238938658498228,
+    0.6254380941390991,
+    0.0006023541209287941,
+    0.0001956353517016396,
+    0.002934951800853014,
+    0.00043904531048610806,
+    3.7931622500764206e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2880,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-13|first": {
+   "latency_ms": 752,
+   "passage_ids": [
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "a2321f50-1006-5f91-9eb8-765652613c4a",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "d0586320-24eb-54d4-9fc2-25a61a5eee40",
+    "405289df-77bf-581b-b544-6a9f9bf671c8"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.009746103547513483,
+    0.0007495314348489046,
+    0.005060331895947456,
+    0.0027149852830916643,
+    5.920916373725049e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    6.205049430718645e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2880,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-13|retry": {
+   "latency_ms": 777,
+   "passage_ids": [
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "d0586320-24eb-54d4-9fc2-25a61a5eee40",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "405289df-77bf-581b-b544-6a9f9bf671c8",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "a2321f50-1006-5f91-9eb8-765652613c4a"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.0027149852830916643,
+    0.0007495314348489046,
+    0.009746103547513483,
+    0.005060331895947456,
+    3.734356869244948e-05,
+    6.205049430718645e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    5.920916373725049e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2880,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-14|first": {
+   "latency_ms": 579,
+   "passage_ids": [
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "d0586320-24eb-54d4-9fc2-25a61a5eee40",
+    "405289df-77bf-581b-b544-6a9f9bf671c8",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "a2321f50-1006-5f91-9eb8-765652613c4a"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.6999726891517639,
+    0.0016549242427572608,
+    8.220189192797989e-05,
+    3.734356869244948e-05,
+    3.9135655242716894e-05,
+    0.0006487307837232947,
+    0.0001699752756394446,
+    0.00035557945375330746,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.0001500056532677263,
+    0.0005658799782395363,
+    4.101373633602634e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2883,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-15|first": {
+   "latency_ms": 724,
+   "passage_ids": [
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "8e14a87a-1fb5-54c4-8611-f02a8719dc1f",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "54a116f2-e9d1-5d3b-a539-0a2186e72576",
+    "afafda87-eb32-53ce-a15b-c365e8e333c1",
+    "0ce0153b-0d4e-5acf-85ae-19c3416103cb",
+    "5bbbc31a-f391-5997-a98c-139f3ce00f8a",
+    "8b5489d3-6bc9-5947-86fa-c51f9ecbba35",
+    "743eb994-62db-5a29-bdb8-726d9630d3ad",
+    "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+    "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+    "d75ab7a1-db9d-55bd-9f03-41f58cfa4822",
+    "fb4ab850-0edc-5526-9632-a20f941a7045",
+    "37209727-8a50-5048-bd44-9741300d3924",
+    "f49e32ea-c79c-5dd6-a575-8d6016be0724",
+    "2caa2512-19c0-5ed1-bd2e-6c8a9768791f"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.9244152307510376,
+    0.9780936241149902,
+    0.8782098889350891,
+    0.007289077155292034,
+    0.008813166059553623,
+    0.00013135180051904172,
+    5.02506154589355e-05,
+    0.000487857119878754,
+    0.0010083435336127875,
+    0.0005274784052744508,
+    6.108854722697288e-05,
+    0.0011160142021253705,
+    3.734356869244948e-05,
+    0.00027586790383793414,
+    4.757645365316421e-05,
+    3.734356869244948e-05,
+    0.003123648464679718,
+    6.205049430718645e-05,
+    3.975192521465942e-05,
+    0.00011591933434829116
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4715,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-15|retry": {
+   "latency_ms": 764,
+   "passage_ids": [
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "8e14a87a-1fb5-54c4-8611-f02a8719dc1f",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "2caa2512-19c0-5ed1-bd2e-6c8a9768791f",
+    "bffa9477-4d45-518c-9a7c-cee5caa23b08",
+    "adf5b426-aa48-5cc2-826a-629b051c8adf",
+    "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+    "1c4fc39f-2fce-534c-8cb4-9eb36a1571bd",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "ac5ea3c3-30aa-589d-845e-3a6040dcfaa9",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "ea46983f-ea6b-5cab-a66a-7c61c5246b69",
+    "38f738d5-32f5-57c9-bfab-2606c9fe6f2d",
+    "8b5489d3-6bc9-5947-86fa-c51f9ecbba35",
+    "b5b37b00-ae75-5e25-9043-088e5e26fbec",
+    "c4df99a0-04dc-5519-ae75-9567524177f6",
+    "743eb994-62db-5a29-bdb8-726d9630d3ad",
+    "afafda87-eb32-53ce-a15b-c365e8e333c1",
+    "54a116f2-e9d1-5d3b-a539-0a2186e72576",
+    "5bbbc31a-f391-5997-a98c-139f3ce00f8a"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.008813166059553623,
+    0.00013135180051904172,
+    0.007289077155292034,
+    0.00011591933434829116,
+    3.7636447814293206e-05,
+    3.734356869244948e-05,
+    0.8782098889350891,
+    0.00012243441597092897,
+    0.9780936241149902,
+    3.7636447814293206e-05,
+    0.9244152307510376,
+    4.683888619183563e-05,
+    3.734356869244948e-05,
+    0.0011160142021253705,
+    0.00011323437502142042,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.0010083435336127875,
+    0.000487857119878754,
+    6.108854722697288e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4068,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-16|first": {
+   "latency_ms": 742,
+   "passage_ids": [
+    "54a116f2-e9d1-5d3b-a539-0a2186e72576",
+    "ac5ea3c3-30aa-589d-845e-3a6040dcfaa9",
+    "bffa9477-4d45-518c-9a7c-cee5caa23b08",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "2caa2512-19c0-5ed1-bd2e-6c8a9768791f",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "37209727-8a50-5048-bd44-9741300d3924",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "15089570-effc-57ea-8c10-d2731548cc52",
+    "1c9d9238-7fd4-5969-a368-e40f8dd79aa5",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "fb4ab850-0edc-5526-9632-a20f941a7045",
+    "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+    "8b5489d3-6bc9-5947-86fa-c51f9ecbba35",
+    "743eb994-62db-5a29-bdb8-726d9630d3ad",
+    "bd5855af-d15c-5587-9a23-21c36a2751d7",
+    "e39b2d65-2668-57f2-a86a-4b3b85ff0390",
+    "adf5b426-aa48-5cc2-826a-629b051c8adf",
+    "a25630bb-a320-5273-a308-a058d2d190f7"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    6.976470467634499e-05,
+    0.003960787784308195,
+    3.734356869244948e-05,
+    0.01196109689772129,
+    0.00011061159602832048,
+    0.004773722495883703,
+    0.0019418168812990189,
+    0.04594821110367775,
+    3.734356869244948e-05,
+    0.00021152888075448573,
+    0.0002269338583573699,
+    0.01737566478550434,
+    0.0025909794494509697,
+    0.012527932412922382,
+    0.00046371284406632185,
+    3.734356869244948e-05,
+    4.1986306314356625e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    7.311254739761353e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4067,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-17|first": {
+   "latency_ms": 787,
+   "passage_ids": [
+    "ab5ef4be-ebb7-5dbc-9b4b-27e270aef099",
+    "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "f49e32ea-c79c-5dd6-a575-8d6016be0724",
+    "bffa9477-4d45-518c-9a7c-cee5caa23b08",
+    "b042fcc2-ac19-5d33-8824-d63e6b7e35ff",
+    "6a3292d4-7bd2-585d-a9f4-0a876083dd8b",
+    "adf5b426-aa48-5cc2-826a-629b051c8adf",
+    "38f738d5-32f5-57c9-bfab-2606c9fe6f2d",
+    "15089570-effc-57ea-8c10-d2731548cc52",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "1c4fc39f-2fce-534c-8cb4-9eb36a1571bd",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "8eb26526-04d0-5764-a5ae-e3d633691169",
+    "719835ea-01df-5e0c-85c8-2e8d954aaf4e",
+    "6a0b0098-bdf4-522b-957e-897f57859c6a",
+    "c4df99a0-04dc-5519-ae75-9567524177f6",
+    "b5b37b00-ae75-5e25-9043-088e5e26fbec",
+    "a958c5f4-cda6-5839-8fd1-995dc1bd90f2",
+    "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.8217604756355286,
+    0.291989266872406,
+    0.000570315751247108,
+    0.7411122918128967,
+    3.734356869244948e-05,
+    0.0003514382697176188,
+    0.0003668626013677567,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    4.539786823443137e-05,
+    0.0030515100806951523,
+    0.0007041515782475471,
+    0.002251847181469202,
+    0.903464674949646,
+    0.00011061159602832048,
+    0.02806073985993862,
+    0.001919237431138754,
+    0.0011604196624830363,
+    0.0002824080875143409,
+    0.003273064736276865
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4409,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-18|first": {
+   "latency_ms": 715,
+   "passage_ids": [
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "d75ab7a1-db9d-55bd-9f03-41f58cfa4822",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "0ce0153b-0d4e-5acf-85ae-19c3416103cb",
+    "c08e2fa4-3e27-56cd-b68b-23bfe0a1129d",
+    "15089570-effc-57ea-8c10-d2731548cc52",
+    "8e14a87a-1fb5-54c4-8611-f02a8719dc1f",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+    "6d5cd561-8d0a-582b-895e-0a1bad4273ee",
+    "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+    "e39b2d65-2668-57f2-a86a-4b3b85ff0390",
+    "5bbbc31a-f391-5997-a98c-139f3ce00f8a",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "a25630bb-a320-5273-a308-a058d2d190f7",
+    "bffa9477-4d45-518c-9a7c-cee5caa23b08",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469",
+    "37209727-8a50-5048-bd44-9741300d3924",
+    "e3740f0b-41be-5263-b3f5-8e3ec26b99aa",
+    "8b5489d3-6bc9-5947-86fa-c51f9ecbba35"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.1424703449010849,
+    0.023509452119469643,
+    0.014559517614543438,
+    0.002115703420713544,
+    0.014227046631276608,
+    3.734356869244948e-05,
+    0.0002802109520416707,
+    0.003285833168774843,
+    0.00011682839976856484,
+    0.0011116681853309274,
+    0.0024343819823116064,
+    3.734356869244948e-05,
+    0.0017752605490386486,
+    3.734356869244948e-05,
+    0.04958902671933174,
+    3.734356869244948e-05,
+    0.0012743262341246009,
+    0.0005549409543164074,
+    0.00011061159602832048,
+    4.037790131405927e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4380,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-19|first": {
+   "latency_ms": 873,
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "ddcb560c-a2b0-515c-b06b-8454a8ce0450",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "e9b897a6-e753-598d-a8fe-7b0cb4dafb4e",
+    "a64004ab-4766-5da9-90da-77ab5b7531e0",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "37ffe295-1d0b-54db-83e1-be93964c041e",
+    "b4ca1c7e-8be2-5c7a-b524-f250a457479e",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "b1f60664-aa0b-5a0b-8ec0-d780c8c9f4fe",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+    "259196be-ecca-5bd1-8097-11377ff4ed26",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa",
+    "aa1429be-9f33-5598-bb2f-a403f21f0f79"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.10176784545183182,
+    0.003273064736276865,
+    0.0003053489199373871,
+    0.0014269596431404352,
+    0.004886374808847904,
+    0.0014103584690019488,
+    0.001269364496693015,
+    0.00017536994710098952,
+    0.0005053045460954309,
+    8.750300185056403e-05,
+    0.0004044814850203693,
+    0.00011323437502142042,
+    0.000124362253700383,
+    0.0001476803736295551,
+    0.6694207787513733,
+    3.734356869244948e-05,
+    4.2647468944778666e-05,
+    0.0008693674462847412,
+    0.00049553596181795,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4102,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-20|first": {
+   "latency_ms": 699,
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "e9b15aa8-c7f5-596b-97f7-011eab19d9ed",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "b4ca1c7e-8be2-5c7a-b524-f250a457479e",
+    "a64004ab-4766-5da9-90da-77ab5b7531e0",
+    "7bcc6bf1-1d5e-559c-8493-f209e17d6ada",
+    "cf7b33eb-c1e8-5065-8817-6c11431059ae",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "ddcb560c-a2b0-515c-b06b-8454a8ce0450",
+    "259196be-ecca-5bd1-8097-11377ff4ed26",
+    "e9b897a6-e753-598d-a8fe-7b0cb4dafb4e"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.002251847181469202,
+    9.314593626186252e-05,
+    3.9442587876692414e-05,
+    3.734356869244948e-05,
+    0.0008659808663651347,
+    8.818923379294574e-05,
+    0.00010804955672938377,
+    4.365878339740448e-05,
+    3.734356869244948e-05,
+    0.0002780309587251395,
+    3.734356869244948e-05,
+    3.7636447814293206e-05,
+    3.7636447814293206e-05,
+    0.0004994205664843321,
+    0.00014202363672666252,
+    9.610241977497937e-05,
+    3.734356869244948e-05,
+    3.7636447814293206e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4243,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-20|retry": {
+   "latency_ms": 860,
+   "passage_ids": [
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "e9b15aa8-c7f5-596b-97f7-011eab19d9ed",
+    "ddcb560c-a2b0-515c-b06b-8454a8ce0450",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "e9b897a6-e753-598d-a8fe-7b0cb4dafb4e",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "cf7b33eb-c1e8-5065-8817-6c11431059ae",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa",
+    "7bcc6bf1-1d5e-559c-8493-f209e17d6ada",
+    "aa1429be-9f33-5598-bb2f-a403f21f0f79",
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+    "a64004ab-4766-5da9-90da-77ab5b7531e0",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "b1f60664-aa0b-5a0b-8ec0-d780c8c9f4fe"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    9.314593626186252e-05,
+    0.0002780309587251395,
+    3.7636447814293206e-05,
+    3.9442587876692414e-05,
+    8.818923379294574e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    9.610241977497937e-05,
+    3.734356869244948e-05,
+    3.7636447814293206e-05,
+    0.00010804955672938377,
+    0.00014202363672666252,
+    3.734356869244948e-05,
+    0.002251847181469202,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.0002269338583573699,
+    0.0004994205664843321,
+    4.365878339740448e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4569,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-21|first": {
+   "latency_ms": 1202,
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "cf7b33eb-c1e8-5065-8817-6c11431059ae",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "7bcc6bf1-1d5e-559c-8493-f209e17d6ada",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "b4ca1c7e-8be2-5c7a-b524-f250a457479e",
+    "ddcb560c-a2b0-515c-b06b-8454a8ce0450",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "e9b897a6-e753-598d-a8fe-7b0cb4dafb4e",
+    "b1f60664-aa0b-5a0b-8ec0-d780c8c9f4fe",
+    "259196be-ecca-5bd1-8097-11377ff4ed26",
+    "a06d7d31-3d1d-523c-ae10-c484c930d60d",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.09073548763990402,
+    3.852893496514298e-05,
+    0.0004728544445242733,
+    0.00046917638974264264,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    5.18456581630744e-05,
+    0.00043224150431342423,
+    6.502816540887579e-05,
+    0.000539980421308428,
+    3.7636447814293206e-05,
+    3.734356869244948e-05,
+    3.7931622500764206e-05,
+    3.7636447814293206e-05,
+    0.00023413581948261708,
+    3.7636447814293206e-05,
+    5.9673518990166485e-05,
+    3.734356869244948e-05,
+    0.00014539113908540455,
+    8.029783930396661e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4281,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "ans-22|first": {
+   "latency_ms": 752,
+   "passage_ids": [
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "37ffe295-1d0b-54db-83e1-be93964c041e",
+    "a06d7d31-3d1d-523c-ae10-c484c930d60d",
+    "b1f60664-aa0b-5a0b-8ec0-d780c8c9f4fe",
+    "4bc8bd04-717c-59c5-9251-6b377e149d70",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "aa1429be-9f33-5598-bb2f-a403f21f0f79",
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "259196be-ecca-5bd1-8097-11377ff4ed26",
+    "b4ca1c7e-8be2-5c7a-b524-f250a457479e",
+    "a64004ab-4766-5da9-90da-77ab5b7531e0",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "e9b897a6-e753-598d-a8fe-7b0cb4dafb4e",
+    "757d1e70-0adc-56ad-95bd-f2fdbbe407de"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.3678377866744995,
+    0.8583627939224243,
+    0.6292052268981934,
+    0.4655697047710418,
+    0.002521268092095852,
+    0.0010202174307778478,
+    9.7615658887662e-05,
+    0.01798621006309986,
+    0.001244843355379999,
+    0.0001039106718963012,
+    0.0002891032490879297,
+    0.00012931563833262771,
+    0.00013765462790615857,
+    3.7636447814293206e-05,
+    0.00017536994710098952,
+    0.001004416379146278,
+    0.0007495314348489046,
+    0.2151857763528824,
+    0.0003583672805689275,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4083,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "false-premise-01|first": {
+   "latency_ms": 615,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "77909ecd-656c-584d-8472-c4f86ace613e"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.004314687568694353,
+    0.00011866796558024362,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1527,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "false-premise-01|retry": {
+   "latency_ms": 574,
+   "passage_ids": [
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "a9197330-c18a-5335-a35f-3279556535b7"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.00011866796558024362,
+    3.734356869244948e-05,
+    0.004314687568694353,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1527,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "false-premise-02|first": {
+   "latency_ms": 605,
+   "passage_ids": [
+    "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+    "6a0b0098-bdf4-522b-957e-897f57859c6a",
+    "79cc75be-4940-5bb2-bc80-e022ea61667a",
+    "15089570-effc-57ea-8c10-d2731548cc52",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f",
+    "0ce0153b-0d4e-5acf-85ae-19c3416103cb",
+    "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5",
+    "c08e2fa4-3e27-56cd-b68b-23bfe0a1129d",
+    "1282680a-680d-5ed1-8acc-b8aa332a74d7",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "ab5ef4be-ebb7-5dbc-9b4b-27e270aef099",
+    "c125d9c0-2074-5d77-9c9e-de58ab3f3359",
+    "d75ab7a1-db9d-55bd-9f03-41f58cfa4822",
+    "38f738d5-32f5-57c9-bfab-2606c9fe6f2d",
+    "5bbbc31a-f391-5997-a98c-139f3ce00f8a",
+    "8eb26526-04d0-5764-a5ae-e3d633691169",
+    "bffa9477-4d45-518c-9a7c-cee5caa23b08",
+    "8e14a87a-1fb5-54c4-8611-f02a8719dc1f",
+    "adf5b426-aa48-5cc2-826a-629b051c8adf",
+    "9afa2063-fd88-5d2a-90e7-fb107ad06469"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.005554925184696913,
+    0.0013617033837363124,
+    0.05964693799614906,
+    3.734356869244948e-05,
+    0.0005770345451310277,
+    0.0033115192782133818,
+    0.0005506247980520129,
+    4.794958294951357e-05,
+    0.005119676236063242,
+    0.00011147904297104104,
+    0.0003799845289904624,
+    0.0001740054285619408,
+    0.01908743381500244,
+    7.905303937150165e-05,
+    9.098840382648632e-05,
+    0.0007885457598604262,
+    3.734356869244948e-05,
+    6.502816540887579e-05,
+    3.734356869244948e-05,
+    0.003678509034216404
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4326,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "false-premise-03|first": {
+   "latency_ms": 667,
+   "passage_ids": [
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "a2321f50-1006-5f91-9eb8-765652613c4a",
+    "d0586320-24eb-54d4-9fc2-25a61a5eee40",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "405289df-77bf-581b-b544-6a9f9bf671c8"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.07159119844436646,
+    0.016657039523124695,
+    0.0038844761438667774,
+    0.00014313739666249603,
+    3.822911457973533e-05,
+    0.0006411777576431632,
+    4.331903619458899e-05,
+    3.734356869244948e-05,
+    5.920916373725049e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2889,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "near-01|first": {
+   "latency_ms": 486,
+   "passage_ids": [
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35",
+    "55bfa638-30b7-5de3-9df9-80332cc63181"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.007093862164765596,
+    0.22000710666179657,
+    0.02595735713839531,
+    0.662687361240387,
+    0.48419713973999023,
+    0.006930672097951174,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.7636447814293206e-05,
+    3.734356869244948e-05,
+    0.006314364727586508,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    6.352188938762993e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2944,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "near-02|first": {
+   "latency_ms": 735,
+   "passage_ids": [
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.05005130171775818,
+    0.009708477184176443,
+    0.00048406238784082234,
+    0.0007350447704084218,
+    0.010448625311255457,
+    0.0020507434383034706,
+    0.0029694451950490475,
+    6.014152313582599e-05,
+    0.03346293419599533,
+    3.734356869244948e-05,
+    4.575391358230263e-05,
+    0.0005442132824100554,
+    0.00034870431409217417
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2926,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "near-03|first": {
+   "latency_ms": 986,
+   "passage_ids": [
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+    "c4f958b7-4d58-53d7-b052-cf0f1126a3b0",
+    "ddcb560c-a2b0-515c-b06b-8454a8ce0450",
+    "cf7b33eb-c1e8-5065-8817-6c11431059ae",
+    "b4ca1c7e-8be2-5c7a-b524-f250a457479e",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "7bcc6bf1-1d5e-559c-8493-f209e17d6ada",
+    "259196be-ecca-5bd1-8097-11377ff4ed26",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa",
+    "a06d7d31-3d1d-523c-ae10-c484c930d60d",
+    "e9b897a6-e753-598d-a8fe-7b0cb4dafb4e",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.5840339660644531,
+    0.00010554686014074832,
+    0.0004407629603520036,
+    8.156224066624418e-05,
+    3.7636447814293206e-05,
+    3.734356869244948e-05,
+    0.00026323829661123455,
+    0.00040765260928310454,
+    0.00012632041762117296,
+    7.031184941297397e-05,
+    0.00023597174731548876,
+    0.00013765462790615857,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.0002434604539303109,
+    3.734356869244948e-05,
+    0.0002982776495628059,
+    0.0005571116926148534,
+    0.00018814207578543576,
+    0.0011380005162209272
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4131,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "near-unans-01|first": {
+   "latency_ms": 684,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "a9197330-c18a-5335-a35f-3279556535b7"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.002822832902893424,
+    8.957788668340072e-05,
+    3.734356869244948e-05,
+    6.976470467634499e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1518,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "near-unans-01|retry": {
+   "latency_ms": 711,
+   "passage_ids": [
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "6238e05f-b81d-5f22-9592-54825086fa7b"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    8.957788668340072e-05,
+    6.976470467634499e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.002822832902893424,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1518,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "other-doc-01|first": {
+   "latency_ms": 632,
+   "passage_ids": [
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    9.685608529252931e-05,
+    0.0005907104350626469,
+    6.205049430718645e-05,
+    0.00025118677876889706,
+    0.00016474656877107918,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    4.434627408045344e-05,
+    4.101373633602634e-05,
+    3.734356869244948e-05,
+    4.365878339740448e-05,
+    3.734356869244948e-05,
+    3.7931622500764206e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2934,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "other-doc-01|retry": {
+   "latency_ms": 501,
+   "passage_ids": [
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    4.434627408045344e-05,
+    6.205049430718645e-05,
+    3.734356869244948e-05,
+    4.365878339740448e-05,
+    0.00016474656877107918,
+    4.101373633602634e-05,
+    0.0005907104350626469,
+    9.685608529252931e-05,
+    3.7931622500764206e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.00025118677876889706,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2934,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "other-doc-02|first": {
+   "latency_ms": 716,
+   "passage_ids": [
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "dcfbffae-b989-5089-8599-88025fa64acc"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.003273064736276865,
+    3.734356869244948e-05,
+    0.0005930210463702679,
+    5.266206790111028e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.0005930210463702679,
+    3.734356869244948e-05,
+    4.037790131405927e-05,
+    8.029783930396661e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2926,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "other-doc-03|first": {
+   "latency_ms": 688,
+   "passage_ids": [
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "6238e05f-b81d-5f22-9592-54825086fa7b",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "c9f602d4-4274-5207-9692-859d3af4f889"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.03185885399580002,
+    3.7636447814293206e-05,
+    5.562206570175477e-05,
+    6.014152313582599e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.7636447814293206e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1523,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-01|first": {
+   "latency_ms": 772,
+   "passage_ids": [
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "6238e05f-b81d-5f22-9592-54825086fa7b"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    8.156224066624418e-05,
+    4.231559796608053e-05,
+    0.01652955636382103,
+    0.00026947917649522424,
+    0.0012113064294680953,
+    0.0009659748757258058,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1520,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-02|first": {
+   "latency_ms": 847,
+   "passage_ids": [
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "7bcc6bf1-1d5e-559c-8493-f209e17d6ada",
+    "e9b15aa8-c7f5-596b-97f7-011eab19d9ed",
+    "cf7b33eb-c1e8-5065-8817-6c11431059ae",
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+    "b4ca1c7e-8be2-5c7a-b524-f250a457479e",
+    "c1c01f73-e2d1-5458-94f6-5b90a007d66d",
+    "757d1e70-0adc-56ad-95bd-f2fdbbe407de",
+    "a64004ab-4766-5da9-90da-77ab5b7531e0",
+    "55ceb66f-4912-504e-8ea2-109d1ca9f20a",
+    "50c6717e-1032-587d-a8b9-8d96736e76f8"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.0799255222082138,
+    3.734356869244948e-05,
+    0.007289077155292034,
+    0.0006641048239544034,
+    3.734356869244948e-05,
+    0.001269364496693015,
+    0.003960787784308195,
+    3.734356869244948e-05,
+    0.0005295418086461723,
+    3.734356869244948e-05,
+    4.006369272246957e-05,
+    0.0006563728675246239,
+    3.8831109122838825e-05,
+    0.0004013350699096918,
+    3.734356869244948e-05,
+    3.7931622500764206e-05,
+    3.734356869244948e-05,
+    8.481103577651083e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4052,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-02|retry": {
+   "latency_ms": 579,
+   "passage_ids": [
+    "62290233-a5d3-5845-b48e-e37b6b304949",
+    "351b36f1-67c4-5b8a-9d3c-0d87bac805f5",
+    "e9b15aa8-c7f5-596b-97f7-011eab19d9ed",
+    "f9a6971f-e19b-5178-86a3-2411d22b40c1",
+    "ac70a500-4460-5a80-9096-2ca66b645839",
+    "2bf4a900-a8b8-578a-8a3d-ec83a0656e02",
+    "0533328b-5ccd-5081-9a05-c06a1dec394d",
+    "ca52d237-687b-5bb8-ac07-e3077396fffa",
+    "a2013442-caed-51c7-a2ca-26c163da59b8",
+    "aa1429be-9f33-5598-bb2f-a403f21f0f79",
+    "ddcb560c-a2b0-515c-b06b-8454a8ce0450",
+    "b3296c2c-78c1-502d-a241-f120b9dce018",
+    "9184f85b-1c9f-5fe2-964f-7edcc1873697",
+    "b1f60664-aa0b-5a0b-8ec0-d780c8c9f4fe",
+    "37ffe295-1d0b-54db-83e1-be93964c041e",
+    "6beed3a5-267e-5c06-8398-833718b2dd11",
+    "a06d7d31-3d1d-523c-ae10-c484c930d60d",
+    "4bc8bd04-717c-59c5-9251-6b377e149d70",
+    "259196be-ecca-5bd1-8097-11377ff4ed26",
+    "cf7b33eb-c1e8-5065-8817-6c11431059ae"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.001269364496693015,
+    0.0799255222082138,
+    0.0006563728675246239,
+    3.734356869244948e-05,
+    0.0006641048239544034,
+    0.0004013350699096918,
+    3.734356869244948e-05,
+    0.0005295418086461723,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.003960787784308195,
+    0.007289077155292034,
+    3.734356869244948e-05,
+    6.922183820279315e-05,
+    3.734356869244948e-05,
+    8.957788668340072e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.8831109122838825e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4198,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-03|first": {
+   "latency_ms": 779,
+   "passage_ids": [
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35",
+    "55bfa638-30b7-5de3-9df9-80332cc63181"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.041695766150951385,
+    0.039048291742801666,
+    0.000447700876975432,
+    0.0019570167642086744,
+    0.00046010586083866656,
+    0.00010804955672938377,
+    0.0021322614047676325,
+    0.0002959570847451687,
+    0.00018814207578543576,
+    0.00031258779927156866,
+    3.734356869244948e-05,
+    3.8831109122838825e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    9.314593626186252e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2942,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-03|retry": {
+   "latency_ms": 769,
+   "passage_ids": [
+    "a0251084-92ad-5a6f-855d-2e09fe6bf14a",
+    "f31f5e46-a96a-501b-ad9a-8561a46434a7",
+    "2d0a7499-265b-5dab-93cd-5da407ebb865",
+    "fe72ebc0-53c2-5c3c-8818-bdb9366faa9c",
+    "bf150ab7-ed96-5f40-bb3f-fce18e1c8b8d",
+    "96ddb260-7208-587f-96c7-23a7ec5a4ab7",
+    "8562f211-821e-50b8-8a82-73230322e7c8",
+    "5b3ffa64-26f6-51af-800b-f72d23e04e35",
+    "55bfa638-30b7-5de3-9df9-80332cc63181",
+    "2cda8b39-4baa-595b-bd8f-c099a72b4189",
+    "5a24bb85-c57b-5462-8e64-0fdf5b7e8180",
+    "e6c419ec-6ea0-5ccb-9dba-a251f6331059",
+    "ce15f7f8-521c-509f-91c8-4570724a6a60",
+    "aa935bdf-1ae6-5bc2-98ce-fdfb58f20fdf",
+    "64be5d21-e1f2-53f7-8d57-7862745f81c7"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.039048291742801666,
+    0.0002959570847451687,
+    0.0021322614047676325,
+    0.041695766150951385,
+    0.000447700876975432,
+    0.00046010586083866656,
+    3.8831109122838825e-05,
+    3.734356869244948e-05,
+    9.314593626186252e-05,
+    0.0019570167642086744,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.00010804955672938377,
+    0.00018814207578543576,
+    0.00031258779927156866
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2942,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-04|first": {
+   "latency_ms": 643,
+   "passage_ids": [
+    "5abb1c07-0ddb-5091-bb46-f4dfb371a5c5",
+    "6a0b0098-bdf4-522b-957e-897f57859c6a",
+    "719835ea-01df-5e0c-85c8-2e8d954aaf4e",
+    "3db3cc64-204e-59cc-8357-8aadbb5ca0c0",
+    "1c4fc39f-2fce-534c-8cb4-9eb36a1571bd",
+    "e39b2d65-2668-57f2-a86a-4b3b85ff0390",
+    "38f738d5-32f5-57c9-bfab-2606c9fe6f2d",
+    "adf5b426-aa48-5cc2-826a-629b051c8adf",
+    "b5b37b00-ae75-5e25-9043-088e5e26fbec",
+    "5bbbc31a-f391-5997-a98c-139f3ce00f8a",
+    "8eb26526-04d0-5764-a5ae-e3d633691169",
+    "c08e2fa4-3e27-56cd-b68b-23bfe0a1129d",
+    "15089570-effc-57ea-8c10-d2731548cc52",
+    "a25630bb-a320-5273-a308-a058d2d190f7",
+    "d89832da-9b0a-55f9-a5cd-9aef760c6b41",
+    "c4df99a0-04dc-5519-ae75-9567524177f6",
+    "6a3292d4-7bd2-585d-a9f4-0a876083dd8b",
+    "4348ac26-389b-5199-a1f3-d73cc0184f76",
+    "b042fcc2-ac19-5d33-8824-d63e6b7e35ff",
+    "3cdec962-cf46-5f6a-ae37-7ff41137eb8f"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    4.037790131405927e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    6.108854722697288e-05,
+    3.734356869244948e-05,
+    3.975192521465942e-05,
+    0.0001195985751110129,
+    3.734356869244948e-05,
+    0.003285833168774843
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 4161,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-05|first": {
+   "latency_ms": 655,
+   "passage_ids": [
+    "1cd91585-c189-5acf-85a7-2d95a14975c4",
+    "fcc286e6-5693-5013-835e-fb7a50fe5bc9",
+    "d0586320-24eb-54d4-9fc2-25a61a5eee40",
+    "58b13bb3-470d-5e38-960f-f338349ccba8",
+    "405289df-77bf-581b-b544-6a9f9bf671c8",
+    "0e7cf83d-713c-59f0-aef9-5e5d798ca3b8",
+    "68311602-2d4b-5de7-bac7-3c7b5f1f84d8",
+    "2c487566-2614-535f-bc5d-d5950e08ae0e",
+    "fb5aa9da-e2dd-5eb9-843f-3ffe7b65e9bd",
+    "0c68abb4-470e-5313-966f-7b5622aaea03",
+    "a2321f50-1006-5f91-9eb8-765652613c4a",
+    "51555bab-433e-5ca1-a6c3-9f8465356638",
+    "166fc4c3-57aa-53f4-a350-6ed4c222f361"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    3.734356869244948e-05,
+    9.028038039105012e-05,
+    0.0018172829877585173,
+    0.0007014083093963563,
+    0.002540992572903633,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2880,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-06|first": {
+   "latency_ms": 586,
+   "passage_ids": [
+    "8a0503bc-a580-5c8e-b700-6cd7d5c80257",
+    "8d1efdf0-f1a3-552d-b37b-c3b8168297fe",
+    "f1c0660e-f3a2-51b2-ac48-df7e97bc57ee",
+    "e551e7d4-fa36-5a45-8f9c-dfd8f25e83dc",
+    "baddf7ed-e7c2-5856-8925-1ed67f397951",
+    "503238b4-44a9-5568-be99-f205733bc860",
+    "acbaea6f-59f2-54ac-994a-d75924731897",
+    "9500d487-5989-5521-8964-7a11171117eb",
+    "afb1d23b-bb7c-57cc-8650-0e92b54c7886",
+    "00d5477a-48e5-5cd6-b31f-9805fdc28522",
+    "6f547b95-d270-52f0-a6bc-276fb0a64fd3",
+    "dcfbffae-b989-5089-8599-88025fa64acc",
+    "a7f487ae-b1b0-5d9d-a136-b02c81b3f091"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.000398213043808937,
+    0.0009004466701298952,
+    3.734356869244948e-05,
+    0.00020825010142289105,
+    3.734356869244948e-05,
+    3.734356869244948e-05,
+    0.01001357100903988,
+    0.00011591933434829116,
+    4.683888619183563e-05,
+    0.00015356240328401327,
+    0.0002287133247591555,
+    5.02506154589355e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 2925,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  },
+  "unans-07|first": {
+   "latency_ms": 567,
+   "passage_ids": [
+    "77909ecd-656c-584d-8472-c4f86ace613e",
+    "9988b48a-846b-553b-b933-c1cd2f091dcb",
+    "c9f602d4-4274-5207-9692-859d3af4f889",
+    "496f944d-445f-5d86-b40f-d1353355fcc9",
+    "27c2f7d3-199d-55b1-9c6f-756f48cd06cd",
+    "3724854c-e09b-5232-91bf-92bbe709f136",
+    "a9197330-c18a-5335-a35f-3279556535b7",
+    "6238e05f-b81d-5f22-9592-54825086fa7b"
+   ],
+   "provider": "cloudflare",
+   "scores": [
+    0.00027586790383793414,
+    6.0613183450186625e-05,
+    4.231559796608053e-05,
+    6.014152313582599e-05,
+    0.0002287133247591555,
+    9.915272676153108e-05,
+    4.037790131405927e-05,
+    3.734356869244948e-05
+   ],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1524,
+    "measured": false,
+    "model": "@cf/baai/bge-reranker-base",
+    "output_tokens": 0
+   }
+  }
+ },
+ "rewrites": {
+  "ans-08": {
+   "keywords": "tender document, Brignoles, waste management agreement",
+   "latency_ms": 504,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 114,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 17
+   }
+  },
+  "ans-09": {
+   "keywords": "tender document, lot 1, déchets verts",
+   "latency_ms": 694,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 109,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 18
+   }
+  },
+  "ans-13": {
+   "keywords": "tender document, montant maximal, période ferme",
+   "latency_ms": 499,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 103,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 18
+   }
+  },
+  "ans-15": {
+   "keywords": "tender document, marché, valeur estimée totale",
+   "latency_ms": 651,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 101,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 17
+   }
+  },
+  "ans-20": {
+   "keywords": "tender document, lot 3, maximal, durée",
+   "latency_ms": 665,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 106,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 18
+   }
+  },
+  "false-premise-01": {
+   "keywords": "tender document, caution, soumission, montant, euros",
+   "latency_ms": 675,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 111,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 19
+   }
+  },
+  "near-unans-01": {
+   "keywords": "tender document, soumission, caution, percentage",
+   "latency_ms": 982,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 102,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 16
+   }
+  },
+  "other-doc-01": {
+   "keywords": "tender document, Brignoles, waste management agreement",
+   "latency_ms": 553,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 114,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 17
+   }
+  },
+  "unans-02": {
+   "keywords": "tender document, traiteur, lot 1, retenu",
+   "latency_ms": 583,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 105,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 19
+   }
+  },
+  "unans-03": {
+   "keywords": "tender document, camions de collecte, marque de camion",
+   "latency_ms": 534,
+   "passage_ids": null,
+   "provider": "cloudflare",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 103,
+    "measured": true,
+    "model": "@cf/meta/llama-3.1-8b-instruct",
+    "output_tokens": 20
+   }
+  }
  }
 }

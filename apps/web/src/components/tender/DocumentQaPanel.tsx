@@ -22,6 +22,9 @@ import type {
 /** The sentence the system gives when no passage supports an answer. Stated, not generated. */
 const ABSTAIN_EN = "I don't know: this is not in the tender documents I have.";
 const ABSTAIN_FR = "Je ne sais pas : ce n'est pas dans les documents de l'appel d'offres dont je dispose.";
+/** Shown when the daily AI budget is spent: the documents are still searchable, the answer waits for tomorrow. */
+const PAUSED_EN = "AI is paused until 00:00 UTC (daily limit). Your documents are still searchable.";
+const PAUSED_FR = "L'IA est suspendue jusqu'à 00 h UTC (limite quotidienne). Vos documents restent consultables.";
 
 type Mode = "ask" | "addendum";
 
@@ -179,7 +182,16 @@ export function DocumentQaPanel({ tenderId }: { tenderId: string }) {
             </div>
           ) : null}
 
-          {answer && answer.status !== "ABSTAINED" ? (
+          {answer?.status === "PAUSED" ? (
+            <div data-testid="qa-paused">
+              <EmptyState
+                title={fr ? PAUSED_FR : PAUSED_EN}
+                description={fr ? `Recherché : ${answer.searched}` : `Searched: ${answer.searched}`}
+              />
+            </div>
+          ) : null}
+
+          {answer && answer.status !== "ABSTAINED" && answer.status !== "PAUSED" ? (
             <div data-testid="qa-answer" className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <AiDisclosureBadge verificationStatus={answer.status} compact />

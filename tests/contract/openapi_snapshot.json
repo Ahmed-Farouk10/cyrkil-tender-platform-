@@ -1,5 +1,11 @@
 {
   "paths": {
+    "/api/v1/ai/usage": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/alerts/stream": {
       "get": [
         "200",
@@ -394,6 +400,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/reindex-embeddings": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/reminders": {
       "get": [
         "200",
@@ -621,6 +633,29 @@
         "version_number"
       ]
     },
+    "AiUsageOut": {
+      "required": [
+        "calls",
+        "ceiling",
+        "day",
+        "neurons_used",
+        "percent_used",
+        "route",
+        "tenant_neurons_used",
+        "tenant_share"
+      ],
+      "properties": [
+        "calls",
+        "ceiling",
+        "day",
+        "neurons_used",
+        "percent_used",
+        "resets_at",
+        "route",
+        "tenant_neurons_used",
+        "tenant_share"
+      ]
+    },
     "AnalyticsScope": {
       "required": [
         "award_count",
@@ -672,9 +707,12 @@
         "answer",
         "answer_id",
         "answered_by",
+        "cache_hit",
         "claims",
         "dropped_count",
         "embedding_status",
+        "neurons",
+        "retried",
         "searched",
         "sources",
         "status",
@@ -2360,6 +2398,20 @@
         "rfq_id",
         "unit_price",
         "valid_until"
+      ]
+    },
+    "ReindexResponse": {
+      "required": [
+        "processed",
+        "status",
+        "tender_id"
+      ],
+      "properties": [
+        "embedding_error",
+        "processed",
+        "remaining",
+        "status",
+        "tender_id"
       ]
     },
     "ReminderLeadDaysRequest": {

@@ -12,6 +12,7 @@ from app.modules.document_qa.verifier import (
     Claim,
     compose_answer,
     missing_names,
+    unmatched_topics,
     verify_claims,
 )
 
@@ -174,6 +175,15 @@ def test_typographic_apostrophes_match_straight_ones() -> None:
     passage = "Date limite de validité de l’offre : 5 Mois"
     claim = Claim(text="La validité de l'offre est de 5 Mois.", citations=(Citation(chunk_id=CHUNK, quote="validité de l'offre : 5 Mois"),))
     assert verify_claims([claim], {CHUNK: passage}).dropped == 0
+
+
+def test_a_verbatim_answer_about_other_things_is_not_an_answer() -> None:
+    # The unit price is asked for; the only kept claim is a verbatim heading about the contract's nature.
+    off_topic = Claim(text="nature of the contract", citations=(Citation(CHUNK, "Fournitures"),))
+    assert unmatched_topics("Quel est le prix unitaire de la caméra en euros ?", [off_topic]) == ["unitaire", "caméra", "euros"]
+    on_topic = Claim(text="estimated value of lot 1", citations=(Citation(CHUNK, "valeur estimée du lot 1"),))
+    assert unmatched_topics("Quelle est la valeur estimée du lot 1 ?", [on_topic]) == []
+    assert unmatched_topics("Quelle est la valeur estimée ?", []) == []  # nothing kept: abstention already applies
 
 
 def test_a_question_about_a_name_no_passage_mentions_is_not_answered() -> None:

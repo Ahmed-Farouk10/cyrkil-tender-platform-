@@ -31,11 +31,11 @@ def _cf_response(payload: dict) -> MagicMock:
 
 
 @pytest.mark.asyncio
-async def test_offline_embedding_is_768_unit_vector_and_stable() -> None:
+async def test_offline_embedding_is_1024_unit_vector_and_stable() -> None:
     provider = OfflineFixtureProvider()
     first = await provider.embed(["pump", "valve"])
     second = await provider.embed(["pump"])
-    assert len(first) == 2 and all(len(v) == 768 for v in first)
+    assert len(first) == 2 and all(len(v) == 1024 for v in first)
     assert math.isclose(math.sqrt(sum(x * x for x in first[0])), 1.0, rel_tol=1e-9)
     assert first[0] == second[0]
     assert first[0] != first[1]
@@ -49,7 +49,7 @@ def test_embed_endpoint_returns_one_vector_per_text() -> None:
         app.dependency_overrides.clear()
     assert res.status_code == 200
     body = res.json()
-    assert len(body["vectors"]) == 2 and body["dimensions"] == 768 and body["provider"] == "offline_fixture"
+    assert len(body["vectors"]) == 2 and body["dimensions"] == 1024 and body["provider"] == "offline_fixture"
 
 
 def test_embed_endpoint_rejects_blank_text() -> None:

@@ -33,13 +33,15 @@ class AiWorkerClient:
         self.timeout_seconds = timeout_seconds
         self.max_attempts = max_attempts
 
-    async def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    async def _post(self, path: str, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
         url = f"{self.base_url}{path}"
         timeout = build_http_timeout(self.timeout_seconds)
+        # The budget route: the worker picks its model (or fallback only) from this header.
+        headers = {"X-AI-Route": route} if route else {}
 
         async def _attempt() -> httpx.Response:
             async with httpx.AsyncClient(timeout=timeout) as client:
-                response = await client.post(url, json=payload)
+                response = await client.post(url, json=payload, headers=headers)
             if response.status_code >= 500:
                 raise _RetryableServerError(
                     f"AI worker returned {response.status_code}",
@@ -82,13 +84,21 @@ class AiWorkerClient:
         """Call POST /translate on the ai-worker sidecar."""
         return await self._post("/translate", payload)
 
-    async def embed(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Call POST /embed on the ai-worker sidecar: one 768-dimension vector per text."""
-        return await self._post("/embed", payload)
+    async def embed(self, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
+        """Call POST /embed on the ai-worker sidecar: one 1024-dimension vector per text."""
+        return await self._post("/embed", payload, route)
 
-    async def ask_documents(self, payload: dict[str, Any]) -> dict[str, Any]:
+    async def rerank(self, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
+        """Call POST /rerank on the ai-worker sidecar: one relevance score per passage, in order."""
+        return await self._post("/rerank", payload, route)
+
+    async def rewrite_query(self, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
+        """Call POST /rewrite-query on the ai-worker sidecar: search keywords only, never an answer."""
+        return await self._post("/rewrite-query", payload, route)
+
+    async def ask_documents(self, payload: dict[str, Any], route: str | None = None) -> dict[str, Any]:
         """Call POST /ask-documents on the ai-worker sidecar: claims with quotes, from the given passages only."""
-        return await self._post("/ask-documents", payload)
+        return await self._post("/ask-documents", payload, route)
 
     async def extract_bid_inputs(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Call POST /extract/bid-inputs on the ai-worker sidecar: proposed bid inputs, from the given passages only."""

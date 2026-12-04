@@ -1,6 +1,7 @@
 """Pure retrieval helpers: fuse the semantic and lexical rankings, and turn a question into a full-text query."""
 
 from collections.abc import Hashable, Sequence
+import math
 import re
 from typing import TypeVar
 
@@ -26,6 +27,20 @@ def reciprocal_rank_fusion(rankings: Sequence[Sequence[T]], k: int = RRF_K) -> l
         for rank, item in enumerate(ranking, start=1):
             scores[item] = scores.get(item, 0.0) + 1.0 / (k + rank)
     return sorted(scores.items(), key=lambda pair: -pair[1])
+
+
+def rerank_order(fused: Sequence[T], scores: Sequence[float] | None) -> list[T]:
+    """Candidates by reranker score, best first. Without a usable score for each one (the reranker failed, or answered
+    for another set), the fused order stands. Equal scores keep the fused order."""
+    if scores is None or len(scores) != len(fused) or not all(math.isfinite(s) for s in scores):
+        return list(fused)
+    order = sorted(range(len(fused)), key=lambda index: (-scores[index], index))
+    return [fused[index] for index in order]
+
+
+def normalise_question(question: str) -> str:
+    """The cache key of a question: case, spacing and trailing punctuation do not make it a different question."""
+    return " ".join(question.casefold().split()).rstrip("?!.;: ")
 
 
 def lexical_query(question: str) -> str:

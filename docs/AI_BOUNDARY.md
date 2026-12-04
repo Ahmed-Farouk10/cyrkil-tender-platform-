@@ -18,7 +18,8 @@ Status: **Live** means the route exists today. **Planned** means the phase named
 | Item extraction | `POST /extract/items` | Propose line items from the tender document | A person confirms each item (`items/{itemId}/confirm`) | Live |
 | HS code match | `POST /extract/hs-match` | Rank HS code suggestions | A person picks one; suggestions are never applied automatically | Live route; ranking as suggestions Planned (P16) |
 | Translation | `POST /translate` | Translate tender text | Output is labelled as machine translation; no decision rests on it | Live route; label Planned (P14) |
-| Grounded Q&A | `POST /api/v1/tenders/{id}/ask` (core-api); `POST /ask-documents` (ai-worker) | Answer a question from retrieved document passages, with citations | A person reads the cited quote; the answer stays NEEDS_REVIEW until confirmed (audited) | Live (P15) |
+| Grounded Q&A | `POST /api/v1/tenders/{id}/ask` (core-api); `POST /ask-documents` (ai-worker) | Answer a question from retrieved document passages. Each claim is a verbatim quote, with an optional short label; the quote is the evidence | A person reads the cited quote; the answer stays NEEDS_REVIEW until confirmed (audited) | Live (P15; quote-first and reranking P19) |
+| Re-embedding a tender's passages | `POST /api/v1/tenders/{id}/reindex-embeddings` (core-api); `services/core-api/scripts/reindex_embeddings.py` | Nothing. Derived vectors only | None. The API run is audited with a count, and the maintenance script is not; no answer changes until a person asks again | Live (P19) |
 | Bid inputs (mandatory conditions, evaluation criteria, required forms, deadlines) | `POST /extract/bid-inputs` (ai-worker); `POST /api/v1/tenders/{id}/bid-inputs/extract` (core-api) | Propose inputs from document passages, each with verbatim quotes; deadlines as text only, never parsed into dates | A person confirms each item (`bid-inputs/{extraction_id}/items/{item_key}/confirm`, audited). Nothing reaches the bid card automatically, confirmed or not | Live (P16) |
 | Bid / no-bid | none | Nothing. The decision is a human act | An `AUTHORIZED_SIGNATORY` records BID or NO_BID; the record is append-only | Live (P8) |
 | Shipping, origin, requirement checks | none | Nothing. Rules are deterministic | Requirement status is set by a person from the official source | Live (P9) |
@@ -46,6 +47,17 @@ Live from P15 and enforced before any AI answer is shown or stored. The grounded
 4. **Review gate.** Nothing AI-produced is trusted until a person confirms it. Confirmation is audited.
 5. **Structured fields.** A field the verifier cannot ground is stored as `Not published`, never guessed.
 6. **Deterministic core.** The core never reads unverified AI output. The only path in is a verified, confirmed record.
+7. **Quote first (P19).** The model gives a verbatim quote per claim, and may add a short label. The shown text is the
+   label when there is one, and the quote otherwise. The label goes through the same rules as any claim, so a label
+   that states a figure, code or capitalised name the quote lacks is dropped. Reranking and retrieval only choose which
+   passages the model sees; they never enter verification.
+8. **Verified answers are cached per corpus (P19).** The cache key is the passage fingerprint of the tender version (ids,
+   text and whether each passage is embedded) plus the normalised question. A changed or newly embedded document misses
+   the cache. The cache does not record which model answered, so a model change needs a cache clear.
+9. **Budget (P19).** Free-tier neurons are routed per call: PRIMARY below 90% of the daily ceiling, CHEAPEST from 90%,
+   FALLBACK_ONLY at 100% or once a tenant has used its share. In FALLBACK_ONLY, an answer that cannot be made without
+   the model is `PAUSED` ("AI is paused until 00:00 UTC"), with the documents still searchable. `PAUSED` is never an
+   answer, and it cannot be confirmed.
 
 Each rule above has a unit test per drop rule, and an end-to-end test runs the offline fixture provider with a
 fabricated claim, which must be dropped.

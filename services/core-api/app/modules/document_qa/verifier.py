@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import re
 from typing import Literal
+import unicodedata
 from uuid import UUID
 
 # Best full-text rank among retrieved passages below which the documents are treated as silent on the question.
@@ -38,6 +39,11 @@ _FUNCTION_WORDS = frozenset(
      # de
      "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "dieser", "diese", "dieses", "es", "sie",
      "für", "jeder", "jede", "alle", "kein", "keine", "bei", "nach", "vor", "mit", "und", "oder"}
+)
+# Question words of five or more letters that name no topic. Only these are exempt from the topic check.
+_QUESTION_WORDS = frozenset(
+    {"quelle", "quelles", "combien", "comment", "pourquoi", "quand", "quoi", "which", "where", "when", "what", "there",
+     "their", "about", "should", "could", "welche", "welcher", "wann", "wieviel", "cuando", "cuanto", "cuales"}
 )
 # Typographic forms that mean the same character; folded before any comparison so a straight apostrophe in a quote
 # matches the curly one in the document. Meaning is never changed by this.
@@ -111,6 +117,11 @@ def verify_claims(claims: Sequence[Claim], retrieved: Mapping[UUID, str]) -> Ver
     return Verification(kept=kept, dropped=len(claims) - len(kept))
 
 
+def _fold(word: str) -> str:
+    """Lower case without accents, so "caméra" and "camera" meet."""
+    return "".join(c for c in unicodedata.normalize("NFKD", word.casefold()) if not unicodedata.combining(c))
+
+
 def missing_names(question: str, passages: Sequence[str]) -> list[str]:
     """Names and codes the question asks about that no retrieved passage contains. Its first word is skipped: it is
     capitalised only because it opens the sentence. Answering such a question would describe something else."""
@@ -122,6 +133,27 @@ def missing_names(question: str, passages: Sequence[str]) -> list[str]:
     names = [w for w in words if w.casefold() not in _FUNCTION_WORDS and w.casefold() not in passage_words]
     codes = [c for c in _CODE.findall(question) if c not in passage_codes and c.casefold() not in passage_words]
     return list(dict.fromkeys([*names, *codes]))
+
+
+def unmatched_topics(question: str, kept: Sequence[Claim]) -> list[str]:
+    """The question's topic words, when no kept claim or quote mentions any of them. An answer about other things is not
+    an answer, even when its quotes are verbatim. Words match on their first five letters, accents folded, so
+    inflections match; a question answered in another language can still fail this and abstain."""
+    if not kept:
+        return []
+    said = {_fold(w)[:5] for c in kept for w in _LETTERS.findall(" ".join([c.text, *(q.quote for q in c.citations)]))}
+    topics = [w for w in _LETTERS.findall(question) if len(w) >= 5 and _fold(w) not in _QUESTION_WORDS]
+    if not topics or any(_fold(w)[:5] in said for w in topics):
+        return []
+    return list(dict.fromkeys(topics))
+
+
+PAUSED_TEXT = "AI is paused until 00:00 UTC (daily limit). Your documents are still searchable."
+
+
+def compose_paused(searched: str) -> Composed:
+    """The answer when the daily AI budget is spent and the fallback failed too. Says so; never a silent failure."""
+    return Composed(status="PAUSED", text=f"{PAUSED_TEXT}\nSearched: {searched}.")
 
 
 def compose_answer(

@@ -20,6 +20,8 @@ class AiWorkerSettings(BaseSettings):
     cloudflare_account_id: str = ""
     cloudflare_api_token: str = ""
     cloudflare_ai_model: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    # Used when core-api routes a request to "cheapest" (the daily budget is at 90%). Empty: the primary model.
+    cloudflare_cheap_ai_model: str = ""
     ai_worker_max_calls_per_run: int = 10
 
 

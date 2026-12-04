@@ -287,3 +287,9 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 
 **Serverless notes:** the alerts SSE stream is recycled by the BFF every 50 s (`maxDuration` 60) and the browser reconnects silently. The rate limiter and circuit breaker in `core-api` are per function instance. Vercel Services are in Beta.
 
+
+## 10. Document Q&A evaluation: when live runs happen
+
+- Live evals (`tests/ai_eval/run.py --live`) spend the account's free Workers AI neurons, so they run only between 00:00 and 06:00 UTC, right after the daily reset. Outside that window the runner refuses unless `--force-live` is passed.
+- Each live run stops at `--neuron-cap` (default 1,500) and prints the neurons it spent. Before starting, it refuses if core-api's usage today would pass 80% of `AI_DAILY_NEURON_BUDGET`; the runner's own calls are not in that count, so keep the cap small.
+- CI only replays the recorded answers (`run.py --replay`). It never calls a model, so CI spends no neurons.

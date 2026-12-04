@@ -4,6 +4,7 @@ The gate runs `tests/ai_eval/run.py --replay` (no network) and asserts zero hall
 question abstained or was honestly marked FAILED. The abstention recall is reported, not thresholded.
 """
 
+from datetime import UTC, datetime
 import importlib.util
 import json
 from pathlib import Path
@@ -16,6 +17,15 @@ EVAL = REPO / "tests" / "ai_eval"
 sys.path.insert(0, str(EVAL))
 
 import metrics  # noqa: E402
+
+
+def test_live_runs_only_in_the_utc_window_and_name_the_next_one() -> None:
+    run = _load_run()
+    assert run.window_error(datetime(2026, 12, 5, 0, 0, tzinfo=UTC)) is None
+    assert run.window_error(datetime(2026, 12, 5, 5, 59, tzinfo=UTC)) is None
+    later = run.window_error(datetime(2026, 12, 4, 12, 37, tzinfo=UTC))
+    assert later is not None and "2026-12-05 00:00 UTC" in later and "--force-live" in later
+    assert run.window_error(datetime(2026, 12, 5, 6, 0, tzinfo=UTC)) is not None
 
 
 def _load_run():

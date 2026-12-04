@@ -203,8 +203,19 @@ class GroundedAskResponse(BaseModel):
     ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
 
 
-EMBEDDING_DIMENSIONS = 768
+EMBEDDING_DIMENSIONS = 1024
 MAX_EMBED_TEXT_CHARS = 8000
+RERANK_MAX_PASSAGES = 20
+
+
+class UsageOut(BaseModel):
+    """Tokens behind one response, summed over its model calls. `measured` is False when estimated (chars / 4)."""
+
+    model: str
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    calls: int = Field(ge=0)
+    measured: bool
 
 
 class EmbedRequest(BaseModel):
@@ -226,6 +237,7 @@ class EmbedResponse(BaseModel):
     vectors: list[list[float]]
     dimensions: int = EMBEDDING_DIMENSIONS
     provider: str = ""
+    usage: UsageOut | None = None
 
     @field_validator("vectors")
     @classmethod
@@ -258,9 +270,9 @@ class PassageCitation(BaseModel):
 
 
 class PassageClaim(BaseModel):
-    """One statement of the answer, with the quotes that support it. Verified by core-api, not here."""
+    """One verbatim quote, with an optional short label naming what it answers. Verified by core-api, not here."""
 
-    text: str = Field(min_length=1, max_length=1000)
+    label: str | None = Field(default=None, max_length=200)
     citations: list[PassageCitation] = Field(default_factory=list, max_length=8)
 
 
@@ -269,6 +281,43 @@ class AnswerPassagesResponse(BaseModel):
     unanswered: list[str] = Field(default_factory=list, max_length=20)
     provider: str = ""
     ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
+    usage: UsageOut | None = None
+
+
+class RerankRequest(BaseModel):
+    """A question and candidate passages. The reranker only orders them; it never writes text."""
+
+    question: str = Field(min_length=2, max_length=500)
+    passages: list[str] = Field(min_length=1, max_length=RERANK_MAX_PASSAGES)
+
+    @field_validator("passages")
+    @classmethod
+    def _validate_passages(cls, value: list[str]) -> list[str]:
+        for text in value:
+            _require_non_blank(text)
+            if len(text) > MAX_EMBED_TEXT_CHARS:
+                raise ValueError(f"Each passage must be at most {MAX_EMBED_TEXT_CHARS} characters")
+        return value
+
+
+class RerankResponse(BaseModel):
+    """One relevance score per passage, in request order. Higher is more relevant."""
+
+    scores: list[float]
+    provider: str = ""
+    usage: UsageOut | None = None
+
+
+class RewriteQueryRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=500)
+
+
+class RewriteQueryResponse(BaseModel):
+    """Search keywords only. Used to retrieve passages again; never shown and never an answer."""
+
+    keywords: str = Field(max_length=200)
+    provider: str = ""
+    usage: UsageOut | None = None
 
 
 BID_INPUT_CAP = 25

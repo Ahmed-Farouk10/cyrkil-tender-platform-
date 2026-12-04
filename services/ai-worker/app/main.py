@@ -1,6 +1,6 @@
 """FastAPI entrypoint for the CYRKIL Isolated AI Sidecar Worker."""
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import ValidationError
@@ -13,7 +13,8 @@ from app.guardrails import (
     verify_hs_match_citation,
     verify_item,
 )
-from app.providers import LLMProvider, get_provider
+from app.providers import AI_ROUTES, LLMProvider, get_provider
+from app.usage import start_usage, usage_summary
 from app.schemas import (
     AI_DISCLOSURE_TEXT,
     AnswerPassagesRequest,
@@ -30,6 +31,10 @@ from app.schemas import (
     GroundedAskResponse,
     HsMatchRequest,
     HsMatchResponse,
+    RerankRequest,
+    RerankResponse,
+    RewriteQueryRequest,
+    RewriteQueryResponse,
     TranslateRequest,
     TranslateResponse,
 )
@@ -46,9 +51,12 @@ async def pydantic_validation_exception_handler(
     return JSONResponse(status_code=422, content={"detail": exc.errors()})
 
 
-def get_llm_provider() -> LLMProvider:
-    """Dependency providing the active LLMProvider."""
-    return get_provider(settings)
+def get_llm_provider(request: Request) -> LLMProvider:
+    """The provider for this request. core-api names the budget route in X-AI-Route; absent means primary."""
+    route = request.headers.get("X-AI-Route", "primary")
+    if route not in AI_ROUTES:
+        raise HTTPException(status_code=400, detail=f"Unknown X-AI-Route: {route}")
+    return get_provider(settings, route)
 
 
 @app.get("/metrics", include_in_schema=False)
@@ -154,9 +162,32 @@ async def embed_texts(
     payload: EmbedRequest,
     provider: LLMProvider = Depends(get_llm_provider),
 ) -> EmbedResponse:
-    """Embed document chunks and questions, one 768-dimension vector per text, in order."""
+    """Embed document chunks and questions, one 1024-dimension vector per text, in order."""
+    start_usage()
     vectors = await provider.embed(payload.texts)
-    return EmbedResponse(vectors=vectors, provider=provider.answered_by)
+    return EmbedResponse(vectors=vectors, provider=provider.answered_by, usage=usage_summary())
+
+
+@app.post("/rerank", response_model=RerankResponse)
+async def rerank_passages(
+    payload: RerankRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> RerankResponse:
+    """Score candidate passages against the question. Scores only: the reranker writes no text."""
+    start_usage()
+    scores = await provider.rerank(payload.question, payload.passages)
+    return RerankResponse(scores=scores, provider=provider.answered_by, usage=usage_summary())
+
+
+@app.post("/rewrite-query", response_model=RewriteQueryResponse)
+async def rewrite_query(
+    payload: RewriteQueryRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> RewriteQueryResponse:
+    """Search keywords for a question, used only to retrieve passages again. Never shown, never an answer."""
+    start_usage()
+    keywords = await provider.rewrite_query(payload.question)
+    return RewriteQueryResponse(keywords=keywords[:200], provider=provider.answered_by, usage=usage_summary())
 
 
 @app.post("/ask-documents", response_model=AnswerPassagesResponse)
@@ -165,8 +196,9 @@ async def ask_documents(
     provider: LLMProvider = Depends(get_llm_provider),
 ) -> AnswerPassagesResponse:
     """Answer from the given passages only. Core-api verifies every quote before anything is shown."""
+    start_usage()
     answer = await provider.answer_passages(payload)
-    return answer.model_copy(update={"provider": provider.answered_by})
+    return answer.model_copy(update={"provider": provider.answered_by, "usage": usage_summary()})
 
 
 @app.post("/extract/bid-inputs", response_model=BidInputsResponse)

@@ -1,13 +1,24 @@
-"""SQL for document passages and retrieval. No rules here."""
+"""SQL for document passages, retrieval, the daily AI usage, and the answer cache. No rules here."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import AuditLog, DocumentChunk, Tender, TenderDocument, TenderVersion
+from app.db.models import (
+    AiUsageDaily,
+    AuditLog,
+    DocumentChunk,
+    QaAnswerCache,
+    Tender,
+    TenderDocument,
+    TenderVersion,
+)
 from app.modules.document_qa.chunking import Chunk
 
 
@@ -62,6 +73,8 @@ _SEMANTIC_SQL = text(
     """
 )
 
+ACCOUNT_SCOPE = "ACCOUNT"
+
 
 class DocumentQaRepository:
     async def get_tender(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> Tender | None:
@@ -112,6 +125,23 @@ class DocumentQaRepository:
         )
         return list((await session.execute(stmt)).scalars())
 
+    async def chunks_missing_embedding(
+        self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, limit: int
+    ) -> Sequence[DocumentChunk]:
+        """Passages of one tender with no embedding yet, in a stable order so a resumed run picks up where it stopped."""
+        stmt = (
+            select(DocumentChunk)
+            .join(TenderVersion, TenderVersion.id == DocumentChunk.tender_version_id)
+            .where(
+                DocumentChunk.tenant_id == tenant_id,
+                TenderVersion.tender_id == tender_id,
+                DocumentChunk.embedding.is_(None),
+            )
+            .order_by(DocumentChunk.document_id, DocumentChunk.chunk_index)
+            .limit(limit)
+        )
+        return list((await session.execute(stmt)).scalars())
+
     def add_chunks(
         self, session: AsyncSession, tenant_id: UUID, document: TenderDocument, passages: Sequence[Chunk]
     ) -> list[DocumentChunk]:
@@ -148,6 +178,56 @@ class DocumentQaRepository:
         params = {"tenant_id": tenant_id, "version_id": version_id, "vector": literal, "limit": limit}
         rows = (await session.execute(_SEMANTIC_SQL, params)).mappings()
         return [_candidate(row) for row in rows]
+
+    async def usage_today(self, session: AsyncSession, tenant_id: UUID, day: date) -> tuple[tuple[int, int], tuple[int, int]]:
+        """(neurons, calls) for the account and for this tenant on one UTC day."""
+        stmt = select(AiUsageDaily).where(
+            AiUsageDaily.day == day, AiUsageDaily.scope.in_([ACCOUNT_SCOPE, str(tenant_id)])
+        )
+        rows = {row.scope: (int(row.neurons), int(row.calls)) for row in (await session.execute(stmt)).scalars()}
+        return rows.get(ACCOUNT_SCOPE, (0, 0)), rows.get(str(tenant_id), (0, 0))
+
+    async def add_usage(self, session: AsyncSession, tenant_id: UUID, day: date, neurons: int, calls: int) -> None:
+        """Adds to the account row and to the tenant's row, in the active transaction. Atomic per row."""
+        for scope, row_tenant in ((ACCOUNT_SCOPE, None), (str(tenant_id), tenant_id)):
+            stmt = pg_insert(AiUsageDaily).values(
+                day=day, scope=scope, tenant_id=row_tenant, neurons=neurons, calls=calls
+            )
+            stmt = stmt.on_conflict_do_update(
+                index_elements=[AiUsageDaily.day, AiUsageDaily.scope],
+                set_={
+                    "neurons": AiUsageDaily.neurons + stmt.excluded.neurons,
+                    "calls": AiUsageDaily.calls + stmt.excluded.calls,
+                },
+            )
+            await session.execute(stmt)
+
+    async def corpus_fingerprint(self, session: AsyncSession, tenant_id: UUID, version_id: UUID) -> str:
+        """A digest of the passages of a version and of which are embedded. A cached answer holds only for the corpus
+        it was made from: a changed, re-indexed or newly embedded document must miss the cache."""
+        stmt = text(
+            "SELECT coalesce(md5(string_agg(id::text || ':' || md5(text) || ':' || (embedding IS NOT NULL)::text, ','"
+            " ORDER BY id)), 'empty') FROM document_chunks WHERE tenant_id = :t AND tender_version_id = :v"
+        )
+        return (await session.execute(stmt, {"t": tenant_id, "v": version_id})).scalar_one()
+
+    async def cached_answer(
+        self, session: AsyncSession, tenant_id: UUID, version_id: UUID, question_key: str
+    ) -> dict[str, Any] | None:
+        stmt = select(QaAnswerCache.answer_json).where(
+            QaAnswerCache.tenant_id == tenant_id,
+            QaAnswerCache.tender_version_id == version_id,
+            QaAnswerCache.question_key == question_key,
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def store_cached_answer(
+        self, session: AsyncSession, tenant_id: UUID, version_id: UUID, question_key: str, body: dict[str, Any]
+    ) -> None:
+        stmt = pg_insert(QaAnswerCache).values(
+            id=uuid4(), tenant_id=tenant_id, tender_version_id=version_id, question_key=question_key, answer_json=body
+        )
+        await session.execute(stmt.on_conflict_do_nothing(constraint="uq_qa_answer_cache_key"))
 
     async def audit_entry(
         self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, action: str, entity_id: UUID

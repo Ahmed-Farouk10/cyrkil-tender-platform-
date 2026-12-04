@@ -50,6 +50,7 @@ import type {
   AiHsMatchResponse,
   AiTranslateRequest,
   AiTranslateResponse,
+  AiUsageResponse,
   AiWorkerHealthResponse,
   AskGroundedResponse,
   ImportLiveTenderResponse,
@@ -436,6 +437,10 @@ export async function getSourceStatus(): Promise<{ items: SourceStatusItem[] }> 
 
 export async function getAiWorkerHealth(): Promise<AiWorkerHealthResponse> {
   return requestBff<AiWorkerHealthResponse>("/api/bff/system/ai-worker");
+}
+
+export async function getAiUsage(): Promise<AiUsageResponse> {
+  return requestBff<AiUsageResponse>("/api/bff/ai/usage");
 }
 
 export async function aiExtractClauses(

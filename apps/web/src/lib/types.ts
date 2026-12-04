@@ -742,6 +742,19 @@ export interface AiWorkerHealthResponse {
   };
 }
 
+/** Today's Workers AI spend against the daily ceiling (UTC day). The account total and this tenant's share. */
+export interface AiUsageResponse {
+  day: string;
+  neurons_used: number;
+  calls: number;
+  ceiling: number;
+  percent_used: number;
+  tenant_neurons_used: number;
+  tenant_share: number;
+  route: "PRIMARY" | "CHEAPEST" | "FALLBACK_ONLY";
+  resets_at: string;
+}
+
 export interface AiExtractClausesRequest {
   document_version_id: string;
   source_pages: Record<number, string>;
@@ -1360,7 +1373,7 @@ export interface AskClaim {
 /** A grounded answer. Every claim has passed the server's verifier; "I don't know" is status ABSTAINED. */
 export interface AskDocumentsResponse {
   answer_id: string;
-  status: "ANSWERED" | "PARTIAL" | "ABSTAINED";
+  status: "ANSWERED" | "PARTIAL" | "ABSTAINED" | "PAUSED";
   answer: string;
   claims: AskClaim[];
   unanswered: string[];
