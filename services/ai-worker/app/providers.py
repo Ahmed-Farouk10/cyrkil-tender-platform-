@@ -1,6 +1,7 @@
 """LLM provider abstractions and implementations (offline fixture, Ollama, Gemini)."""
 
 from abc import ABC, abstractmethod
+from contextvars import ContextVar
 import hashlib
 import json
 import re
@@ -699,16 +700,17 @@ class FallbackProvider(LLMProvider):
     def __init__(self, primary: LLMProvider, fallback: LLMProvider) -> None:
         self._primary = primary
         self._fallback = fallback
-        self._answered_by: str | None = None
+        # Per request (asyncio task), not per instance: the provider is shared by concurrent requests.
+        self._answered_by: ContextVar[str | None] = ContextVar(f"answered_by_{id(self)}", default=None)
 
     @property
     def answered_by(self) -> str:
-        return self._answered_by or self._primary.name
+        return self._answered_by.get() or self._primary.name
 
     async def _answer(self, operation: str, request: Any) -> Any:
         try:
             result = await getattr(self._primary, operation)(request)
-            self._answered_by = self._primary.name
+            self._answered_by.set(self._primary.name)
             return result
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code != 429 and exc.response.status_code < 500:
@@ -717,7 +719,7 @@ class FallbackProvider(LLMProvider):
             # Transport errors include timeouts; ValueError covers invalid JSON and failed schema validation.
             pass
         result = await getattr(self._fallback, operation)(request)
-        self._answered_by = self._fallback.name
+        self._answered_by.set(self._fallback.name)
         return result
 
     async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:

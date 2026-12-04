@@ -86,9 +86,36 @@ def test_answered_by_names_the_provider_that_answered() -> None:
     primary, fallback = _Answers("primary", httpx.ReadTimeout("slow")), _Answers("fallback")
     primary.name, fallback.name = "cloudflare", "gemini"
     provider = FallbackProvider(primary, fallback)
-    asyncio.run(provider.extract_items(None))  # type: ignore[arg-type]
-    assert provider.answered_by == "gemini"
+
+    async def ask() -> str:  # read within the request, as the routes do
+        await provider.extract_items(None)  # type: ignore[arg-type]
+        return provider.answered_by
+
+    assert asyncio.run(ask()) == "gemini"
 
     primary.error = None
     asyncio.run(provider.extract_items(None))  # type: ignore[arg-type]
     assert provider.answered_by == "cloudflare"
+
+
+def test_concurrent_requests_each_see_their_own_answering_provider() -> None:
+    class _Slow(_Answers):
+        async def extract_items(self, request: object) -> str:  # type: ignore[override]
+            await asyncio.sleep(0.01 if request == "late" else 0)
+            if request == "fail":
+                raise httpx.ReadTimeout("slow")
+            return self.answer
+
+    provider = FallbackProvider(_Slow("primary"), _Answers("fallback"))
+    provider._primary.name = "primary"  # type: ignore[attr-defined]
+    provider._fallback.name = "fallback"  # type: ignore[attr-defined]
+
+    async def ask(request: str) -> str:
+        await provider.extract_items(request)  # type: ignore[arg-type]
+        await asyncio.sleep(0.02)  # let the other request finish first
+        return provider.answered_by
+
+    async def both() -> list[str]:
+        return list(await asyncio.gather(ask("fail"), ask("late")))
+
+    assert asyncio.run(both()) == ["fallback", "primary"]
