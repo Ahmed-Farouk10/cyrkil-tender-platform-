@@ -81,3 +81,14 @@ def test_a_configured_fallback_wraps_the_primary() -> None:
 def test_a_fallback_equal_to_the_primary_is_refused() -> None:
     with pytest.raises(ValueError):
         get_provider(AiWorkerSettings(ai_provider="offline_fixture", ai_fallback_provider="offline_fixture"))
+
+def test_answered_by_names_the_provider_that_answered() -> None:
+    primary, fallback = _Answers("primary", httpx.ReadTimeout("slow")), _Answers("fallback")
+    primary.name, fallback.name = "cloudflare", "gemini"
+    provider = FallbackProvider(primary, fallback)
+    asyncio.run(provider.extract_items(None))  # type: ignore[arg-type]
+    assert provider.answered_by == "gemini"
+
+    primary.error = None
+    asyncio.run(provider.extract_items(None))  # type: ignore[arg-type]
+    assert provider.answered_by == "cloudflare"

@@ -177,6 +177,11 @@ class LLMProvider(ABC):
 
     name: str
 
+    @property
+    def answered_by(self) -> str:
+        """Provider that produced the last answer, recorded in every AI response."""
+        return self.name
+
     @abstractmethod
     async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
         """Extract structured tender clauses with verbatim citations."""
@@ -694,17 +699,26 @@ class FallbackProvider(LLMProvider):
     def __init__(self, primary: LLMProvider, fallback: LLMProvider) -> None:
         self._primary = primary
         self._fallback = fallback
+        self._answered_by: str | None = None
+
+    @property
+    def answered_by(self) -> str:
+        return self._answered_by or self._primary.name
 
     async def _answer(self, operation: str, request: Any) -> Any:
         try:
-            return await getattr(self._primary, operation)(request)
+            result = await getattr(self._primary, operation)(request)
+            self._answered_by = self._primary.name
+            return result
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code != 429 and exc.response.status_code < 500:
                 raise
         except (httpx.TransportError, ValueError, KeyError, IndexError):
             # Transport errors include timeouts; ValueError covers invalid JSON and failed schema validation.
             pass
-        return await getattr(self._fallback, operation)(request)
+        result = await getattr(self._fallback, operation)(request)
+        self._answered_by = self._fallback.name
+        return result
 
     async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
         return await self._answer("extract_clauses", request)
