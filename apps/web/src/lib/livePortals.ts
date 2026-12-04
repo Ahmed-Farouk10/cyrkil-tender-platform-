@@ -1,3 +1,4 @@
+import { PAGE_SIZE, pageCacheKey, pagingParam, type PageablePortal } from "./livePaging";
 import {
   boampItemFacts,
   samItemFacts,
@@ -270,7 +271,8 @@ async function fetchTedNotices(
   countryIso2: string,
   limit: number,
   sector = "",
-  countries: string[] = []
+  countries: string[] = [],
+  page = 1
 ): Promise<{ total: number; items: LivePortalNotice[] }> {
   const yearStart = `${new Date().getUTCFullYear()}0101`;
   const iso3 = ISO2_TO_ISO3[countryIso2];
@@ -299,7 +301,7 @@ async function fetchTedNotices(
           "links",
           ...(byReference ? TED_ITEM_FIELDS : []),
         ],
-        page: 1,
+        page: pagingParam("TED_EU", page, limit).value,
         limit,
       }),
     });
@@ -335,7 +337,8 @@ async function fetchTedNotices(
   };
 
   let data = await runTedQuery(buildExpr("TI"));
-  if (!isAll && (!data.notices || data.notices.length === 0)) {
+  // Only the first page falls back to the other query: a later page of it would mix two result sets.
+  if (page === 1 && !isAll && (!data.notices || data.notices.length === 0)) {
     const digitsOnly = q.replace(/[-\s]/g, "");
     const isCpv = /^\d{6,8}$/.test(digitsOnly);
     data = await runTedQuery(buildExpr(isCpv ? "CPV" : "FT"));
@@ -398,7 +401,8 @@ async function fetchTedNotices(
 
 async function fetchBoampNotices(
   q: string,
-  limit: number
+  limit: number,
+  page = 1
 ): Promise<{ total: number; items: LivePortalNotice[] }> {
   const isAll = !q || q.toLowerCase() === "all";
   const byReference = q.startsWith("BOAMP-");
@@ -406,6 +410,7 @@ async function fetchBoampNotices(
     select: `idweb,objet,nomacheteur,dateparution,datelimitereponse,descripteur_libelle,url_avis${byReference ? ",donnees" : ""}`,
     order_by: "dateparution DESC",
     limit: String(limit),
+    offset: String(pagingParam("BOAMP_FR", page, limit).value),
   });
   if (byReference) {
     const idweb = q.slice("BOAMP-".length).replace(/"/g, "");
@@ -499,7 +504,8 @@ async function fetchWorldBankNotices(
   q: string,
   countryIso2: string,
   limit: number,
-  countries: string[] = []
+  countries: string[] = [],
+  page = 1
 ): Promise<{ total: number; items: LivePortalNotice[] }> {
   const isAll = !q || q.toLowerCase() === "all";
 
@@ -507,6 +513,7 @@ async function fetchWorldBankNotices(
     const params = new URLSearchParams({
       format: "json",
       rows: String(limit),
+      os: String(pagingParam("WORLD_BANK", page, limit).value),
       srt: "noticedate",
       order: "desc",
     });
@@ -668,20 +675,22 @@ function samDate(d: Date): string {
 async function requestSamGov(
   filter: Record<string, string>,
   limit: number,
-  lookbackDays: number
+  lookbackDays: number,
+  page = 1
 ): Promise<{ total: number; rows: SamOpportunity[] }> {
   const apiKey = process.env.SAM_GOV_API_KEY?.trim();
   if (!apiKey) throw new Error(SAM_KEY_MISSING);
   const paused = samPauseEnd();
   if (paused) throw new SamQuotaError(paused);
 
+  const size = Math.min(Math.max(limit, 1), 1000); // the API rejects limit > 1000
   const now = new Date();
   const params = new URLSearchParams({
     api_key: apiKey,
     postedFrom: samDate(new Date(now.getTime() - lookbackDays * 86_400_000)),
     postedTo: samDate(now),
-    limit: String(Math.min(Math.max(limit, 1), 1000)), // the API rejects limit > 1000
-    offset: "0",
+    limit: String(size),
+    offset: String(pagingParam("SAM_GOV", page, size).value),
     ...filter,
   });
 
@@ -719,9 +728,10 @@ function samUrl(r: SamOpportunity): string {
 
 async function querySamGov(
   filter: Record<string, string>,
-  limit: number
+  limit: number,
+  page = 1
 ): Promise<PortalPage> {
-  const { total, rows } = await requestSamGov(filter, limit, SAM_LOOKBACK_DAYS);
+  const { total, rows } = await requestSamGov(filter, limit, SAM_LOOKBACK_DAYS, page);
   const items: LivePortalNotice[] = rows
     .filter((r) => r.noticeId && r.active !== "No")
     .map((r) => {
@@ -749,9 +759,9 @@ async function querySamGov(
   return { total, items };
 }
 
-function fetchSamGovNotices(q: string, limit: number): Promise<PortalPage> {
+function fetchSamGovNotices(q: string, limit: number, page = 1): Promise<PortalPage> {
   const isAll = !q || q.toLowerCase() === "all";
-  return querySamGov(isAll ? {} : { title: q }, limit);
+  return querySamGov(isAll ? {} : { title: q }, limit, page);
 }
 
 /** Looks a notice up by noticeId or solicitation number, the two forms external_ref takes. */
@@ -766,6 +776,38 @@ async function lookupSamGovNotice(ref: string, limit: number): Promise<PortalPag
   return bySolnum;
 }
 
+/**
+ * One numbered page of one portal, for the pager. Its own cache entry; a SAM.gov page counts against its quota.
+ * Callers check isPageablePortal first.
+ */
+export function fetchLivePortalPage(portal: PageablePortal, q: string, country: string, page: number): Promise<PortalPage> {
+  const query = sanitizePortalQuery(q) || "all";
+  const load = (): Promise<PortalPage> => {
+    switch (portal) {
+      case "TED_EU":
+        return fetchTedNotices(query, country, PAGE_SIZE, "", [], page);
+      case "BOAMP_FR":
+        return fetchBoampNotices(query, PAGE_SIZE, page);
+      case "WORLD_BANK":
+        return fetchWorldBankNotices(query, country, PAGE_SIZE, [], page);
+      case "SAM_GOV":
+        return fetchSamGovNotices(query, PAGE_SIZE, page);
+    }
+  };
+  const ttl = portal === "SAM_GOV" ? SAM_CACHE_TTL_MS : CACHE_TTL_MS;
+  return cachedSearch(pageCacheKey(portal, query, country, page), load, ttl).page;
+}
+
+/** Keeps the first `cap` notices of each portal, in the order given. */
+function capPerPortal(items: LivePortalNotice[], cap: number): LivePortalNotice[] {
+  const seen = new Map<string, number>();
+  return items.filter((n) => {
+    const count = seen.get(n.portal) ?? 0;
+    seen.set(n.portal, count + 1);
+    return count < cap;
+  });
+}
+
 export async function searchAllLivePortals(options: {
   q: string;
   country?: string;
@@ -775,6 +817,8 @@ export async function searchAllLivePortals(options: {
   /** Part of the buyer name; applied to the results. */
   buyer?: string;
   limit?: number;
+  /** Notices per portal, with no overall cap. Used by the first-page search. */
+  perPortal?: number;
 }): Promise<LivePortalSearchResult> {
   const q = sanitizePortalQuery(options.q) || "all";
   const countries = options.countries ?? [];
@@ -806,7 +850,7 @@ export async function searchAllLivePortals(options: {
     Boolean
   ).length;
   // Results filtered after the fetch need the widest page the portals are asked for.
-  const perPortal = sector || buyer ? 20 : Math.max(2, Math.ceil(limit / Math.max(1, activeCount)));
+  const perPortal = sector || buyer ? 20 : (options.perPortal ?? Math.max(2, Math.ceil(limit / Math.max(1, activeCount))));
   // shortcut: BOAMP, World Bank and SAM.gov take one keyword parameter, so a sector alone is searched by
   // its first word only; send every synonym once those fetchers can OR them.
   const keyword = (lang: "en" | "fr") => (q === "all" && sector ? sector.synonyms[lang][0] : q);
@@ -907,8 +951,8 @@ export async function searchAllLivePortals(options: {
     ...canadaData.items,
     ...idbData.items,
   ]
-    .sort((a, b) => (b.published_on ?? "").localeCompare(a.published_on ?? ""))
-    .slice(0, limit);
+    .sort((a, b) => (b.published_on ?? "").localeCompare(a.published_on ?? ""));
+  const shown = options.perPortal ? capPerPortal(items, options.perPortal) : items.slice(0, limit);
 
   return {
     query: q,
@@ -927,7 +971,7 @@ export async function searchAllLivePortals(options: {
     checked_at_utc: new Date(
       fetchedAt.length ? Math.min(...fetchedAt) : Date.now()
     ).toISOString(),
-    items,
+    items: shown,
     sources: {
       ted: !includeTed
         ? "skipped"

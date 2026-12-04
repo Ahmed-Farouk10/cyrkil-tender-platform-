@@ -67,6 +67,7 @@ import type {
   DemoActor,
   LandedCostCalculateRequest,
   LandedCostCalculateResponse,
+  LivePortalPageResponse,
   LivePortalSearchResponse,
   AiExtractClausesRequest,
   AiExtractClausesResponse,
@@ -103,6 +104,9 @@ import type {
   QualificationFile,
   SupplierType,
   FactStatus,
+  RoutingChannel,
+  RoutingRule,
+  RoutingRuleListResponse,
   SavedSearch,
   SavedSearchListResponse,
   SavedSearchQuery,
@@ -466,17 +470,30 @@ export async function searchLivePortals(
   q: string,
   country = "ALL",
   limit = 8,
-  filters: SearchFilters = {}
+  filters: SearchFilters = {},
+  perPortal?: number
 ): Promise<LivePortalSearchResponse> {
   const params = new URLSearchParams({
     q,
     country,
     limit: String(limit),
   });
+  if (perPortal !== undefined) params.set("per_portal", String(perPortal));
   setFilters(params, filters);
   return requestBff<LivePortalSearchResponse>(
     `/api/bff/tenders/live-search?${params.toString()}`
   );
+}
+
+/** One numbered page of one portal; the pager's request. */
+export async function fetchLivePortalPage(
+  q: string,
+  country: string,
+  portal: string,
+  page: number
+): Promise<LivePortalPageResponse> {
+  const params = new URLSearchParams({ q, country, portal, page: String(page) });
+  return requestBff<LivePortalPageResponse>(`/api/bff/tenders/live-search?${params.toString()}`);
 }
 
 export interface SourceStatusItem {
@@ -723,6 +740,41 @@ export async function createSavedSearch(
 
 export async function deleteSavedSearch(savedSearchId: string, idempotencyKey: string): Promise<void> {
   await requestBff<unknown>(`/api/bff/saved-searches/${encodeURIComponent(savedSearchId)}`, {
+    method: "DELETE",
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+}
+
+export async function listRoutingRules(): Promise<RoutingRuleListResponse> {
+  return requestBff<RoutingRuleListResponse>("/api/bff/routing-rules");
+}
+
+export async function createRoutingRule(
+  savedSearchId: string,
+  body: { channel: RoutingChannel; label: string; webhook_env_key: string },
+  idempotencyKey: string
+): Promise<RoutingRule> {
+  return requestBff<RoutingRule>(`/api/bff/saved-searches/${encodeURIComponent(savedSearchId)}/routing-rules`, {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function updateRoutingRule(
+  ruleId: string,
+  body: { label?: string; active?: boolean },
+  idempotencyKey: string
+): Promise<RoutingRule> {
+  return requestBff<RoutingRule>(`/api/bff/routing-rules/${encodeURIComponent(ruleId)}`, {
+    method: "PATCH",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteRoutingRule(ruleId: string, idempotencyKey: string): Promise<void> {
+  await requestBff<unknown>(`/api/bff/routing-rules/${encodeURIComponent(ruleId)}`, {
     method: "DELETE",
     headers: { "Idempotency-Key": idempotencyKey },
   });

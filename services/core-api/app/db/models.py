@@ -867,3 +867,26 @@ class SignalReview(Base):
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewed_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RoutingRule(Base):
+    """Sends a saved search's new matches to one Slack or Teams webhook. The URL lives in the env key, never here."""
+
+    __tablename__ = "routing_rules"
+    __table_args__ = (
+        CheckConstraint("channel IN ('SLACK', 'TEAMS')", name="ck_routing_rules_channel"),
+        CheckConstraint("char_length(label) BETWEEN 1 AND 80", name="ck_routing_rules_label_length"),
+        CheckConstraint("webhook_env_key ~ '^ROUTING_WEBHOOK_[A-Z0-9_]{1,50}$'", name="ck_routing_rules_env_key"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    saved_search_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("saved_searches.id", ondelete="CASCADE"), nullable=False
+    )
+    channel: Mapped[str] = mapped_column(Text, nullable=False)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    webhook_env_key: Mapped[str] = mapped_column(Text, nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    created_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

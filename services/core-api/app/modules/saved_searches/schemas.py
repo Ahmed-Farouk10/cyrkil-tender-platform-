@@ -2,10 +2,12 @@
 
 import re
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.modules.alerts.rules import is_routing_env_key
 from app.modules.tenders.sectors import SECTORS
 
 MAX_NOTICES_PER_RUN = 50
@@ -93,6 +95,9 @@ class MatchedNotice(BaseModel):
     external_ref: str = Field(min_length=1, max_length=200)
     title: str = Field(min_length=1, max_length=500)
     deadline: str | None = Field(default=None, max_length=64)
+    buyer_name: str | None = Field(default=None, max_length=300)
+    country: str | None = Field(default=None, max_length=2)
+    official_url: str | None = Field(default=None, max_length=1000)
 
 
 class RecordMatchesRequest(BaseModel):
@@ -104,3 +109,66 @@ class RecordMatchesResponse(BaseModel):
     saved_search_id: UUID
     open_matches: int
     new_matches: int
+
+
+def _non_blank(value: str, what: str) -> str:
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError(f"the {what} must not be blank")
+    return stripped
+
+
+class CreateRoutingRuleRequest(BaseModel):
+    """Where a saved search's new matches go. The webhook URL itself is set in Vercel under webhook_env_key."""
+
+    channel: Literal["SLACK", "TEAMS"]
+    label: str = Field(min_length=1, max_length=80)
+    webhook_env_key: str = Field(min_length=1, max_length=64)
+
+    @field_validator("label")
+    @classmethod
+    def _label_not_blank(cls, value: str) -> str:
+        return _non_blank(value, "label")
+
+    @field_validator("webhook_env_key")
+    @classmethod
+    def _routing_key(cls, value: str) -> str:
+        if not is_routing_env_key(value):
+            raise ValueError("the key must start with ROUTING_WEBHOOK_ and use A-Z, 0-9 and _")
+        return value
+
+
+class UpdateRoutingRuleRequest(BaseModel):
+    label: str | None = Field(default=None, min_length=1, max_length=80)
+    active: bool | None = None
+
+    @field_validator("label")
+    @classmethod
+    def _label_not_blank(cls, value: str | None) -> str | None:
+        return None if value is None else _non_blank(value, "label")
+
+
+class RoutingRuleItem(BaseModel):
+    """connection is CONNECTED, NOT_CONNECTED or URL_HOST_NOT_ALLOWED; the webhook URL is never returned."""
+
+    id: UUID
+    saved_search_id: UUID
+    channel: Literal["SLACK", "TEAMS"]
+    label: str
+    webhook_env_key: str
+    active: bool
+    created_at: datetime
+    connection: str
+    last_status: str | None = None
+    last_error: str | None = None
+    last_routed_at: datetime | None = None
+
+
+class RoutingRuleListResponse(BaseModel):
+    total: int
+    items: list[RoutingRuleItem]
+
+
+class DeleteRoutingRuleResponse(BaseModel):
+    id: UUID
+    deleted: bool = True

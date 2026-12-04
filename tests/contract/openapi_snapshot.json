@@ -140,8 +140,30 @@
         "422"
       ]
     },
+    "/api/v1/saved-searches/routing-rules": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/saved-searches/routing-rules/{rule_id}": {
+      "delete": [
+        "200",
+        "422"
+      ],
+      "patch": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/saved-searches/{saved_search_id}": {
       "delete": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/saved-searches/{saved_search_id}/routing-rules": {
+      "post": [
         "200",
         "422"
       ]
@@ -1609,6 +1631,18 @@
         "supplier_id"
       ]
     },
+    "CreateRoutingRuleRequest": {
+      "required": [
+        "channel",
+        "label",
+        "webhook_env_key"
+      ],
+      "properties": [
+        "channel",
+        "label",
+        "webhook_env_key"
+      ]
+    },
     "CreateSavedSearchRequest": {
       "required": [
         "name",
@@ -1689,6 +1723,15 @@
         "timezone_published",
         "user_timezone",
         "warnings"
+      ]
+    },
+    "DeleteRoutingRuleResponse": {
+      "required": [
+        "id"
+      ],
+      "properties": [
+        "deleted",
+        "id"
       ]
     },
     "DeleteSavedSearchResponse": {
@@ -2438,8 +2481,11 @@
         "title"
       ],
       "properties": [
+        "buyer_name",
+        "country",
         "deadline",
         "external_ref",
+        "official_url",
         "portal",
         "title"
       ]
@@ -3225,6 +3271,41 @@
         "transit_days"
       ]
     },
+    "RoutingRuleItem": {
+      "required": [
+        "active",
+        "channel",
+        "connection",
+        "created_at",
+        "id",
+        "label",
+        "saved_search_id",
+        "webhook_env_key"
+      ],
+      "properties": [
+        "active",
+        "channel",
+        "connection",
+        "created_at",
+        "id",
+        "label",
+        "last_error",
+        "last_routed_at",
+        "last_status",
+        "saved_search_id",
+        "webhook_env_key"
+      ]
+    },
+    "RoutingRuleListResponse": {
+      "required": [
+        "items",
+        "total"
+      ],
+      "properties": [
+        "items",
+        "total"
+      ]
+    },
     "SanctionsGateSummaryDTO": {
       "required": [
         "blocked_count",
@@ -3883,6 +3964,13 @@
         "customs_treatment",
         "legs",
         "treatment_source"
+      ]
+    },
+    "UpdateRoutingRuleRequest": {
+      "required": [],
+      "properties": [
+        "active",
+        "label"
       ]
     },
     "UserListResponse": {

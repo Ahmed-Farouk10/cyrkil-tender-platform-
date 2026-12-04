@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import func, or_, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import OutboxEvent, Tender
+from app.db.models import OutboxEvent, RoutingRule, Tender
 from app.db.rls import set_tenant_context
 
 
@@ -63,6 +63,12 @@ async def lock_due_event(session: AsyncSession, tenant_id: UUID, event_id: UUID)
         )
         .with_for_update(skip_locked=True)
     )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def get_routing_rule(session: AsyncSession, tenant_id: UUID, rule_id: UUID) -> RoutingRule | None:
+    """The rule under the session's tenant context; None once it was deleted."""
+    stmt = select(RoutingRule).where(RoutingRule.tenant_id == tenant_id, RoutingRule.id == rule_id)
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
