@@ -1873,6 +1873,7 @@ export interface ExecBriefResponse {
   added: ExecBriefAdded[];
   compliance: ExecBriefCompliance[];
   documents: ExecBriefDocument[];
+  confirmed_sector_fields: (SectorFieldItem & { status: "CONFIRMED"; document_name: string })[];
   sign_off: {
     approved_by_name: string | null;
     approved_at: string | null;
@@ -1894,4 +1895,26 @@ export interface ExecBriefApproveResponse {
   approved_at: string;
   document_version_id: string;
   input_hash: string;
+}
+
+export type SectorFieldKind = "POWER_MW" | "VOLTAGE_KV" | "FLOW_M3H" | "HEAD_M" | "QUANTITY_TONNES" | "UNITS_COUNT";
+export type SectorFieldDecision = "CONFIRMED" | "REJECTED";
+
+export interface SectorFieldItem {
+  id: string;
+  document_version_id: string;
+  field: SectorFieldKind;
+  value: string;
+  unit: string;
+  page: number;
+  verbatim_quote: string;
+  status: "NEEDS_REVIEW" | SectorFieldDecision;
+  confirmed_by: string | null;
+  confirmed_at: string | null;
+}
+
+export interface SectorFieldSource {
+  document_name: string;
+  page: number;
+  text: string;
 }

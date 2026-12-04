@@ -32,6 +32,7 @@ from app.modules.document_history.schemas import (
 from app.modules.governance.repository import GovernanceRepository
 from app.modules.items.documents import extract_text
 from app.modules.items.service import ItemService
+from app.modules.sector_fields.service import SectorFieldService
 
 # Source recorded on a version whose file was uploaded rather than copied from an official source.
 UPLOAD_SOURCE = "UPLOAD"
@@ -64,6 +65,7 @@ class DocumentHistoryService:
         self._audit = AuditService()
         self._users = GovernanceRepository()
         self._items = items or ItemService()
+        self._sector_fields = SectorFieldService()
 
     async def add_version_from_upload(
         self,
@@ -93,11 +95,11 @@ class DocumentHistoryService:
         request_hash = self._idempotency.compute_request_hash(body)
         await set_tenant_context(session, tenant_id)
         await self._authorize(session, tenant_id, actor_id)
+        await self._require_tender(session, tenant_id, tender_id, lock=True)
         cached = await self._cached(session, tenant_id, idempotency_key, endpoint, request_hash)
         if cached is not None:
             return VersionItem.model_validate(cached)
 
-        await self._require_tender(session, tenant_id, tender_id)
         chosen = await self._repository.get_version(session, tenant_id, tender_id, document_id)
         if chosen is None:
             raise HTTPException(status_code=404, detail="Document not found on this tender.")
@@ -120,6 +122,7 @@ class DocumentHistoryService:
                 "tender_document_id": stored.id,
             },
         )
+        await self._sector_fields.record_version(session, row, actor_id)
         result = _version_item(row)
         await self._record(
             session,
@@ -149,11 +152,11 @@ class DocumentHistoryService:
         request_hash = self._idempotency.compute_request_hash(body)
         await set_tenant_context(session, tenant_id)
         await self._authorize(session, tenant_id, actor_id)
+        await self._require_tender(session, tenant_id, tender_id, lock=True)
         cached = await self._cached(session, tenant_id, idempotency_key, endpoint, request_hash)
         if cached is not None:
             return VersionItem.model_validate(cached)
 
-        await self._require_tender(session, tenant_id, tender_id)
         number = await self._repository.next_version_number(session, tenant_id, tender_id, payload.document_name)
         row = await self._repository.add_version(
             session,
@@ -169,6 +172,7 @@ class DocumentHistoryService:
                 "extracted_text": payload.extracted_text,
             },
         )
+        await self._sector_fields.record_version(session, row, actor_id)
         result = _version_item(row)
         await self._record(
             session,
@@ -320,8 +324,10 @@ class DocumentHistoryService:
         await session.commit()
         return result
 
-    async def _require_tender(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> None:
-        if await self._repository.get_tender(session, tenant_id, tender_id) is None:
+    async def _require_tender(
+        self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, *, lock: bool = False,
+    ) -> None:
+        if await self._repository.get_tender(session, tenant_id, tender_id, lock=lock) is None:
             raise HTTPException(status_code=404, detail="Tender not found.")
 
     async def _require_version(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, version_id: UUID) -> DocumentVersion:

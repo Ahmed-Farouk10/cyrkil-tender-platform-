@@ -47,6 +47,7 @@ from app.modules.items.rules import (
     quote_on_page,
 )
 from app.modules.items.schemas import MAX_ITEMS, CitedField, DeliveryPlace, to_quantity
+from app.modules.sector_fields.service import SectorFieldService
 
 Response = TypeVar("Response", bound=BaseModel)
 
@@ -186,6 +187,7 @@ class ItemService:
         self._idempotency = IdempotencyService()
         self._audit = AuditService()
         self._users = GovernanceRepository()
+        self._sector_fields = SectorFieldService()
         self._diff = DiffRepository()
         self._files = files or document_store_from_settings(settings)
 
@@ -223,6 +225,8 @@ class ItemService:
             document, already, version = await self.store_document_file(
                 session, tenant_id, actor_id, tender_id, filename, data, text, sha256
             )
+            if not already:
+                await self._sector_fields.record_unversioned_document(session, tenant_id, tender_id, actor_id, document)
             return DocumentUploadResponse(
                 document_id=document.id,
                 document_version_id=version.id,
