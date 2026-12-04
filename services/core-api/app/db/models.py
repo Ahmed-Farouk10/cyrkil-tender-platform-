@@ -594,6 +594,9 @@ class SupplyOption(Base):
     transit_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     arrival_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     quote_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # How the goods are treated at customs, as a person read it. UNKNOWN until recorded.
+    customs_treatment: Mapped[str] = mapped_column(Text, nullable=False, default="UNKNOWN", server_default="UNKNOWN")
+    treatment_source: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -625,6 +628,28 @@ class OriginEligibility(Base):
     source_note: Mapped[str] = mapped_column(Text, nullable=False)
     recorded_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SupplyRouteLeg(Base):
+    """One leg of an option's route, in order. Entered by a person; the whole route is replaced at once."""
+
+    __tablename__ = "supply_route_legs"
+    __table_args__ = (UniqueConstraint("option_id", "seq", name="uq_supply_route_legs_seq"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    option_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("supply_options.id", ondelete="CASCADE"), nullable=False
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    from_point: Mapped[str] = mapped_column(Text, nullable=False)
+    to_point: Mapped[str] = mapped_column(Text, nullable=False)
+    mode: Mapped[str] = mapped_column(Text, nullable=False)
+    transit_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    clearance_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    storage_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    distance_km: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class TenderRequirement(Base):

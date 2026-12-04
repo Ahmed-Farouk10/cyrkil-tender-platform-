@@ -12,26 +12,48 @@ import {
   listRequirements,
   listSupplyOptions,
   recordOriginEligibility,
+  replaceSupplyRoute,
 } from "@/lib/bffClient";
 import { formatMoney, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
 import type {
   CostKind,
+  CustomsTreatment,
   OriginEligibilityItem,
   OriginStatus,
   RequirementItem,
   RequirementStatus,
   RankedSupplyOptionItem,
+  ReasonItem,
+  RouteMode,
   SupplyBasis,
+  SupplyOptionItem,
   SupplyOptionsResponse,
 } from "@/lib/types";
 
 const COST_KINDS: CostKind[] = ["FREIGHT", "INSURANCE", "DUTY", "HANDLING", "INLAND", "BANK_FEE", "OTHER"];
+const CUSTOMS_TREATMENTS: CustomsTreatment[] = ["EXEMPT", "PREFERENTIAL", "STANDARD", "UNKNOWN"];
+const ROUTE_MODES: RouteMode[] = ["SEA", "AIR", "ROAD", "RAIL"];
+const MAX_LEGS = 20;
 const ISO2 = /^[A-Z]{2}$/;
 const ISO3 = /^[A-Z]{3}$/;
 const AMOUNT = /^\d+(\.\d{1,4})?$/;
+const DAYS = /^\d{1,3}$/;
 const HTTPS = /^https:\/\/\S+$/;
+
+const MODE_LABEL: Record<RouteMode, { en: string; fr: string }> = {
+  SEA: { en: "Sea", fr: "Mer" },
+  AIR: { en: "Air", fr: "Aérien" },
+  ROAD: { en: "Road", fr: "Route" },
+  RAIL: { en: "Rail", fr: "Rail" },
+};
+const TREATMENT_LABEL: Record<CustomsTreatment, { en: string; fr: string }> = {
+  EXEMPT: { en: "Exempt", fr: "Exonéré" },
+  PREFERENTIAL: { en: "Preferential", fr: "Préférentiel" },
+  STANDARD: { en: "Standard", fr: "Standard" },
+  UNKNOWN: { en: "Not recorded", fr: "Non renseigné" },
+};
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -40,6 +62,51 @@ function errorText(err: unknown, fr: boolean): string {
     return fr ? "Action non autorisée pour votre compte." : "Your account cannot do this.";
   }
   return fr ? "Enregistrement impossible. Réessayez." : "Could not save. Try again.";
+}
+
+/** Words a reason in EN or FR from its code. An unknown code falls back to "Not calculated." rather than showing raw data. */
+function reasonText(reason: ReasonItem, fr: boolean): string {
+  const p = reason.params;
+  const days = Number(p.days);
+  const dayWord = days === 1 ? (fr ? "jour" : "day") : fr ? "jours" : "days";
+  const treatment = (value: unknown) => {
+    const label = TREATMENT_LABEL[value as CustomsTreatment];
+    return (fr ? label.fr : label.en).toLowerCase();
+  };
+  switch (reason.code) {
+    case "MIXED_CURRENCY_LINES": {
+      const others = (p.other_currencies as string[]).join(", ");
+      return fr
+        ? `Les lignes de coût sont en ${p.option_currency} et ${others}. Aucun taux n'est saisi, elles ne sont pas additionnées.`
+        : `Cost lines are in ${p.option_currency} and ${others}. No rate is entered, so they are not summed.`;
+    }
+    case "LOWER_LANDED_COST":
+      return fr ? `Coût rendu inférieur de ${p.amount} ${p.currency}` : `Lower landed cost by ${p.amount} ${p.currency}`;
+    case "SAME_COST_EARLIER_ARRIVAL":
+      return fr
+        ? `Même coût rendu, arrive ${days} ${dayWord} plus tôt`
+        : `Same landed cost, arrives ${days} ${dayWord} earlier`;
+    case "SAME_COST_ARRIVAL_RECORDED_HERE_ONLY":
+      return fr
+        ? "Même coût rendu ; une date d'arrivée est enregistrée pour cette option seulement."
+        : "Same landed cost; this option has an arrival date recorded and the next one does not.";
+    case "CUSTOMS_TREATMENT_AHEAD":
+      return fr
+        ? `Même coût rendu et arrivée ; traitement douanier : ${treatment(p.treatment)}, le suivant : ${treatment(p.next_treatment)}.`
+        : `Same landed cost and arrival; customs treatment is ${treatment(p.treatment)}, the next is ${treatment(p.next_treatment)}.`;
+    case "SHORTER_DISTANCE":
+      return fr
+        ? `Même coût rendu, arrivée et traitement douanier ; ${p.km} km de moins.`
+        : `Same landed cost, arrival and customs treatment; ${p.km} km shorter.`;
+    case "DISTANCE_RECORDED_HERE_ONLY":
+      return fr
+        ? "Même coût rendu, arrivée et traitement douanier ; distance totale enregistrée pour cette option seulement."
+        : "Same landed cost, arrival and customs treatment; total distance is recorded for this option only.";
+    case "SAME_ON_EVERY_RULE":
+      return fr ? "Identique sur chaque critère ; classée par référence d'option." : "Same on every rule; listed by option reference.";
+    default:
+      return fr ? "Non calculé." : "Not calculated.";
+  }
 }
 
 function OriginStatusBadge({ status }: { status: OriginStatus }) {
@@ -298,6 +365,230 @@ function CheckRequirementDialog({
   );
 }
 
+type LegDraft = {
+  from: string;
+  to: string;
+  mode: RouteMode;
+  transit: string;
+  clearance: string;
+  storage: string;
+  distance: string;
+};
+
+const blankLeg = (): LegDraft => ({ from: "", to: "", mode: "SEA", transit: "", clearance: "", storage: "", distance: "" });
+
+/** The route of one option, and how its customs treatment was read. The whole route is saved at once. */
+function RouteDialog({
+  tenderId,
+  option,
+  onClose,
+  onSaved,
+}: {
+  tenderId: string;
+  option: SupplyOptionItem | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
+  const [treatment, setTreatment] = useState<CustomsTreatment>("UNKNOWN");
+  const [source, setSource] = useState("");
+  const [legs, setLegs] = useState<LegDraft[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!option) return;
+    setTreatment(option.customs_treatment);
+    setSource(option.treatment_source ?? "");
+    setLegs(
+      option.route_legs.map((leg) => ({
+        from: leg.from_point,
+        to: leg.to_point,
+        mode: leg.mode,
+        transit: String(leg.transit_days),
+        clearance: leg.clearance_days === null ? "" : String(leg.clearance_days),
+        storage: leg.storage_days === null ? "" : String(leg.storage_days),
+        distance: leg.distance_km ?? "",
+      }))
+    );
+    setError(null);
+  }, [option]);
+
+  const updateLeg = (index: number, patch: Partial<LegDraft>) =>
+    setLegs(legs.map((leg, i) => (i === index ? { ...leg, ...patch } : leg)));
+
+  const save = async () => {
+    if (!option) return;
+    const sourceText = source.trim();
+    if (treatment !== "UNKNOWN" && !sourceText) {
+      setError(fr ? "Indiquez où vous avez lu ce traitement douanier." : "Say where you read this customs treatment.");
+      return;
+    }
+    for (const leg of legs) {
+      if (!leg.from.trim() || !leg.to.trim()) {
+        setError(fr ? "Chaque tronçon a un point de départ et un point d'arrivée." : "Every leg needs a start point and an end point.");
+        return;
+      }
+      const days = [leg.transit, leg.clearance, leg.storage].map((value) => value.trim());
+      if (!DAYS.test(days[0]) || days.slice(1).some((value) => value !== "" && !DAYS.test(value))) {
+        setError(fr ? "Les délais sont des nombres entiers de jours." : "Days must be whole numbers.");
+        return;
+      }
+      if (leg.distance.trim() !== "" && !AMOUNT.test(leg.distance.trim())) {
+        setError(fr ? "Distance invalide : jusqu'à 4 décimales." : "Invalid distance: up to 4 decimals.");
+        return;
+      }
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await replaceSupplyRoute(
+        tenderId,
+        option.id,
+        {
+          customs_treatment: treatment,
+          treatment_source: sourceText || null,
+          legs: legs.map((leg) => ({
+            from_point: leg.from.trim(),
+            to_point: leg.to.trim(),
+            mode: leg.mode,
+            transit_days: Number(leg.transit.trim()),
+            clearance_days: leg.clearance.trim() ? Number(leg.clearance.trim()) : null,
+            storage_days: leg.storage.trim() ? Number(leg.storage.trim()) : null,
+            distance_km: leg.distance.trim() || null,
+            note: null,
+          })),
+        },
+        crypto.randomUUID()
+      );
+      onSaved();
+      onClose();
+    } catch (err: unknown) {
+      setError(errorText(err, fr));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={option !== null}
+      onClose={onClose}
+      size="lg"
+      title={fr ? "Itinéraire et douane" : "Route and customs"}
+      description={option ? `${option.label} · ${option.origin_country}` : undefined}
+      data-testid="route-dialog"
+      footer={
+        <Button variant="primary" loading={saving} data-testid="route-save" onClick={() => void save()}>
+          {fr ? "Enregistrer l'itinéraire" : "Save route"}
+        </Button>
+      }
+    >
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={fr ? "Traitement douanier" : "Customs treatment"} hint={fr ? "Tel qu'indiqué par la source." : "As stated by the source."}>
+            <Select
+              data-testid="route-customs"
+              value={treatment}
+              onChange={(e) => setTreatment(e.target.value as CustomsTreatment)}
+            >
+              {CUSTOMS_TREATMENTS.map((value) => (
+                <option key={value} value={value}>
+                  {fr ? TREATMENT_LABEL[value].fr : TREATMENT_LABEL[value].en}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={fr ? "Où vous l'avez lu" : "Where you read it"} hint={fr ? "Obligatoire sauf « Non renseigné »." : "Required unless Not recorded."}>
+            <Input data-testid="route-customs-source" maxLength={300} value={source} onChange={(e) => setSource(e.target.value)} />
+          </Field>
+        </div>
+
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium text-foreground">
+            {fr ? "Tronçons, du départ à la destination" : "Legs, from origin to destination"}
+          </legend>
+          {legs.length === 0 ? (
+            <p className="text-sm text-muted">{fr ? "Aucun tronçon enregistré." : "No legs recorded."}</p>
+          ) : null}
+          {legs.map((leg, index) => (
+            <div
+              key={index}
+              data-testid="route-leg"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_7rem_5rem_5rem_5rem_6rem_auto] sm:items-end"
+            >
+              <Input
+                aria-label={fr ? `Départ, tronçon ${index + 1}` : `From, leg ${index + 1}`}
+                data-testid={`route-leg-from-${index}`}
+                value={leg.from}
+                onChange={(e) => updateLeg(index, { from: e.target.value })}
+              />
+              <Input
+                aria-label={fr ? `Arrivée, tronçon ${index + 1}` : `To, leg ${index + 1}`}
+                data-testid={`route-leg-to-${index}`}
+                value={leg.to}
+                onChange={(e) => updateLeg(index, { to: e.target.value })}
+              />
+              <Select
+                aria-label={fr ? `Mode, tronçon ${index + 1}` : `Mode, leg ${index + 1}`}
+                data-testid={`route-leg-mode-${index}`}
+                value={leg.mode}
+                onChange={(e) => updateLeg(index, { mode: e.target.value as RouteMode })}
+              >
+                {ROUTE_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {fr ? MODE_LABEL[mode].fr : MODE_LABEL[mode].en}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                aria-label={fr ? `Transit en jours, tronçon ${index + 1}` : `Transit days, leg ${index + 1}`}
+                inputMode="numeric"
+                data-testid={`route-leg-transit-${index}`}
+                value={leg.transit}
+                onChange={(e) => updateLeg(index, { transit: e.target.value })}
+              />
+              <Input
+                aria-label={fr ? `Dédouanement en jours, tronçon ${index + 1}` : `Clearance days, leg ${index + 1}`}
+                inputMode="numeric"
+                value={leg.clearance}
+                onChange={(e) => updateLeg(index, { clearance: e.target.value })}
+              />
+              <Input
+                aria-label={fr ? `Stockage en jours, tronçon ${index + 1}` : `Storage days, leg ${index + 1}`}
+                inputMode="numeric"
+                value={leg.storage}
+                onChange={(e) => updateLeg(index, { storage: e.target.value })}
+              />
+              <Input
+                aria-label={fr ? `Distance en km, tronçon ${index + 1}` : `Distance km, leg ${index + 1}`}
+                inputMode="decimal"
+                value={leg.distance}
+                onChange={(e) => updateLeg(index, { distance: e.target.value })}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={fr ? `Retirer le tronçon ${index + 1}` : `Remove leg ${index + 1}`}
+                onClick={() => setLegs(legs.filter((_, i) => i !== index))}
+              >
+                {fr ? "Retirer" : "Remove"}
+              </Button>
+            </div>
+          ))}
+          {legs.length < MAX_LEGS ? (
+            <Button variant="ghost" size="sm" data-testid="route-leg-add" onClick={() => setLegs([...legs, blankLeg()])}>
+              {fr ? "Ajouter un tronçon" : "Add a leg"}
+            </Button>
+          ) : null}
+        </fieldset>
+        {error ? <p role="alert" className="text-sm font-medium text-critical">{error}</p> : null}
+      </div>
+    </Dialog>
+  );
+}
+
 /** Supply options, origin eligibility and the requirements checklist. Ranking is the API's, never re-sorted here. */
 export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: string; refreshKey: number }) {
   const { locale } = useI18n();
@@ -313,6 +604,7 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
   const [originError, setOriginError] = useState<string | null>(null);
   const [reqLabel, setReqLabel] = useState("");
   const [reqUrl, setReqUrl] = useState("");
+  const [routing, setRouting] = useState<SupplyOptionItem | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -430,6 +722,32 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
                           {row.option.quote_ref ? (
                             <span className="block font-mono text-xs text-muted">{`${fr ? "Réf. offre" : "Quote ref"} ${row.option.quote_ref}`}</span>
                           ) : null}
+                          <span className="block text-xs text-muted" data-testid="route-summary">
+                            {row.option.route_legs.length === 0
+                              ? `${fr ? "Itinéraire" : "Route"}: ${fr ? "Non renseigné" : "Not recorded"}`
+                              : `${fr ? "Porte à porte" : "Door to door"}: ${
+                                  row.door_to_door_days !== null
+                                    ? `${row.door_to_door_days} ${fr ? "jours" : "days"}`
+                                    : fr ? "Non renseigné" : "Not recorded"
+                                } · ${row.exit_point ?? (fr ? "Non renseigné" : "Not recorded")} → ${
+                                  row.entry_point ?? (fr ? "Non renseigné" : "Not recorded")
+                                }`}
+                          </span>
+                          <span className="block text-xs text-muted" data-testid="customs-treatment">
+                            {`${fr ? "Douane" : "Customs"}: ${fr ? TREATMENT_LABEL[row.customs_treatment].fr : TREATMENT_LABEL[row.customs_treatment].en}`}
+                            {row.option.treatment_source ? ` · ${row.option.treatment_source}` : ""}
+                          </span>
+                          {row.reasons.map((reason, index) => (
+                            <span key={index} className="block text-xs text-secondary" data-testid="rank-reason">{reasonText(reason, fr)}</span>
+                          ))}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            data-testid={`supply-route-edit-${row.option.id}`}
+                            onClick={() => setRouting(row.option)}
+                          >
+                            {fr ? "Itinéraire et douane" : "Route and customs"}
+                          </Button>
                         </td>
                         <td className="py-2 pr-3"><StatusBadge code={row.option.basis} /></td>
                         <td className="py-2 pr-3 text-right tabular-nums">
@@ -437,7 +755,7 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
                             formatMoney(row.landed_total, row.landed_total_currency, locale, { exact: true })
                           ) : (
                             <span className="block max-w-[28ch] whitespace-normal text-left text-xs text-caution" data-testid="landed-total-reason">
-                              {row.landed_total_reason ?? (fr ? "Non calculé." : "Not calculated.")}
+                              {row.landed_total_reason ? reasonText(row.landed_total_reason, fr) : (fr ? "Non calculé." : "Not calculated.")}
                             </span>
                           )}
                         </td>
@@ -455,6 +773,7 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
               </div>
             )}
             <AddOptionDialog tenderId={tenderId} open={adding} onClose={() => setAdding(false)} onSaved={() => void load()} />
+            <RouteDialog tenderId={tenderId} option={routing} onClose={() => setRouting(null)} onSaved={() => void load()} />
           </section>
 
           <section aria-labelledby="origin-heading" className="space-y-3">
