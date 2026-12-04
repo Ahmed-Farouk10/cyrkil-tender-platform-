@@ -1,5 +1,6 @@
 """Request and response models of the bid file. Every decimal is serialised as a string."""
 
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
@@ -15,6 +16,8 @@ _CURRENCY_PATTERN = r"^[A-Z]{3}$"
 class BidDecisionRequest(BaseModel):
     decision: BidDecisionValue
     rationale: str = Field(min_length=1, max_length=2000)
+    # The supplier chosen with a BID. Only a BID names one.
+    supplier_id: UUID | None = None
 
     @field_validator("rationale")
     @classmethod
@@ -24,6 +27,12 @@ class BidDecisionRequest(BaseModel):
             raise ValueError("rationale must not be blank")
         return stripped
 
+    @model_validator(mode="after")
+    def _supplier_only_with_bid(self) -> "BidDecisionRequest":
+        if self.decision == "NO_BID" and self.supplier_id is not None:
+            raise ValueError("a NO_BID decision does not name a supplier")
+        return self
+
 
 class BidDecisionItem(BaseModel):
     id: UUID
@@ -31,12 +40,19 @@ class BidDecisionItem(BaseModel):
     rationale: str
     decided_by: UUID
     decided_at: datetime
+    supplier_id: UUID | None = None
+
+
+class ChecklistReasonItem(BaseModel):
+    code: str
+    params: dict[str, str] = {}
 
 
 class ChecklistItem(BaseModel):
     key: str
-    label: str
+    label_key: str
     done: bool
+    reasons: list[ChecklistReasonItem] = []
 
 
 class ClauseCardItem(BaseModel):
@@ -180,6 +196,8 @@ class AddendumItem(BaseModel):
 class EnquiryReplyRequest(BaseModel):
     official_reply: str = Field(min_length=1, max_length=4000)
     addendum_version_id: UUID | None = None
+    # True when the reply changes the condition the enquiry asked about; sections on the tender then need re-approval.
+    changes_condition: bool = False
 
     @field_validator("official_reply")
     @classmethod
@@ -201,6 +219,161 @@ class EnquiryItem(BaseModel):
     reply_recorded_at: datetime | None
 
 
+class EnvelopeDraftItem(BaseModel):
+    envelope: str
+    label: str
+    text: str
+
+
 class DraftResponse(BaseModel):
     tender_id: UUID
-    text: str
+    drafts: list[EnvelopeDraftItem]
+
+
+GuaranteeKind = Literal["BID_BOND", "PERFORMANCE", "ADVANCE_PAYMENT", "OTHER"]
+GuaranteeStatus = Literal["REQUIRED", "REQUESTED", "RECEIVED"]
+Envelope = Literal["TECHNICAL", "FINANCIAL", "ADMINISTRATIVE", "BUYER_FORMS"]
+_FORMAT_PATTERN = re.compile(r"^[a-z0-9]{1,10}$")
+
+
+def _format_or_none(value: str) -> str:
+    """A file extension in lower case without its dot. Raises when it is not a plain extension."""
+    cleaned = value.strip().lstrip(".").lower()
+    if not _FORMAT_PATTERN.match(cleaned):
+        raise ValueError(f"file format must be a plain extension such as pdf or xlsx: {value!r}")
+    return cleaned
+
+
+class GuaranteeRequest(BaseModel):
+    kind: GuaranteeKind
+    # Entered from the guarantee itself. Null while the amount is not known.
+    amount: Decimal | None = None
+    currency: str | None = None
+    issuer: str | None = Field(default=None, max_length=200)
+    expires_on: date | None = None
+    status: GuaranteeStatus = "REQUIRED"
+    clause_id: UUID | None = None
+
+    @field_validator("amount")
+    @classmethod
+    def _positive_amount(cls, value: Decimal | None) -> Decimal | None:
+        if value is not None and (value <= 0 or value.as_tuple().exponent < -4):
+            raise ValueError("amount must be positive with at most four decimal places")
+        return value
+
+    @field_validator("currency")
+    @classmethod
+    def _currency_code(cls, value: str | None) -> str | None:
+        if value is not None and not re.fullmatch(r"[A-Z]{3}", value):
+            raise ValueError("currency must be three upper-case letters")
+        return value
+
+    @field_validator("issuer")
+    @classmethod
+    def _issuer_blank_is_none(cls, value: str | None) -> str | None:
+        return (value.strip() or None) if value is not None else None
+
+    @model_validator(mode="after")
+    def _amount_needs_currency(self) -> "GuaranteeRequest":
+        if self.amount is not None and self.currency is None:
+            raise ValueError("an amount needs its currency")
+        return self
+
+
+class GuaranteeItem(BaseModel):
+    id: UUID
+    kind: GuaranteeKind
+    amount: Decimal | None
+    currency: str | None
+    issuer: str | None
+    expires_on: date | None
+    status: GuaranteeStatus
+    clause_id: UUID | None
+    recorded_by: UUID
+    recorded_at: datetime
+
+
+class PackageFileRequest(BaseModel):
+    envelope: Envelope
+    position: int = Field(ge=1, le=10000)
+    file_name: str = Field(min_length=1, max_length=300)
+    file_format: str = Field(min_length=1, max_length=20)
+    needs_signature: bool = False
+    # Entered by the person who signed. Both stay null until a person records the signature.
+    signed_by: str | None = Field(default=None, max_length=200)
+    signed_on: date | None = None
+
+    @field_validator("file_name")
+    @classmethod
+    def _name_not_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("file_name must not be blank")
+        return stripped
+
+    @field_validator("file_format")
+    @classmethod
+    def _format(cls, value: str) -> str:
+        return _format_or_none(value)
+
+    @field_validator("signed_by")
+    @classmethod
+    def _signed_by_blank_is_none(cls, value: str | None) -> str | None:
+        return (value.strip() or None) if value is not None else None
+
+
+class PackageFileItem(BaseModel):
+    id: UUID
+    envelope: Envelope
+    position: int
+    file_name: str
+    file_format: str
+    needs_signature: bool
+    signed_by: str | None
+    signed_on: date | None
+    recorded_by: UUID
+    recorded_at: datetime
+
+
+class PackageRulesRequest(BaseModel):
+    # Lower-case extensions the buyer accepts. Null or empty: not recorded.
+    allowed_formats: list[str] | None = None
+    # File names in the order the buyer wants them within each envelope. Null or empty: not recorded.
+    required_order: list[str] | None = None
+    source_clause_id: UUID | None = None
+
+    @field_validator("allowed_formats")
+    @classmethod
+    def _formats(cls, value: list[str] | None) -> list[str] | None:
+        if not value:
+            return None
+        return sorted({_format_or_none(item) for item in value})
+
+    @field_validator("required_order")
+    @classmethod
+    def _order(cls, value: list[str] | None) -> list[str] | None:
+        if not value:
+            return None
+        names = [item.strip() for item in value]
+        if any(not name for name in names) or len(set(names)) != len(names):
+            raise ValueError("required_order must name each file once, with no blank names")
+        return names
+
+
+class PackageRulesItem(BaseModel):
+    allowed_formats: list[str] | None
+    required_order: list[str] | None
+    source_clause_id: UUID | None
+    entered_by: UUID
+
+
+class BidPackageResponse(BaseModel):
+    tender_id: UUID
+    guarantees: list[GuaranteeItem]
+    package_files: list[PackageFileItem]
+    rules: PackageRulesItem | None
+
+
+class DeletedItem(BaseModel):
+    id: UUID
+    deleted: bool = True

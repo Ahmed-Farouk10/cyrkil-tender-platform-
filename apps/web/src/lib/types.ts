@@ -1077,12 +1077,21 @@ export interface BidDecisionItem {
   rationale: string;
   decided_by: string;
   decided_at: string;
+  supplier_id: string | null;
+}
+
+/** A reason keeping a checklist line open. `code` is translated as bidFile.reason.<code>; `params` fill its {placeholders}. */
+export interface ChecklistReason {
+  code: string;
+  params: Record<string, string>;
 }
 
 export interface ChecklistItem {
   key: string;
-  label: string;
+  /** Translation key for the line's label. */
+  label_key: string;
   done: boolean;
+  reasons: ChecklistReason[];
 }
 
 /** Stored clause status, straight from extraction: VERIFIED only when its quote was found in the document. */
@@ -1171,9 +1180,85 @@ export interface AddendumItem {
   change_summary: string[];
 }
 
+/** One draft per envelope. Values not recorded read "[to be provided: ...]"; nothing is invented. */
+export interface EnvelopeDraftItem {
+  envelope: BidPackageEnvelope;
+  label: string;
+  text: string;
+}
+
 export interface BidDraftResponse {
   tender_id: string;
-  text: string;
+  drafts: EnvelopeDraftItem[];
+}
+
+export type BidPackageEnvelope = "TECHNICAL" | "FINANCIAL" | "ADMINISTRATIVE" | "BUYER_FORMS";
+export type GuaranteeKind = "BID_BOND" | "PERFORMANCE" | "ADVANCE_PAYMENT" | "OTHER";
+export type GuaranteeStatus = "REQUIRED" | "REQUESTED" | "RECEIVED";
+
+export interface GuaranteeItem {
+  id: string;
+  kind: GuaranteeKind;
+  amount: string | null;
+  currency: string | null;
+  issuer: string | null;
+  expires_on: string | null;
+  status: GuaranteeStatus;
+  clause_id: string | null;
+  recorded_by: string;
+  recorded_at: string;
+}
+
+export interface GuaranteeRequest {
+  kind: GuaranteeKind;
+  amount: string | null;
+  currency: string | null;
+  issuer: string | null;
+  expires_on: string | null;
+  status: GuaranteeStatus;
+  clause_id: string | null;
+}
+
+export interface PackageFileItem {
+  id: string;
+  envelope: BidPackageEnvelope;
+  position: number;
+  file_name: string;
+  file_format: string;
+  needs_signature: boolean;
+  signed_by: string | null;
+  signed_on: string | null;
+  recorded_by: string;
+  recorded_at: string;
+}
+
+export interface PackageFileRequest {
+  envelope: BidPackageEnvelope;
+  position: number;
+  file_name: string;
+  file_format: string;
+  needs_signature: boolean;
+  signed_by: string | null;
+  signed_on: string | null;
+}
+
+export interface PackageRulesItem {
+  allowed_formats: string[] | null;
+  required_order: string[] | null;
+  source_clause_id: string | null;
+  entered_by: string;
+}
+
+export interface BidPackageResponse {
+  tender_id: string;
+  guarantees: GuaranteeItem[];
+  package_files: PackageFileItem[];
+  rules: PackageRulesItem | null;
+}
+
+export interface DeletedItem {
+  id: string;
+  deleted: boolean;
 }
 
 /** Row of the readiness enquiries list (GET .../enquiries). */

@@ -545,6 +545,8 @@ class BidDecision(Base):
     rationale: Mapped[str] = mapped_column(Text, nullable=False)
     decided_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # The supplier the person chose with a BID; null on NO_BID and on decisions recorded before it existed.
+    supplier_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("suppliers.id"), nullable=True)
 
 
 class Rfq(Base):
@@ -714,3 +716,56 @@ class DocumentChunk(Base):
         TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BidGuarantee(Base):
+    """A guarantee the tender requires (bid bond, performance, advance payment), with what the person has received."""
+
+    __tablename__ = "bid_guarantees"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    currency: Mapped[str | None] = mapped_column(Text, nullable=True)
+    issuer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    clause_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tender_clauses.id"), nullable=True)
+    recorded_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BidPackageFile(Base):
+    """One file of the submission package, in its envelope and position, with its format and signature status."""
+
+    __tablename__ = "bid_package_files"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    envelope: Mapped[str] = mapped_column(Text, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    file_name: Mapped[str] = mapped_column(Text, nullable=False)
+    file_format: Mapped[str] = mapped_column(Text, nullable=False)
+    needs_signature: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    signed_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    signed_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    recorded_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BidPackageRule(Base):
+    """The package rules of one tender, entered by a person from the tender documents. One row per tender, upserted."""
+
+    __tablename__ = "bid_package_rules"
+    __table_args__ = (UniqueConstraint("tender_id", name="uq_bid_package_rules_tender"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    allowed_formats: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
+    required_order: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
+    source_clause_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tender_clauses.id"), nullable=True)
+    entered_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)

@@ -67,7 +67,7 @@ async def _outbox_types_for_tender() -> list[str]:
 
 
 @pytest.mark.asyncio
-async def test_card_lists_five_checklist_lines_and_states_no_recommendation(client: AsyncClient) -> None:
+async def test_card_lists_checklist_lines_and_states_no_recommendation(client: AsyncClient) -> None:
     response = await client.get(f"/api/v1/tenders/{TENDER_SEED_ID}/bid-card", headers=_TENANT)
     assert response.status_code == 200, response.text
     body = response.json()
@@ -77,7 +77,13 @@ async def test_card_lists_five_checklist_lines_and_states_no_recommendation(clie
         "clauses_verified",
         "quote_recorded",
         "decision_recorded",
+        "guarantees_received",
+        "files_signed",
+        "formats_allowed",
+        "order_followed",
+        "certificates_valid",
     ]
+    assert all(line["done"] or line["reasons"] for line in body["checklist"])
     assert "recommendation" not in body
     assert body["decision_required"] is (body["latest_decision"] is None)
 
@@ -231,10 +237,12 @@ async def test_reply_to_an_unknown_enquiry_is_not_found(client: AsyncClient) -> 
 async def test_draft_quotes_each_source_clause_and_leaves_responses_to_write(client: AsyncClient) -> None:
     response = await client.get(f"/api/v1/tenders/{TENDER_SEED_ID}/bid-draft", headers=_TENANT)
     assert response.status_code == 200, response.text
-    text = response.json()["text"]
-    assert text.startswith("DRAFT skeleton")
+    drafts = response.json()["drafts"]
+    assert [d["envelope"] for d in drafts] == ["TECHNICAL", "FINANCIAL", "ADMINISTRATIVE", "BUYER_FORMS"]
+    text = " ".join(d["text"] for d in drafts)
+    assert all(d["text"].startswith("DRAFT: ") for d in drafts)
     assert 'Source: "' in text
-    assert "Response: [to write]" in text
+    assert "Response: [to be provided: bidder response to clause" in text
 
 
 @pytest.mark.asyncio
