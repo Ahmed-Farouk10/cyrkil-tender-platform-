@@ -8,6 +8,9 @@ import type {
   ExecBriefContext,
   ExecBriefQuadrant,
   ExecBriefResponse,
+  SectorFieldDecision,
+  SectorFieldItem,
+  SectorFieldSource,
 } from "@/lib/types";
 import type {
   AddOrganisationFactRequest,
@@ -1368,4 +1371,29 @@ export function reviewSanctionsScreening(
 
 export function getSanctionsSources(): Promise<{ items: SanctionsListStatus[] }> {
   return requestBff("/api/bff/sources/sanctions");
+}
+function sectorFieldsPath(tenderId: string): string {
+  return `/api/bff/tenders/${encodeURIComponent(tenderId)}/sector-fields`;
+}
+
+export async function getSectorFields(tenderId: string): Promise<{ fields: SectorFieldItem[] }> {
+  return requestBff(sectorFieldsPath(tenderId));
+}
+
+export async function extractSectorFields(tenderId: string, key: string): Promise<{ fields: SectorFieldItem[] }> {
+  return requestBff(`${sectorFieldsPath(tenderId)}/extract`, { method: "POST", headers: idempotent(key) });
+}
+
+export async function reviewSectorField(
+  tenderId: string, fieldId: string, status: SectorFieldDecision, key: string
+): Promise<SectorFieldItem> {
+  return requestBff(`${sectorFieldsPath(tenderId)}/${encodeURIComponent(fieldId)}/review`, {
+    method: "POST",
+    headers: idempotent(key),
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function getSectorFieldSource(tenderId: string, fieldId: string): Promise<SectorFieldSource> {
+  return requestBff(`${sectorFieldsPath(tenderId)}/${encodeURIComponent(fieldId)}/source`);
 }

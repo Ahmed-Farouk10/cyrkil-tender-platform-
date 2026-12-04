@@ -169,6 +169,14 @@ export function ExecutiveBriefPanel({ tenderId, buyerCountry, refreshKey, onData
   for (const doc of brief.documents) {
     sourceLabels.set(doc.id, { label: doc.label, kind: t("brief.kind.DOCUMENT"), page: null, quote: null });
   }
+  for (const figure of brief.confirmed_sector_fields) {
+    sourceLabels.set(figure.id, {
+      label: `${figure.verbatim_quote} · ${figure.document_name}`,
+      kind: t(`sector.field.${figure.field}`),
+      page: figure.page,
+      quote: figure.verbatim_quote,
+    });
+  }
   const sourceOptions = [...sourceLabels.entries()].map(([id, source]) => ({ id, label: source.label }));
 
   const bulletText = (bullet: ExecBriefBullet) => fill(

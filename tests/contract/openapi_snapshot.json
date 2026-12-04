@@ -663,6 +663,30 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/sector-fields": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/sector-fields/extract": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/sector-fields/{field_id}/review": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/sector-fields/{field_id}/source": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/suppliers": {
       "post": [
         "201",
@@ -1631,6 +1655,34 @@
         "outcome"
       ]
     },
+    "ConfirmedSectorCitation": {
+      "required": [
+        "confirmed_at",
+        "confirmed_by",
+        "document_name",
+        "document_version_id",
+        "field",
+        "id",
+        "page",
+        "status",
+        "unit",
+        "value",
+        "verbatim_quote"
+      ],
+      "properties": [
+        "confirmed_at",
+        "confirmed_by",
+        "document_name",
+        "document_version_id",
+        "field",
+        "id",
+        "page",
+        "status",
+        "unit",
+        "value",
+        "verbatim_quote"
+      ]
+    },
     "ConsortiumCoverageResponse": {
       "required": [
         "missing_count",
@@ -2179,6 +2231,7 @@
       "required": [
         "added",
         "compliance",
+        "confirmed_sector_fields",
         "documents",
         "hidden",
         "input_hash",
@@ -2192,6 +2245,7 @@
       "properties": [
         "added",
         "compliance",
+        "confirmed_sector_fields",
         "documents",
         "hidden",
         "input_hash",
@@ -3753,6 +3807,60 @@
         "section_key",
         "status",
         "version"
+      ]
+    },
+    "SectorFieldItem": {
+      "required": [
+        "confirmed_at",
+        "confirmed_by",
+        "document_version_id",
+        "field",
+        "id",
+        "page",
+        "status",
+        "unit",
+        "value",
+        "verbatim_quote"
+      ],
+      "properties": [
+        "confirmed_at",
+        "confirmed_by",
+        "document_version_id",
+        "field",
+        "id",
+        "page",
+        "status",
+        "unit",
+        "value",
+        "verbatim_quote"
+      ]
+    },
+    "SectorFieldReview": {
+      "required": [
+        "status"
+      ],
+      "properties": [
+        "status"
+      ]
+    },
+    "SectorFieldSource": {
+      "required": [
+        "document_name",
+        "page",
+        "text"
+      ],
+      "properties": [
+        "document_name",
+        "page",
+        "text"
+      ]
+    },
+    "SectorFieldsResponse": {
+      "required": [
+        "fields"
+      ],
+      "properties": [
+        "fields"
       ]
     },
     "SignOffItem": {

@@ -56,6 +56,7 @@ from app.modules.exec_brief.schemas import (
     BulletItem,
     CitationItem,
     ComplianceItem,
+    ConfirmedSectorCitation,
     EvidenceItem,
     ExecBriefResponse,
     ExecDocumentItem,
@@ -78,10 +79,12 @@ from app.modules.reports.schemas import (
 from app.modules.reports.service import BriefReportService
 from app.modules.sanctions.repository import SanctionsRepository
 from app.modules.sanctions.schemas import ScreeningRecord
+from app.modules.sector_fields.repository import SectorFieldRepository
+from app.modules.sector_fields.schemas import SectorFieldItem
 from app.modules.shipping_requirements.service import ShippingRequirementsService
 
 QUADRANT_ORDER = ("STRENGTH", "WEAKNESS", "OPPORTUNITY", "THREAT")
-REPORT_KIND = {"CLAUSE": "CLAUSE", "VERSION": "DOCUMENT", "DOCUMENT": "DOCUMENT", "AWARD": "AWARD"}
+REPORT_KIND = {"CLAUSE": "CLAUSE", "VERSION": "DOCUMENT", "DOCUMENT": "DOCUMENT", "AWARD": "AWARD", "SECTOR_FIELD": "DOCUMENT"}
 APPROVED_DOCUMENT_NAME = "Executive brief"
 
 
@@ -96,6 +99,7 @@ class _Assembly:
     documents: list[ExecDocumentItem]
     # Every id a person may cite when adding a point, with how a reference to it is shown in the PDF.
     citable: dict[str, tuple[str, str, int | None, str | None]] = field(default_factory=dict)
+    confirmed_sector_fields: list[ConfirmedSectorCitation] = field(default_factory=list)
 
 
 def _plain_kind(kind: str) -> str:
@@ -115,6 +119,7 @@ class ExecBriefService:
         self._audit = AuditService()
         self._users = GovernanceRepository()
         self._history = DocumentHistoryRepository()
+        self._sector_fields = SectorFieldRepository()
         self._reports = BriefReportService()
         self._store = store
 
@@ -459,7 +464,14 @@ class ExecBriefService:
                     date=cert.expires_at.isoformat(),
                 )
             )
-        return _Assembly(tender, version, facts, today, bullets, compliance, documents, citable)
+        technical = []
+        figures = await self._sector_fields.confirmed_with_sources(session, tenant_id, tender_id)
+        for row, name in figures:
+            figure = ConfirmedSectorCitation(**SectorFieldItem.model_validate(row).model_dump(), document_name=name)
+            technical.append(figure)
+            label = f"{figure.value.normalize():f} {figure.unit} · {name}"
+            citable[str(figure.id)] = ("SECTOR_FIELD", label, figure.page, figure.verbatim_quote)
+        return _Assembly(tender, version, facts, today, bullets, compliance, documents, citable, technical)
 
     async def _options(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> list[OptionFact]:
         """Every supply option as the shipping ranking gives it: origin status, rank, landed total, duty. Read-only."""
@@ -560,6 +572,7 @@ class ExecBriefService:
                 for r in assembly.compliance
             ],
             documents=assembly.documents,
+            confirmed_sector_fields=assembly.confirmed_sector_fields,
             sign_off=SignOffItem(
                 approved_by_name=row.approved_by_name,
                 approved_at=row.approved_at,

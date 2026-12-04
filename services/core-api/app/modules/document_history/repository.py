@@ -11,9 +11,11 @@ from app.db.models import BidSection, DocumentVersion, Tender
 
 
 class DocumentHistoryRepository:
-    async def get_tender(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID) -> Tender | None:
+    async def get_tender(
+        self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, *, lock: bool = False,
+    ) -> Tender | None:
         stmt = select(Tender).where(Tender.tenant_id == tenant_id, Tender.id == tender_id)
-        return (await session.execute(stmt)).scalar_one_or_none()
+        return (await session.execute(stmt.with_for_update() if lock else stmt)).scalar_one_or_none()
 
     async def get_version(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, version_id: UUID) -> DocumentVersion | None:
         stmt = select(DocumentVersion).where(

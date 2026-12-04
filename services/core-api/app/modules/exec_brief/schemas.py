@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.modules.sector_fields.schemas import SectorFieldItem
+
 Status = Literal["DRAFT", "APPROVED", "NEEDS_REAPPROVAL"]
 Quadrant = Literal["STRENGTH", "WEAKNESS", "OPPORTUNITY", "THREAT"]
 Lang = Literal["en", "fr"]
@@ -86,6 +88,11 @@ class SignOffItem(BaseModel):
     input_hash: str | None
 
 
+class ConfirmedSectorCitation(SectorFieldItem):
+    status: Literal["CONFIRMED"]
+    document_name: str
+
+
 class ExecBriefResponse(BaseModel):
     tender_id: UUID
     status: Status
@@ -98,6 +105,7 @@ class ExecBriefResponse(BaseModel):
     compliance: list[ComplianceItem]
     documents: list[ExecDocumentItem]
     sign_off: SignOffItem
+    confirmed_sector_fields: list[ConfirmedSectorCitation]
 
 
 class RegistryContext(BaseModel):

@@ -10,6 +10,7 @@ import { DocumentHistoryPanel } from "@/components/tender/DocumentHistoryPanel";
 import { DocumentQaPanel } from "@/components/tender/DocumentQaPanel";
 import { ExecutiveBriefPanel } from "@/components/tender/ExecutiveBriefPanel";
 import { formatDeliveryPlaces, ItemsPanel } from "@/components/tender/ItemsPanel";
+import { SectorFieldsPanel } from "@/components/tender/SectorFieldsPanel";
 import { AwardPanel, CheckedLine, ExternalTextLink, NoticeBadge } from "@/components/tender/NoticeFacts";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
 import { RemindersPanel } from "@/components/tender/RemindersPanel";
@@ -348,6 +349,7 @@ export function TenderWorkspaceView({
       {closed || archived ? null : <RemindersPanel tenderId={tenderId} refreshKey={refreshKey} />}
 
       <ItemsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
+      <SectorFieldsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
 
       {archived ? null : (
         <>
