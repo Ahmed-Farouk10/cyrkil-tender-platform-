@@ -1,6 +1,9 @@
 """Document Q&A against live postgres and the ai-worker: indexing with row-level isolation, verified answers, a fabricated
 claim that is dropped, abstention, an embedding outage that is reported, and audited human confirmation."""
 
+import hashlib
+import math
+import random
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -8,16 +11,45 @@ from httpx import AsyncClient, ConnectError
 import pytest
 from sqlalchemy import select
 
+from app.core.ai_client import AiWorkerClient
 from app.db.models import AuditLog, DocumentChunk
 from app.db.rls import set_tenant_context
 from app.db.session import AsyncSessionLocal
 from app.modules.document_qa import router as document_qa_router
+from app.modules.document_qa.schemas import EMBEDDING_DIMENSIONS
 from app.modules.document_qa.verifier import ABSTAIN_TEXT
 from app.seed.trial_seed import TENANT_CYRKIL_ID, TENANT_RIVAL_ID, TENDER_SEED_ID, USER_CLAIRE_ID
 from tests.integration.test_tender_monitoring import baseline, client  # noqa: F401
 
 QUESTION = "Within how many days must the pumps be delivered?"
 PENALTY_QUESTION = "What penalty applies after day 30?"
+
+
+def _offline_vector(text: str) -> list[float]:
+    # Seeded by the text, as the ai-worker's offline provider is, so retrieval order is the same on every run.
+    rng = random.Random(hashlib.sha256(text.encode()).digest())
+    raw = [rng.uniform(-1.0, 1.0) for _ in range(EMBEDDING_DIMENSIONS)]
+    norm = math.sqrt(sum(x * x for x in raw)) or 1.0
+    return [x / norm for x in raw]
+
+
+async def _offline_embed(_self: AiWorkerClient, payload: dict[str, Any]) -> dict[str, Any]:
+    return {"vectors": [_offline_vector(t) for t in payload["texts"]], "dimensions": EMBEDDING_DIMENSIONS, "provider": "offline_fixture"}
+
+
+async def _offline_answer(_self: AiWorkerClient, payload: dict[str, Any]) -> dict[str, Any]:
+    # Each of the top passages, quoted whole: every quote is verbatim, so the verifier keeps it.
+    claims = [
+        {"text": p["text"], "citations": [{"chunk_id": p["chunk_id"], "quote": p["text"]}]} for p in payload["passages"][:3]
+    ]
+    return {"claims": claims, "unanswered": [], "provider": "offline_fixture"}
+
+
+@pytest.fixture(autouse=True)
+def offline_ai(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The ai-worker is not running in CI. Only its two calls are stubbed; chunking, retrieval, RRF and verification stay real.
+    monkeypatch.setattr(AiWorkerClient, "embed", _offline_embed)
+    monkeypatch.setattr(AiWorkerClient, "ask_documents", _offline_answer)
 
 
 def _headers(tenant: UUID = TENANT_CYRKIL_ID, key: str | None = None) -> dict[str, str]:

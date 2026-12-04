@@ -74,22 +74,23 @@ async def test_update_facts_then_document_makes_the_file_verified_and_queues_exp
         "quantity_status": "TO_CONFIRM",
         "lead_time_status": "TO_CONFIRM",
     }
-    updated = await client.put(_url(SUPPLIER_HYDROFORGE_ID), headers=_actor_headers(), json=facts)
+    # Writes to AQUACORE: HYDROFORGE must stay untouched for the TO_CONFIRM test, whatever ran before it.
+    updated = await client.put(_url(SUPPLIER_AQUACORE_ID), headers=_actor_headers(), json=facts)
     assert updated.status_code == 200, updated.text
     assert updated.json()["supplier_type"] == "FACTORY"
 
     key = f"doc-{uuid4()}"
-    added = await client.post(_url(SUPPLIER_HYDROFORGE_ID, "documents"), headers=_actor_headers(key), json=_document_body())
+    added = await client.post(_url(SUPPLIER_AQUACORE_ID, "documents"), headers=_actor_headers(key), json=_document_body())
     assert added.status_code == 200, added.text
     document = added.json()
     assert document["verified"] is True
     assert document["expired"] is False
     assert await _expiry_event_count(document["id"]) == 3
 
-    replay = await client.post(_url(SUPPLIER_HYDROFORGE_ID, "documents"), headers=_actor_headers(key), json=_document_body())
+    replay = await client.post(_url(SUPPLIER_AQUACORE_ID, "documents"), headers=_actor_headers(key), json=_document_body())
     assert replay.json() == document
 
-    file = (await client.get(_url(SUPPLIER_HYDROFORGE_ID), headers=_TENANT_HEADERS)).json()
+    file = (await client.get(_url(SUPPLIER_AQUACORE_ID), headers=_TENANT_HEADERS)).json()
     assert file["documents_status"] == "VERIFIED"
     assert file["capacity_status"] == "VERIFIED"
 
