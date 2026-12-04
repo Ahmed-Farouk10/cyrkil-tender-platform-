@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, insert, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -122,8 +122,44 @@ async def test_refresh_keeps_previous_rows_on_download_and_store_failure(monkeyp
                 assert runs == {keys[0]: None, keys[1]: "DOWNLOAD_FAILED", keys[2]: "STORE_FAILED"}
 
         async with AsyncSessionLocal() as session:
-            with pytest.raises(DBAPIError, match="permission denied"):
-                await session.execute(delete(SanctionsEntry).where(SanctionsEntry.list_name == "UN"))
+            with pytest.raises(DBAPIError, match="row-level security"):
+                await session.execute(insert(SanctionsScreening).values(
+                    id=uuid4(), tenant_id=uuid4(), subject_type="supplier", subject_id=uuid4(),
+                    actor_id=uuid4(), result={}, created_at=datetime.now(UTC),
+                ))
     finally:
         await owner.dispose()
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_app_role_refreshes_global_lists_but_not_tenant_tables(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The admin URL is unreachable: the refresh must succeed through the app role alone.
+    monkeypatch.setattr(refresh.settings, "database_admin_url", "postgresql+psycopg://nobody:x@127.0.0.1:1/none")
+    entry = Entry("app-role-refresh", "App Role Refresh", (), "entity", None, "test")
+    key = str(uuid4())
+
+    async def fake_download(_: httpx.AsyncClient, __: str) -> bytes:
+        return b"test"
+
+    for source in list(refresh.FEEDS):
+        monkeypatch.setitem(refresh.FEEDS, source, (refresh.FEEDS[source][0], lambda *_: [entry]))
+    monkeypatch.setattr(refresh, "_download", fake_download)
+    try:
+        await refresh.refresh_lists(key)
+        async with AsyncSessionLocal() as session:
+            runs = (await session.scalars(select(SanctionsListRun).where(SanctionsListRun.idempotency_key == key))).all()
+            assert sorted(run.list_name for run in runs) == ["EU", "OFAC_SDN", "UN"]
+            assert all(run.status == "SUCCEEDED" for run in runs)
+            # Without tenant context the tenant table rejects the write; the global refresh grant does not widen it.
+            with pytest.raises(DBAPIError, match="row-level security"):
+                await session.execute(text(
+                    "INSERT INTO sanctions_screenings (id, tenant_id, subject_type, subject_id, actor_id, result, created_at) "
+                    "VALUES (gen_random_uuid(), gen_random_uuid(), 'supplier', gen_random_uuid(), gen_random_uuid(), '{}', now())"
+                ))
+    finally:
+        async with AsyncSessionLocal() as session:
+            await session.execute(delete(SanctionsListRun).where(SanctionsListRun.idempotency_key == key))
+            await session.execute(delete(SanctionsEntry).where(SanctionsEntry.entry_id == entry.entry_id))
+            await session.commit()
         await engine.dispose()

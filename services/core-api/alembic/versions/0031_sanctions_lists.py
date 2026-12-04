@@ -39,8 +39,10 @@ def upgrade() -> None:
         sa.CheckConstraint("list IN ('OFAC_SDN', 'UN', 'EU')", name="ck_sanctions_runs_list"),
         sa.CheckConstraint("status IN ('SUCCEEDED', 'FAILED')", name="ck_sanctions_runs_status"),
     )
+    # Public reference data with no tenant rows: the app role refreshes it, so it needs write grants here.
     for table in ("sanctions_entries", "sanctions_list_runs"):
         op.execute(f"GRANT SELECT ON {table} TO cyrkil_app, cyrkil_readonly")
+        op.execute(f"GRANT INSERT, DELETE ON {table} TO cyrkil_app")
 
     table = "sanctions_screenings"
     op.create_table(

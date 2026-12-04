@@ -82,7 +82,8 @@ async def _refresh_feed(
 
 
 async def refresh_lists(key: str) -> None:
-    engine = create_async_engine(asyncpg_url(settings.database_admin_url), poolclass=NullPool, hide_parameters=True)
+    # cyrkil_app writes only the global sanctions tables (granted in 0031); no owner credential is needed in production.
+    engine = create_async_engine(asyncpg_url(settings.database_app_url), poolclass=NullPool, hide_parameters=True)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5), follow_redirects=False) as client:
