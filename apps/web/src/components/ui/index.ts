@@ -15,3 +15,5 @@ export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { StatusBadge, type StatusBadgeProps, type StatusTone } from "./StatusBadge";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs";
 export { Textarea } from "./Textarea";
+export { CitationChip, type CitationChipProps } from "./CitationChip";
+export { SwotMatrix, type SwotCell, type SwotMatrixProps } from "./SwotMatrix";

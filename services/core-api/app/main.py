@@ -30,6 +30,7 @@ from app.modules.document_history.router import router as document_history_route
 from app.modules.bid_inputs.router import router as bid_inputs_router
 from app.modules.ocds.router import router as ocds_router
 from app.modules.signals.router import router as signals_router
+from app.modules.exec_brief.router import router as exec_brief_router
 from app.modules.reports.router import router as reports_router
 from app.modules.document_qa.router import router as document_qa_router
 from app.modules.private_requests.router import router as private_requests_router
@@ -111,6 +112,7 @@ def create_app() -> FastAPI:
     application.include_router(signals_router)
     application.include_router(ocds_router)
     application.include_router(reports_router)
+    application.include_router(exec_brief_router)
     return application
 
 

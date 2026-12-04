@@ -2,7 +2,6 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AiDocumentLabView } from "@/components/ai/AiDocumentLabView";
 import { AiQualityView } from "@/components/ai/AiQualityView";
 import { CompaniesView } from "@/components/company/CompaniesView";
 import { GovernanceView } from "@/components/governance/GovernanceView";
@@ -209,8 +208,6 @@ function Home() {
           onOpenTender={(id) => go("workspace", id)}
           onSearchCountry={(code) => router.push(appHref("search", chosenTenderId, { query: "all", country: code }))}
         />
-      ) : view === "ai-lab" ? (
-        <AiDocumentLabView activeTender={activeTender} activeTenderTitle={activeTender?.title} />
       ) : view === "ai-quality" ? (
         <AiQualityView />
       ) : (
