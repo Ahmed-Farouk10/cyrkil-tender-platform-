@@ -193,7 +193,7 @@ export function CommandPalette({ open, onClose, onTabChange, onOpenTender, trigg
       {tendersFailed ? <p className="mt-3 text-xs text-caution">{t("palette.loadFailed")}</p> : null}
       {results.length === 0 ? (
         <p role="status" className="px-3 py-6 text-center text-sm text-muted">
-          {t("palette.none")}
+          {tenders === null && !tendersFailed && query.trim() ? t("palette.loading") : t("palette.none")}
         </p>
       ) : null}
       <ul id={listId} role="listbox" aria-label={t("palette.results")} className="mt-3 space-y-1">
