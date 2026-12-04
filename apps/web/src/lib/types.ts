@@ -1546,3 +1546,175 @@ export interface ConfirmBidInputResponse {
   verification_status: "CONFIRMED";
   confirmed_by: string;
 }
+
+// Company dossier, GLEIF imports and bid outcomes (organisations module).
+export type OrganisationKind = "OWN" | "SUPPLIER" | "PARTNER" | "BUYER" | "COMPETITOR";
+export type FactSource = "GLEIF" | "UPLOAD" | "CYRKIL" | "ENTERED";
+export type FactStatusCode = "VERIFIED" | "NEEDS_REVIEW";
+export type EnteredFactSource = "ENTERED" | "UPLOAD";
+export type FactKind =
+  | "LEGAL_NAME"
+  | "LEI"
+  | "REGISTRY_NUMBER"
+  | "COUNTRY"
+  | "ADDRESS"
+  | "ENTITY_STATUS"
+  | "REGISTRATION_STATUS"
+  | "RENEWAL_DATE"
+  | "CERTIFICATE"
+  | "PAST_AWARD"
+  | "CAPACITY"
+  | "DOCUMENT"
+  | "OTHER";
+export type BidOutcomeCode = "WON" | "LOST" | "NO_AWARD";
+
+export interface OrganisationListItem {
+  id: string;
+  kind: OrganisationKind;
+  name: string | null;
+  country: string | null;
+  lei: string | null;
+  linked: boolean;
+}
+
+export interface OrganisationListResponse {
+  items: OrganisationListItem[];
+}
+
+export interface DocumentRef {
+  id: string;
+  document_name: string;
+  version_number: number;
+  sha256: string;
+  tender_id: string;
+  tender_title: string | null;
+}
+
+export interface OrganisationFact {
+  id: string;
+  kind: string;
+  value: string;
+  source: FactSource;
+  source_ref: string | null;
+  source_url: string | null;
+  checked_on: string;
+  status: FactStatusCode;
+  recorded_by_name: string | null;
+  recorded_at: string;
+  confirmed_by_name: string | null;
+  confirmed_at: string | null;
+  document: DocumentRef | null;
+}
+
+export interface DerivedFact {
+  kind: string;
+  value: string | null;
+  source: "CYRKIL";
+  source_ref: string | null;
+  source_url: string | null;
+  checked_on: string | null;
+  status: FactStatusCode;
+  match: "EXACT" | "POSSIBLE" | null;
+  details: Record<string, string | null>;
+}
+
+export interface OrganisationDossier {
+  id: string;
+  kind: OrganisationKind;
+  name: string | null;
+  country: string | null;
+  lei: string | null;
+  linked: boolean;
+  facts: OrganisationFact[];
+  derived: DerivedFact[];
+}
+
+export interface CreateOrganisationRequest {
+  kind: OrganisationKind;
+  display_name: string | null;
+  country: string | null;
+  lei: string | null;
+  supplier_id: string | null;
+  partner_id: string | null;
+  buyer_id: string | null;
+}
+
+export interface AddOrganisationFactRequest {
+  kind: FactKind;
+  value: string;
+  source: EnteredFactSource;
+  document_version_id: string | null;
+  source_url: string | null;
+  checked_on: string | null;
+}
+
+export interface GleifSearchItem {
+  lei: string;
+  name: string;
+}
+
+export interface GleifSearchResponse {
+  items: GleifSearchItem[];
+}
+
+export interface GleifImportRequest {
+  lei: string;
+  kind: OrganisationKind;
+  organisation_id: string | null;
+}
+
+export interface EvidenceDocumentItem {
+  id: string;
+  document_name: string;
+  version_number: number;
+  sha256: string;
+  tender_id: string;
+  tender_title: string | null;
+  is_current: boolean;
+  recorded_at: string;
+}
+
+export interface EvidenceDocumentListResponse {
+  items: EvidenceDocumentItem[];
+}
+
+export interface BidOutcomeSuggestion {
+  outcome: BidOutcomeCode;
+  match_kind: "EXACT" | "POSSIBLE" | null;
+  matched_name: string | null;
+}
+
+export interface BidOutcomeConfirmed {
+  outcome: BidOutcomeCode;
+  suggested: boolean;
+  confirmed_by_name: string | null;
+  confirmed_at: string | null;
+}
+
+export interface BidOutcomeItem {
+  tender_id: string;
+  title: string;
+  buyer_name: string;
+  buyer_country: string;
+  cpv_code: string;
+  award_record_id: string;
+  winner_name: string | null;
+  awarded_on: string | null;
+  suggestion: BidOutcomeSuggestion | null;
+  confirmed: BidOutcomeConfirmed | null;
+}
+
+export interface WinRateItem {
+  key: string;
+  wins: number;
+  confirmed: number;
+  /** Decimal as text, e.g. "0.3333". Null until there are enough wins plus losses. NO_AWARD is not counted. */
+  rate: string | null;
+  enough: boolean;
+}
+
+export interface BidOutcomesResponse {
+  items: BidOutcomeItem[];
+  own_company: boolean;
+  win_rates: Record<"buyer" | "cpv_division" | "country", WinRateItem[]>;
+}

@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AiDocumentLabView } from "@/components/ai/AiDocumentLabView";
 import { AiQualityView } from "@/components/ai/AiQualityView";
+import { CompaniesView } from "@/components/company/CompaniesView";
 import { GovernanceView } from "@/components/governance/GovernanceView";
 import { MarketIntelligenceView } from "@/components/market/MarketIntelligenceView";
 import { AppShell } from "@/components/shell/AppShell";
@@ -121,6 +122,7 @@ function Home() {
         go(view === "tenders" || view === "search" ? "workspace" : view, id);
       }}
       onOpenTender={(id) => go("workspace", id)}
+      onOpenOwnCompany={() => router.push("/?view=companies&company=own")}
       refreshKey={refreshKey}
       actor={actor}
     >
@@ -196,6 +198,8 @@ function Home() {
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
         />
+      ) : view === "companies" ? (
+        <CompaniesView focus={params.get("company")} />
       ) : view === "market" ? (
         <MarketIntelligenceView refreshKey={refreshKey} activeTender={activeTender} />
       ) : view === "countries" ? (

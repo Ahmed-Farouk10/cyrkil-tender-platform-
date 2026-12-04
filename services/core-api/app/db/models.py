@@ -769,3 +769,75 @@ class BidPackageRule(Base):
     required_order: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
     source_clause_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tender_clauses.id"), nullable=True)
     entered_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+
+
+class Organisation(Base):
+    """A company the file is about: our own, a supplier, a partner, a buyer or a competitor. Linked rows keep their own columns."""
+
+    __tablename__ = "organisations"
+    __table_args__ = (
+        CheckConstraint("kind IN ('OWN', 'SUPPLIER', 'PARTNER', 'BUYER', 'COMPETITOR')", name="ck_organisations_kind"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    # Empty for linked organisations: the name is read through the supplier, partner or buyer row.
+    display_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    country: Mapped[str | None] = mapped_column(CHAR(2), nullable=True)
+    lei: Mapped[str | None] = mapped_column(Text, nullable=True)
+    supplier_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("suppliers.id"), nullable=True)
+    partner_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("local_partners.id"), nullable=True
+    )
+    buyer_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("buyers.id"), nullable=True)
+    created_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OrganisationFact(Base):
+    """One fact about an organisation, with where it came from. Registry facts are VERIFIED; a person's entry needs a second user."""
+
+    __tablename__ = "organisation_facts"
+    __table_args__ = (
+        CheckConstraint("status IN ('VERIFIED', 'NEEDS_REVIEW')", name="ck_organisation_facts_status"),
+        CheckConstraint("source IN ('GLEIF', 'UPLOAD', 'CYRKIL', 'ENTERED')", name="ck_organisation_facts_source"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    organisation_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("organisations.id"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    source_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    checked_on: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    recorded_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    confirmed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class BidOutcome(Base):
+    """Won, lost or no award for one tender. Suggested from the award winner, then confirmed by a person. One row per tender."""
+
+    __tablename__ = "bid_outcomes"
+    __table_args__ = (
+        CheckConstraint("outcome IN ('WON', 'LOST', 'NO_AWARD')", name="ck_bid_outcomes_outcome"),
+        UniqueConstraint("tender_id", name="uq_bid_outcomes_tender"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    outcome: Mapped[str] = mapped_column(Text, nullable=False)
+    award_record_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("market_award_records.id"), nullable=True
+    )
+    suggested: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    confirmed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

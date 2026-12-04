@@ -8,6 +8,7 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Field, type FieldProps } from "./Field";
 export { Input } from "./Input";
 export { PageHeader, type PageHeaderProps } from "./PageHeader";
+export { ProvenanceBadge, type ProvenanceBadgeProps } from "./ProvenanceBadge";
 export { Panel, type PanelProps } from "./Panel";
 export { Select } from "./Select";
 export { Skeleton, type SkeletonProps } from "./Skeleton";

@@ -3,6 +3,16 @@
 import type { EarlySignal } from "@/lib/earlySignals";
 import type { ImportMarketsResponse } from "@/lib/comtrade";
 import type {
+  AddOrganisationFactRequest,
+  BidOutcomeCode,
+  BidOutcomeItem,
+  BidOutcomesResponse,
+  CreateOrganisationRequest,
+  EvidenceDocumentListResponse,
+  GleifImportRequest,
+  GleifSearchResponse,
+  OrganisationDossier,
+  OrganisationListResponse,
   AddendumItem,
   BidCardResponse,
   BidDecisionItem,
@@ -1045,5 +1055,80 @@ export async function createPrivateTender(
     method: "POST",
     headers: idempotent(idempotencyKey),
     body: JSON.stringify(payload),
+  });
+}
+
+// Company dossier (organisations): the browser calls only these BFF routes.
+export async function listOrganisations(): Promise<OrganisationListResponse> {
+  return requestBff<OrganisationListResponse>("/api/bff/organisations");
+}
+
+export async function createOrganisation(
+  payload: CreateOrganisationRequest,
+  idempotencyKey: string
+): Promise<OrganisationDossier> {
+  return requestBff<OrganisationDossier>("/api/bff/organisations", {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getOrganisationDossier(organisationId: string): Promise<OrganisationDossier> {
+  return requestBff<OrganisationDossier>(`/api/bff/organisations/${encodeURIComponent(organisationId)}`);
+}
+
+export async function addOrganisationFact(
+  organisationId: string,
+  payload: AddOrganisationFactRequest,
+  idempotencyKey: string
+): Promise<OrganisationDossier> {
+  return requestBff<OrganisationDossier>(`/api/bff/organisations/${encodeURIComponent(organisationId)}/facts`, {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function confirmOrganisationFact(
+  organisationId: string,
+  factId: string,
+  idempotencyKey: string
+): Promise<OrganisationDossier> {
+  return requestBff<OrganisationDossier>(
+    `/api/bff/organisations/${encodeURIComponent(organisationId)}/facts/${encodeURIComponent(factId)}/confirm`,
+    { method: "POST", headers: { "Idempotency-Key": idempotencyKey } }
+  );
+}
+
+export async function searchGleif(query: string): Promise<GleifSearchResponse> {
+  return requestBff<GleifSearchResponse>(`/api/bff/organisations/gleif/search?q=${encodeURIComponent(query)}`);
+}
+
+export async function importGleif(payload: GleifImportRequest, idempotencyKey: string): Promise<OrganisationDossier> {
+  return requestBff<OrganisationDossier>("/api/bff/organisations/gleif/import", {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listEvidenceDocuments(): Promise<EvidenceDocumentListResponse> {
+  return requestBff<EvidenceDocumentListResponse>("/api/bff/organisations/evidence-documents");
+}
+
+export async function listBidOutcomes(): Promise<BidOutcomesResponse> {
+  return requestBff<BidOutcomesResponse>("/api/bff/organisations/bid-outcomes");
+}
+
+export async function confirmBidOutcome(
+  tenderId: string,
+  outcome: BidOutcomeCode,
+  idempotencyKey: string
+): Promise<BidOutcomeItem> {
+  return requestBff<BidOutcomeItem>(`/api/bff/organisations/bid-outcomes/${encodeURIComponent(tenderId)}`, {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ outcome }),
   });
 }

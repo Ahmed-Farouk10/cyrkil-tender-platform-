@@ -8,6 +8,7 @@ export const WORKSPACE_VIEWS = [
   "sourcing",
   "governance",
   "market",
+  "companies",
   "ai-lab",
   "ai-quality",
   "countries",
