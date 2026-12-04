@@ -478,6 +478,42 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/exec-brief": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/exec-brief.pdf": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/exec-brief.typ": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/exec-brief/add": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/exec-brief/approve": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/exec-brief/hide": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/items": {
       "get": [
         "200",
@@ -714,6 +750,19 @@
         "sanctions_screening_status"
       ]
     },
+    "AddRequest": {
+      "required": [
+        "citation_ref",
+        "quadrant",
+        "text"
+      ],
+      "properties": [
+        "citation_ref",
+        "context",
+        "quadrant",
+        "text"
+      ]
+    },
     "AddSupplierRequest": {
       "required": [
         "legal_name",
@@ -755,6 +804,22 @@
         "extracted_text",
         "sha256",
         "source"
+      ]
+    },
+    "AddedItem": {
+      "required": [
+        "at",
+        "by",
+        "citation_ref",
+        "quadrant",
+        "text"
+      ],
+      "properties": [
+        "at",
+        "by",
+        "citation_ref",
+        "quadrant",
+        "text"
       ]
     },
     "AddendumIngestRequest": {
@@ -814,6 +879,29 @@
         "sources",
         "tender_count",
         "to"
+      ]
+    },
+    "ApproveRequest": {
+      "required": [],
+      "properties": [
+        "context",
+        "lang"
+      ]
+    },
+    "ApproveResponse": {
+      "required": [
+        "approved_at",
+        "approved_by_name",
+        "document_version_id",
+        "input_hash",
+        "status"
+      ],
+      "properties": [
+        "approved_at",
+        "approved_by_name",
+        "document_version_id",
+        "input_hash",
+        "status"
       ]
     },
     "ArchiveTenderRequest": {
@@ -1211,6 +1299,24 @@
         "swot"
       ]
     },
+    "BulletItem": {
+      "required": [
+        "citation",
+        "code",
+        "id",
+        "params",
+        "quadrant",
+        "status"
+      ],
+      "properties": [
+        "citation",
+        "code",
+        "id",
+        "params",
+        "quadrant",
+        "status"
+      ]
+    },
     "BuyerDemand": {
       "required": [
         "buyer",
@@ -1282,6 +1388,20 @@
         "document_version_id",
         "page",
         "verbatim_quote"
+      ]
+    },
+    "CitationItem": {
+      "required": [
+        "kind",
+        "label",
+        "ref_id"
+      ],
+      "properties": [
+        "kind",
+        "label",
+        "page",
+        "quote",
+        "ref_id"
       ]
     },
     "CitationOut": {
@@ -1402,6 +1522,26 @@
         "removed",
         "tender_id",
         "to_version"
+      ]
+    },
+    "ComplianceItem": {
+      "required": [
+        "clause_id",
+        "clause_ref",
+        "evidence",
+        "page",
+        "requirement",
+        "stale",
+        "status"
+      ],
+      "properties": [
+        "clause_id",
+        "clause_ref",
+        "evidence",
+        "page",
+        "requirement",
+        "stale",
+        "status"
       ]
     },
     "ComplianceRow": {
@@ -1990,6 +2130,69 @@
         "items"
       ]
     },
+    "EvidenceItem": {
+      "required": [
+        "expires_on",
+        "id",
+        "label"
+      ],
+      "properties": [
+        "expires_on",
+        "id",
+        "label"
+      ]
+    },
+    "ExecBriefResponse": {
+      "required": [
+        "added",
+        "compliance",
+        "documents",
+        "hidden",
+        "input_hash",
+        "method",
+        "sign_off",
+        "status",
+        "summary",
+        "swot",
+        "tender_id"
+      ],
+      "properties": [
+        "added",
+        "compliance",
+        "documents",
+        "hidden",
+        "input_hash",
+        "method",
+        "sign_off",
+        "status",
+        "summary",
+        "swot",
+        "tender_id"
+      ]
+    },
+    "ExecContext": {
+      "required": [],
+      "properties": [
+        "registry",
+        "signal_countries"
+      ]
+    },
+    "ExecDocumentItem": {
+      "required": [
+        "date",
+        "group",
+        "id",
+        "label",
+        "status"
+      ],
+      "properties": [
+        "date",
+        "group",
+        "id",
+        "label",
+        "status"
+      ]
+    },
     "ExtractedItemInput": {
       "required": [
         "description"
@@ -2107,6 +2310,35 @@
       "required": [],
       "properties": [
         "detail"
+      ]
+    },
+    "HiddenItem": {
+      "required": [
+        "at",
+        "by",
+        "code",
+        "reason",
+        "ref_id"
+      ],
+      "properties": [
+        "at",
+        "by",
+        "code",
+        "reason",
+        "ref_id"
+      ]
+    },
+    "HideRequest": {
+      "required": [
+        "code",
+        "reason",
+        "ref_id"
+      ],
+      "properties": [
+        "code",
+        "context",
+        "reason",
+        "ref_id"
       ]
     },
     "HsProposalDTO": {
@@ -3167,6 +3399,13 @@
         "source_url"
       ]
     },
+    "RegistryContext": {
+      "required": [],
+      "properties": [
+        "coverage",
+        "sources"
+      ]
+    },
     "ReminderLeadDaysRequest": {
       "required": [
         "lead_days"
@@ -3384,6 +3623,30 @@
         "version"
       ]
     },
+    "SignOffItem": {
+      "required": [
+        "approved_at",
+        "approved_by_name",
+        "document_version_id",
+        "input_hash"
+      ],
+      "properties": [
+        "approved_at",
+        "approved_by_name",
+        "document_version_id",
+        "input_hash"
+      ]
+    },
+    "SignalCountry": {
+      "required": [
+        "country",
+        "signal_id"
+      ],
+      "properties": [
+        "country",
+        "signal_id"
+      ]
+    },
     "SignalReviewItem": {
       "required": [
         "note",
@@ -3499,6 +3762,26 @@
         "already_extracted",
         "document_id",
         "items_created"
+      ]
+    },
+    "SummaryItem": {
+      "required": [
+        "buyer_timezone",
+        "closing_time_published",
+        "closing_utc",
+        "decision",
+        "decision_id",
+        "open_items",
+        "version_number"
+      ],
+      "properties": [
+        "buyer_timezone",
+        "closing_time_published",
+        "closing_utc",
+        "decision",
+        "decision_id",
+        "open_items",
+        "version_number"
       ]
     },
     "SupplierCertificateDTO": {

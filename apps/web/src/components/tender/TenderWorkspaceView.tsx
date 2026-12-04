@@ -4,8 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, ArrowRight, Ban, CheckCircle2 } from "lucide-react";
 import { AddendumDiffPanel } from "@/components/tender/AddendumDiffPanel";
 import { BidFilePanel } from "@/components/tender/BidFilePanel";
+import { ClauseExtractionPanel } from "@/components/tender/ClauseExtractionPanel";
+import { DocumentAiToolsPanel } from "@/components/tender/DocumentAiToolsPanel";
 import { DocumentHistoryPanel } from "@/components/tender/DocumentHistoryPanel";
 import { DocumentQaPanel } from "@/components/tender/DocumentQaPanel";
+import { ExecutiveBriefPanel } from "@/components/tender/ExecutiveBriefPanel";
 import { formatDeliveryPlaces, ItemsPanel } from "@/components/tender/ItemsPanel";
 import { AwardPanel, CheckedLine, ExternalTextLink, NoticeBadge } from "@/components/tender/NoticeFacts";
 import { PipelineStepper } from "@/components/tender/PipelineStepper";
@@ -349,10 +352,21 @@ export function TenderWorkspaceView({
       {archived ? null : (
         <>
           <DocumentQaPanel tenderId={tenderId} />
+          <ClauseExtractionPanel tenderId={tenderId} />
+          <DocumentAiToolsPanel tenderId={tenderId} />
           <DocumentHistoryPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
           <BidFilePanel tenderId={tenderId} refreshKey={refreshKey} />
           <ShippingRequirementsPanel tenderId={tenderId} refreshKey={refreshKey} />
         </>
+      )}
+
+      {archived ? null : (
+        <ExecutiveBriefPanel
+          tenderId={tenderId}
+          buyerCountry={tender.buyer_country}
+          refreshKey={refreshKey}
+          onDataChanged={onDataChanged}
+        />
       )}
 
       <PipelineStepper readiness={readiness} />

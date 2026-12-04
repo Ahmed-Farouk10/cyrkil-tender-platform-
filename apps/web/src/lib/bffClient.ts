@@ -4,6 +4,12 @@ import type { EarlySignal } from "@/lib/earlySignals";
 import type { ImportMarketsResponse } from "@/lib/comtrade";
 import type { ExecutiveBrief } from "@/lib/reportBrief";
 import type {
+  ExecBriefApproveResponse,
+  ExecBriefContext,
+  ExecBriefQuadrant,
+  ExecBriefResponse,
+} from "@/lib/types";
+import type {
   AddOrganisationFactRequest,
   BidOutcomeCode,
   BidOutcomeItem,
@@ -516,28 +522,24 @@ export async function getAiWorkerHealth(): Promise<AiWorkerHealthResponse> {
   return requestBff<AiWorkerHealthResponse>("/api/bff/system/ai-worker");
 }
 
-export async function aiExtractClauses(
-  payload: AiExtractClausesRequest
-): Promise<AiExtractClausesResponse> {
-  return requestBff<AiExtractClausesResponse>("/api/bff/ai/extract-clauses", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function aiMatchHsCode(
-  payload: AiHsMatchRequest
-): Promise<AiHsMatchResponse> {
+export async function aiMatchHsCode(payload: AiHsMatchRequest): Promise<AiHsMatchResponse> {
   return requestBff<AiHsMatchResponse>("/api/bff/ai/hs-match", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
-export async function aiTranslateText(
-  payload: AiTranslateRequest
-): Promise<AiTranslateResponse> {
+export async function aiTranslateText(payload: AiTranslateRequest): Promise<AiTranslateResponse> {
   return requestBff<AiTranslateResponse>("/api/bff/ai/translate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function aiExtractClauses(
+  payload: AiExtractClausesRequest
+): Promise<AiExtractClausesResponse> {
+  return requestBff<AiExtractClausesResponse>("/api/bff/ai/extract-clauses", {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -1261,4 +1263,58 @@ export async function confirmBidOutcome(
     headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({ outcome }),
   });
+}
+
+// Executive brief: the browser calls only these BFF routes.
+const execBriefPath = (tenderId: string) => `${tenderPath(tenderId)}/exec-brief`;
+
+export async function getExecBrief(tenderId: string, context: ExecBriefContext): Promise<ExecBriefResponse> {
+  return requestBff<ExecBriefResponse>(`${execBriefPath(tenderId)}?context=${encodeURIComponent(JSON.stringify(context))}`);
+}
+
+export async function hideExecBullet(
+  tenderId: string,
+  payload: { code: string; ref_id: string; reason: string; context: ExecBriefContext },
+  idempotencyKey: string
+): Promise<ExecBriefResponse> {
+  return requestBff<ExecBriefResponse>(`${execBriefPath(tenderId)}/hide`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function addExecPoint(
+  tenderId: string,
+  payload: { quadrant: ExecBriefQuadrant; text: string; citation_ref: string; context: ExecBriefContext },
+  idempotencyKey: string
+): Promise<ExecBriefResponse> {
+  return requestBff<ExecBriefResponse>(`${execBriefPath(tenderId)}/add`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Approves the brief. The PDF is stored in the approver's language, so `lang` is the language they are reading in. */
+export async function approveExecBrief(
+  tenderId: string,
+  payload: { lang: "en" | "fr"; context: ExecBriefContext },
+  idempotencyKey: string
+): Promise<ExecBriefApproveResponse> {
+  return requestBff<ExecBriefApproveResponse>(`${execBriefPath(tenderId)}/approve`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
+/** URL of the brief as a PDF (for the preview iframe and download) or as Typst source. Same origin, so the session applies. */
+export function execBriefFileUrl(
+  tenderId: string,
+  kind: "pdf" | "typ",
+  lang: "en" | "fr",
+  context: ExecBriefContext
+): string {
+  return `${execBriefPath(tenderId)}/${kind}?lang=${lang}&context=${encodeURIComponent(JSON.stringify(context))}`;
 }

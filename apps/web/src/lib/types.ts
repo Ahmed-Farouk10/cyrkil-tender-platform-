@@ -753,31 +753,6 @@ export interface AiWorkerHealthResponse {
   };
 }
 
-export interface AiExtractClausesRequest {
-  document_version_id: string;
-  source_pages: Record<number, string>;
-}
-
-export interface AiExtractedClauseItem {
-  document_version_id: string;
-  page_number: number;
-  clause_ref: string;
-  category: string;
-  requirement_text: string;
-  verbatim_quote: string;
-  confidence: number;
-  verification_status: "VERIFIED" | "NEEDS_REVIEW";
-  guardrail_reason: string | null;
-  ai_disclosure: string;
-}
-
-export interface AiExtractClausesResponse {
-  document_version_id: string;
-  clauses: AiExtractedClauseItem[];
-  provider: string;
-  ai_disclosure: string;
-}
-
 export interface AiHsMatchRequest {
   document_version_id: string;
   page_number: number;
@@ -812,6 +787,31 @@ export interface AiTranslateResponse {
   target_lang: "EN" | "FR" | "AR";
   translated_text: string;
   preserved_clause_refs: string[];
+  ai_disclosure: string;
+}
+
+export interface AiExtractClausesRequest {
+  document_version_id: string;
+  source_pages: Record<number, string>;
+}
+
+export interface AiExtractedClauseItem {
+  document_version_id: string;
+  page_number: number;
+  clause_ref: string;
+  category: string;
+  requirement_text: string;
+  verbatim_quote: string;
+  confidence: number;
+  verification_status: "VERIFIED" | "NEEDS_REVIEW";
+  guardrail_reason: string | null;
+  ai_disclosure: string;
+}
+
+export interface AiExtractClausesResponse {
+  document_version_id: string;
+  clauses: AiExtractedClauseItem[];
+  provider: string;
   ai_disclosure: string;
 }
 
@@ -1796,4 +1796,101 @@ export interface BidOutcomesResponse {
   items: BidOutcomeItem[];
   own_company: boolean;
   win_rates: Record<"buyer" | "cpv_division" | "country", WinRateItem[]>;
+}
+
+// Executive brief (core-api /api/v1/tenders/{id}/exec-brief). Text is never sent: bullets carry a code and params.
+export type ExecBriefStatus = "DRAFT" | "APPROVED" | "NEEDS_REAPPROVAL";
+export type ExecBriefQuadrant = "STRENGTH" | "WEAKNESS" | "OPPORTUNITY" | "THREAT";
+
+export interface ExecBriefCitation {
+  kind: string;
+  ref_id: string;
+  label: string;
+  page: number | null;
+  quote: string | null;
+}
+
+export interface ExecBriefBullet {
+  id: string;
+  quadrant: ExecBriefQuadrant;
+  code: string;
+  params: Record<string, string | number>;
+  citation: ExecBriefCitation;
+  status: "VERIFIED" | "NEEDS_REVIEW";
+}
+
+export interface ExecBriefHidden {
+  code: string;
+  ref_id: string;
+  reason: string;
+  by: string;
+  at: string;
+}
+
+export interface ExecBriefAdded {
+  quadrant: ExecBriefQuadrant;
+  text: string;
+  citation_ref: string;
+  by: string;
+  at: string;
+}
+
+export interface ExecBriefCompliance {
+  clause_id: string;
+  clause_ref: string;
+  page: number;
+  requirement: string;
+  status: "MET" | "GAP" | "NEEDS_EVIDENCE";
+  evidence: { id: string; label: string; expires_on: string } | null;
+  stale: boolean;
+}
+
+export interface ExecBriefDocument {
+  group: "NOTICE" | "CERTIFICATE";
+  id: string;
+  label: string;
+  status: "VERIFIED" | "NEEDS_REVIEW";
+  date: string | null;
+}
+
+export interface ExecBriefResponse {
+  tender_id: string;
+  status: ExecBriefStatus;
+  input_hash: string;
+  method: Record<string, number>;
+  summary: {
+    decision: "BID" | "NO_BID" | null;
+    decision_id: string | null;
+    open_items: { key: string; label_key: string }[];
+    closing_utc: string | null;
+    buyer_timezone: string | null;
+    closing_time_published: boolean;
+    version_number: number;
+  };
+  swot: ExecBriefBullet[];
+  hidden: ExecBriefHidden[];
+  added: ExecBriefAdded[];
+  compliance: ExecBriefCompliance[];
+  documents: ExecBriefDocument[];
+  sign_off: {
+    approved_by_name: string | null;
+    approved_at: string | null;
+    document_version_id: string | null;
+    input_hash: string | null;
+  };
+}
+
+/** What the browser knows and the database does not: the registry's coverage for the tender's country, and the
+ * countries of confirmed early signals. Sent with every brief call; the brief hashes it as an input. */
+export interface ExecBriefContext {
+  registry: { coverage: "NATIONAL" | "PARTIAL" | "NONE" | null; sources: string[] };
+  signal_countries: { signal_id: string; country: string }[];
+}
+
+export interface ExecBriefApproveResponse {
+  status: ExecBriefStatus;
+  approved_by_name: string;
+  approved_at: string;
+  document_version_id: string;
+  input_hash: string;
 }

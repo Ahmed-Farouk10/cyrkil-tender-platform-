@@ -24,6 +24,7 @@ from app.modules.audit.service import AuditService
 from app.modules.deadlines.service import format_deadline, reminder_events
 from app.modules.diff.repository import DiffRepository
 from app.modules.diff.rules import evaluate_supplier_certs, reset_sections_for_reapproval
+from app.modules.exec_brief.repository import ExecBriefRepository
 from app.modules.items.schemas import MAX_ITEMS, DeliveryPlace, OfficialItem, official_item_row, to_quantity
 
 
@@ -412,6 +413,18 @@ class DiffService:
         needs_reapproval_keys = reset_sections_for_reapproval(
             [section for section, _reviewer_name in sections_with_names], default_reviewer_id
         )
+        # An approved executive brief is no longer valid for the new conditions.
+        if await ExecBriefRepository().flag_for_reapproval(session, tenant_id, tender.id):
+            await self._audit.append_audit_event(
+                session=session,
+                tenant_id=tenant_id,
+                tender_id=tender.id,
+                actor_id=actor_id,
+                action="EXEC_BRIEF_UPDATED",
+                entity_type="TENDER",
+                entity_id=tender.id,
+                payload={"action": "NEEDS_REAPPROVAL", "reason": "ADDENDUM_INGESTED", "version_number": next_version_number},
+            )
 
         # 5. Cancel PENDING deadline reminders & emit new OutboxEvents
         cancelled_count = await self._repository.cancel_pending_deadline_reminders(
