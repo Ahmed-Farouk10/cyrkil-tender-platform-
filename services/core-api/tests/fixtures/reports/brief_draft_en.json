@@ -1,0 +1,87 @@
+{
+  "cover": {
+    "tender_ref": "TED-2026-418920",
+    "title": "Supply of IE4 industrial motors (SIMULATED TRIAL SEED)",
+    "buyer": "Fixture Buyer Authority",
+    "country": "Fixture Country",
+    "closing_utc": "2026-12-10T12:00:00Z",
+    "buyer_timezone": "Africa/Cairo",
+    "closing_time_published": true,
+    "local_timezone": "Europe/Paris",
+    "decision": null,
+    "status": "DRAFT",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "swot": {
+    "strengths": [
+      {"text": "Supplier holds an IE4 test report for the motor range", "ref": "doc-1"}
+    ],
+    "weaknesses": [
+      {"text": "No local service engineer is recorded", "ref": "fact-1"}
+    ],
+    "opportunities": [
+      {"text": "Two earlier awards for the same HS code went to new entrants", "ref": "award-1"}
+    ],
+    "threats": [
+      {"text": "Addendum 2 changes the efficiency class", "ref": "clause-7"}
+    ]
+  },
+  "compliance": [
+    {"clause_ref": "4.2", "page": 12, "requirement": "IE4 efficiency class certificate", "status": "GAP", "evidence_ref": null},
+    {"clause_ref": "5.1", "page": 14, "requirement": "Three years of warranty", "status": "MET", "evidence_ref": "doc-1"},
+    {"clause_ref": "6.3", "page": 16, "requirement": "Bank guarantee of 2 percent", "status": "NEEDS_EVIDENCE", "evidence_ref": "fact-1"}
+  ],
+  "charts": [
+    {
+      "title": "Landed cost by component",
+      "unit": "EUR",
+      "currency": "EUR",
+      "bars": [
+        {"label": "Ex-works", "value": "1200.00"},
+        {"label": "Freight", "value": "185.50"},
+        {"label": "Duty", "value": "64.2500"}
+      ]
+    }
+  ],
+  "references": [
+    {
+      "ref": "doc-1",
+      "kind": "DOCUMENT",
+      "label": "Test report, IE4 range, page 3",
+      "page": 3,
+      "quote": "Efficiency class IE4 confirmed at rated load",
+      "source_url": null,
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    {
+      "ref": "fact-1",
+      "kind": "FACT",
+      "label": "Supplier profile, service network",
+      "page": null,
+      "quote": null,
+      "source_url": "https://example.org/supplier-profile",
+      "sha256": null
+    },
+    {
+      "ref": "award-1",
+      "kind": "AWARD",
+      "label": "Award notice 2025-031",
+      "page": null,
+      "quote": null,
+      "source_url": null,
+      "sha256": null
+    },
+    {
+      "ref": "clause-7",
+      "kind": "CLAUSE",
+      "label": "Addendum 2, clause 7",
+      "page": 2,
+      "quote": "Minimum efficiency class IE4",
+      "source_url": null,
+      "sha256": null
+    }
+  ],
+  "language": "en",
+  "generated_by": "Rules, no AI model"
+}

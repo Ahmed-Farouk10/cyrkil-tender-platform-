@@ -1,0 +1,73 @@
+{
+  "cover": {
+    "tender_ref": "TED-2026-418920",
+    "title": "Fourniture de moteurs industriels IE4 (GRAINE D'ESSAI SIMULÉE)",
+    "buyer": "Autorité acheteuse fictive",
+    "country": "Pays fictif",
+    "closing_utc": "2026-12-10T12:00:00Z",
+    "buyer_timezone": null,
+    "closing_time_published": true,
+    "local_timezone": "Europe/Paris",
+    "decision": "BID",
+    "status": "APPROVED",
+    "approved_by": "Relecteur de test",
+    "approved_at": "2026-12-09T09:30:00Z"
+  },
+  "swot": {
+    "strengths": [
+      {"text": "Le fournisseur détient un rapport d'essai IE4 pour toute la gamme", "ref": "doc-1"}
+    ],
+    "weaknesses": [],
+    "opportunities": [
+      {"text": "Deux attributions antérieures pour le même code SH ont été remportées par de nouveaux entrants", "ref": "award-1"}
+    ],
+    "threats": [
+      {"text": "L'avenant n° 2 modifie la classe de rendement", "ref": "clause-7"}
+    ]
+  },
+  "compliance": [
+    {"clause_ref": "4.2", "page": 12, "requirement": "Certificat de classe de rendement IE4", "status": "MET", "evidence_ref": "doc-1"}
+  ],
+  "charts": [
+    {
+      "title": "Coût rendu par composante",
+      "unit": "EUR",
+      "currency": "EUR",
+      "bars": [
+        {"label": "Prix départ usine", "value": "1200.00"},
+        {"label": "Fret", "value": "0.00"}
+      ]
+    }
+  ],
+  "references": [
+    {
+      "ref": "doc-1",
+      "kind": "DOCUMENT",
+      "label": "Rapport d'essai, gamme IE4, page 3",
+      "page": 3,
+      "quote": "Classe de rendement IE4 confirmée à charge nominale",
+      "source_url": null,
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    {
+      "ref": "award-1",
+      "kind": "AWARD",
+      "label": "Avis d'attribution 2025-031",
+      "page": null,
+      "quote": null,
+      "source_url": null,
+      "sha256": null
+    },
+    {
+      "ref": "clause-7",
+      "kind": "CLAUSE",
+      "label": "Avenant n° 2, article 7",
+      "page": 2,
+      "quote": "Classe de rendement minimale IE4",
+      "source_url": null,
+      "sha256": null
+    }
+  ],
+  "language": "fr",
+  "generated_by": "Rules, no AI model"
+}

@@ -12,6 +12,12 @@
         "422"
       ]
     },
+    "/api/v1/analytics/market-share": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/internal/outbox/dispatch": {
       "post": [
         "200",
@@ -48,7 +54,77 @@
         "422"
       ]
     },
+    "/api/v1/organisations": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/organisations/bid-outcomes": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/organisations/bid-outcomes/{tender_id}": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/organisations/evidence-documents": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/organisations/gleif/import": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/organisations/gleif/search": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/organisations/{organisation_id}": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/organisations/{organisation_id}/facts": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/organisations/{organisation_id}/facts/{fact_id}/confirm": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/private-tenders": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/reports/brief.pdf": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/reports/brief.typ": {
       "post": [
         "200",
         "422"
@@ -66,6 +142,16 @@
     },
     "/api/v1/saved-searches/{saved_search_id}": {
       "delete": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/signals/reviews": {
+      "get": [
+        "200",
+        "422"
+      ],
+      "post": [
         "200",
         "422"
       ]
@@ -394,6 +480,12 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/ocds": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/origin-eligibility": {
       "get": [
         "200",
@@ -553,6 +645,21 @@
         "issuer",
         "product_scope",
         "verified"
+      ]
+    },
+    "AddFactRequest": {
+      "required": [
+        "kind",
+        "source",
+        "value"
+      ],
+      "properties": [
+        "checked_on",
+        "document_version_id",
+        "kind",
+        "source",
+        "source_url",
+        "value"
       ]
     },
     "AddPartnerRequest": {
@@ -805,6 +912,16 @@
         "valid"
       ]
     },
+    "Bar": {
+      "required": [
+        "label",
+        "value"
+      ],
+      "properties": [
+        "label",
+        "value"
+      ]
+    },
     "BidCardResponse": {
       "required": [
         "checklist",
@@ -894,6 +1011,70 @@
         "required_forms",
         "sources",
         "tender_version_id"
+      ]
+    },
+    "BidOutcomeConfirmed": {
+      "required": [
+        "confirmed_at",
+        "confirmed_by_name",
+        "outcome",
+        "suggested"
+      ],
+      "properties": [
+        "confirmed_at",
+        "confirmed_by_name",
+        "outcome",
+        "suggested"
+      ]
+    },
+    "BidOutcomeItem": {
+      "required": [
+        "award_record_id",
+        "awarded_on",
+        "buyer_country",
+        "buyer_name",
+        "confirmed",
+        "cpv_code",
+        "suggestion",
+        "tender_id",
+        "title",
+        "winner_name"
+      ],
+      "properties": [
+        "award_record_id",
+        "awarded_on",
+        "buyer_country",
+        "buyer_name",
+        "confirmed",
+        "cpv_code",
+        "suggestion",
+        "tender_id",
+        "title",
+        "winner_name"
+      ]
+    },
+    "BidOutcomeSuggestion": {
+      "required": [
+        "match_kind",
+        "matched_name",
+        "outcome"
+      ],
+      "properties": [
+        "match_kind",
+        "matched_name",
+        "outcome"
+      ]
+    },
+    "BidOutcomesResponse": {
+      "required": [
+        "items",
+        "own_company",
+        "win_rates"
+      ],
+      "properties": [
+        "items",
+        "own_company",
+        "win_rates"
       ]
     },
     "BidPackageResponse": {
@@ -989,6 +1170,25 @@
         "status"
       ]
     },
+    "BriefDocument": {
+      "required": [
+        "charts",
+        "compliance",
+        "cover",
+        "language",
+        "references",
+        "swot"
+      ],
+      "properties": [
+        "charts",
+        "compliance",
+        "cover",
+        "generated_by",
+        "language",
+        "references",
+        "swot"
+      ]
+    },
     "BuyerDemand": {
       "required": [
         "buyer",
@@ -999,6 +1199,20 @@
         "buyer",
         "country",
         "tender_count"
+      ]
+    },
+    "Chart": {
+      "required": [
+        "bars",
+        "currency",
+        "title",
+        "unit"
+      ],
+      "properties": [
+        "bars",
+        "currency",
+        "title",
+        "unit"
       ]
     },
     "CheckRequirementRequest": {
@@ -1168,6 +1382,22 @@
         "to_version"
       ]
     },
+    "ComplianceRow": {
+      "required": [
+        "clause_ref",
+        "evidence_ref",
+        "page",
+        "requirement",
+        "status"
+      ],
+      "properties": [
+        "clause_ref",
+        "evidence_ref",
+        "page",
+        "requirement",
+        "status"
+      ]
+    },
     "ConfirmAnswerResponse": {
       "required": [
         "answer_id",
@@ -1196,6 +1426,14 @@
       "required": [],
       "properties": [
         "hs_code"
+      ]
+    },
+    "ConfirmOutcomeRequest": {
+      "required": [
+        "outcome"
+      ],
+      "properties": [
+        "outcome"
       ]
     },
     "ConsortiumCoverageResponse": {
@@ -1246,6 +1484,36 @@
         "tender_count"
       ]
     },
+    "Cover": {
+      "required": [
+        "approved_at",
+        "approved_by",
+        "buyer",
+        "buyer_timezone",
+        "closing_time_published",
+        "closing_utc",
+        "country",
+        "decision",
+        "local_timezone",
+        "status",
+        "tender_ref",
+        "title"
+      ],
+      "properties": [
+        "approved_at",
+        "approved_by",
+        "buyer",
+        "buyer_timezone",
+        "closing_time_published",
+        "closing_utc",
+        "country",
+        "decision",
+        "local_timezone",
+        "status",
+        "tender_ref",
+        "title"
+      ]
+    },
     "CoverageRequirement": {
       "required": [
         "certificates",
@@ -1290,6 +1558,20 @@
         "requires_human_approval",
         "status",
         "tender_id"
+      ]
+    },
+    "CreateOrganisationRequest": {
+      "required": [
+        "kind"
+      ],
+      "properties": [
+        "buyer_id",
+        "country",
+        "display_name",
+        "kind",
+        "lei",
+        "partner_id",
+        "supplier_id"
       ]
     },
     "CreatePrivateTenderRequest": {
@@ -1436,6 +1718,27 @@
         "postal_code"
       ]
     },
+    "DerivedFactItem": {
+      "required": [
+        "checked_on",
+        "kind",
+        "match",
+        "source_ref",
+        "status",
+        "value"
+      ],
+      "properties": [
+        "checked_on",
+        "details",
+        "kind",
+        "match",
+        "source",
+        "source_ref",
+        "source_url",
+        "status",
+        "value"
+      ]
+    },
     "DiffLineItem": {
       "required": [
         "op",
@@ -1484,6 +1787,24 @@
         "product_scope",
         "verified",
         "verified_at"
+      ]
+    },
+    "DocumentRef": {
+      "required": [
+        "document_name",
+        "id",
+        "sha256",
+        "tender_id",
+        "tender_title",
+        "version_number"
+      ],
+      "properties": [
+        "document_name",
+        "id",
+        "sha256",
+        "tender_id",
+        "tender_title",
+        "version_number"
       ]
     },
     "DocumentUploadResponse": {
@@ -1596,6 +1917,36 @@
         "text"
       ]
     },
+    "EvidenceDocumentItem": {
+      "required": [
+        "document_name",
+        "id",
+        "is_current",
+        "recorded_at",
+        "sha256",
+        "tender_id",
+        "tender_title",
+        "version_number"
+      ],
+      "properties": [
+        "document_name",
+        "id",
+        "is_current",
+        "recorded_at",
+        "sha256",
+        "tender_id",
+        "tender_title",
+        "version_number"
+      ]
+    },
+    "EvidenceDocumentListResponse": {
+      "required": [
+        "items"
+      ],
+      "properties": [
+        "items"
+      ]
+    },
     "ExtractedItemInput": {
       "required": [
         "description"
@@ -1606,6 +1957,67 @@
         "quantity",
         "specifications",
         "unit"
+      ]
+    },
+    "FactItem": {
+      "required": [
+        "checked_on",
+        "confirmed_at",
+        "confirmed_by_name",
+        "document",
+        "id",
+        "kind",
+        "recorded_at",
+        "recorded_by_name",
+        "source",
+        "source_ref",
+        "source_url",
+        "status",
+        "value"
+      ],
+      "properties": [
+        "checked_on",
+        "confirmed_at",
+        "confirmed_by_name",
+        "document",
+        "id",
+        "kind",
+        "recorded_at",
+        "recorded_by_name",
+        "source",
+        "source_ref",
+        "source_url",
+        "status",
+        "value"
+      ]
+    },
+    "GleifImportRequest": {
+      "required": [
+        "kind",
+        "lei"
+      ],
+      "properties": [
+        "kind",
+        "lei",
+        "organisation_id"
+      ]
+    },
+    "GleifSearchItem": {
+      "required": [
+        "lei",
+        "name"
+      ],
+      "properties": [
+        "lei",
+        "name"
+      ]
+    },
+    "GleifSearchResponse": {
+      "required": [
+        "items"
+      ],
+      "properties": [
+        "items"
       ]
     },
     "GuaranteeItem": {
@@ -1828,6 +2240,7 @@
         "fields",
         "hs",
         "hs_code",
+        "hs_source",
         "id",
         "item_code",
         "match_status",
@@ -1969,6 +2382,55 @@
         "version"
       ]
     },
+    "MarketShareResponse": {
+      "required": [
+        "scope",
+        "winners"
+      ],
+      "properties": [
+        "dataset",
+        "scope",
+        "winners"
+      ]
+    },
+    "MarketShareScope": {
+      "required": [
+        "buyer",
+        "country",
+        "cpv_division",
+        "from",
+        "record_count",
+        "sources",
+        "to",
+        "unnamed_count"
+      ],
+      "properties": [
+        "buyer",
+        "country",
+        "cpv_division",
+        "from",
+        "record_count",
+        "sources",
+        "to",
+        "unnamed_count"
+      ]
+    },
+    "MarketShareWinner": {
+      "required": [
+        "award_count",
+        "count_share",
+        "value_share_by_currency",
+        "valued_count",
+        "winner"
+      ],
+      "properties": [
+        "award_count",
+        "count_share",
+        "value_share_by_currency",
+        "valued_count",
+        "winner"
+      ]
+    },
     "MatchedNotice": {
       "required": [
         "external_ref",
@@ -2058,6 +2520,54 @@
         "item_code",
         "quantity",
         "unit"
+      ]
+    },
+    "OrganisationDossier": {
+      "required": [
+        "country",
+        "derived",
+        "facts",
+        "id",
+        "kind",
+        "lei",
+        "linked",
+        "name"
+      ],
+      "properties": [
+        "country",
+        "derived",
+        "facts",
+        "id",
+        "kind",
+        "lei",
+        "linked",
+        "name"
+      ]
+    },
+    "OrganisationListItem": {
+      "required": [
+        "country",
+        "id",
+        "kind",
+        "lei",
+        "linked",
+        "name"
+      ],
+      "properties": [
+        "country",
+        "id",
+        "kind",
+        "lei",
+        "linked",
+        "name"
+      ]
+    },
+    "OrganisationListResponse": {
+      "required": [
+        "items"
+      ],
+      "properties": [
+        "items"
       ]
     },
     "OriginEligibilityItem": {
@@ -2581,6 +3091,36 @@
         "valid_until"
       ]
     },
+    "RefText": {
+      "required": [
+        "ref",
+        "text"
+      ],
+      "properties": [
+        "ref",
+        "text"
+      ]
+    },
+    "Reference": {
+      "required": [
+        "kind",
+        "label",
+        "page",
+        "quote",
+        "ref",
+        "sha256",
+        "source_url"
+      ],
+      "properties": [
+        "kind",
+        "label",
+        "page",
+        "quote",
+        "ref",
+        "sha256",
+        "source_url"
+      ]
+    },
     "ReminderLeadDaysRequest": {
       "required": [
         "lead_days"
@@ -2761,6 +3301,47 @@
         "section_key",
         "status",
         "version"
+      ]
+    },
+    "SignalReviewItem": {
+      "required": [
+        "note",
+        "reviewed_at",
+        "reviewed_by",
+        "reviewed_by_name",
+        "signal_id",
+        "signal_source",
+        "status"
+      ],
+      "properties": [
+        "note",
+        "reviewed_at",
+        "reviewed_by",
+        "reviewed_by_name",
+        "signal_id",
+        "signal_source",
+        "status"
+      ]
+    },
+    "SignalReviewRequest": {
+      "required": [
+        "signal_id",
+        "signal_source",
+        "status"
+      ],
+      "properties": [
+        "note",
+        "signal_id",
+        "signal_source",
+        "status"
+      ]
+    },
+    "SignalReviewsResponse": {
+      "required": [
+        "items"
+      ],
+      "properties": [
+        "items"
       ]
     },
     "SourceOut": {
@@ -2995,6 +3576,20 @@
         "options",
         "required_by",
         "tender_id"
+      ]
+    },
+    "Swot": {
+      "required": [
+        "opportunities",
+        "strengths",
+        "threats",
+        "weaknesses"
+      ],
+      "properties": [
+        "opportunities",
+        "strengths",
+        "threats",
+        "weaknesses"
       ]
     },
     "TenderAlertsResponse": {
@@ -3391,6 +3986,22 @@
       "properties": [
         "tender_id",
         "versions"
+      ]
+    },
+    "WinRateItem": {
+      "required": [
+        "confirmed",
+        "enough",
+        "key",
+        "rate",
+        "wins"
+      ],
+      "properties": [
+        "confirmed",
+        "enough",
+        "key",
+        "rate",
+        "wins"
       ]
     },
     "WinnerRecord": {
