@@ -381,8 +381,8 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
       title={fr ? "Expédition et exigences" : "Shipping & requirements"}
       description={
         fr
-          ? "Options classées par l'API, pays d'origine et liste de contrôle des exigences."
-          : "Options ranked by the API, origin eligibility and the requirements checklist."
+          ? "Options de livraison classées par coût rendu et délai, pays d'origine admis et exigences à vérifier."
+          : "Supply options ranked by landed cost and arrival, eligible origin countries and the requirements to check."
       }
     >
       {loadFailed && !supply ? (

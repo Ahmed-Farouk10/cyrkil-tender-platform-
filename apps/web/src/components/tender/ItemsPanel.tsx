@@ -301,8 +301,8 @@ export function ItemsPanel({
           label={fr ? "Ajouter un document du dossier" : "Add a tender document"}
           hint={
             fr
-              ? "DOCX ou TXT, 2 Mo au plus. Le PDF n'est pas encore lu. Le texte et l'empreinte du fichier sont conservés."
-              : "DOCX or TXT, up to 2 MB. PDF is not read yet. The text and a fingerprint of the file are kept."
+              ? "PDF (avec texte), DOCX ou TXT, 2 Mo au plus. Le fichier, son texte et son empreinte sont conservés ; un PDF scanné sans texte est refusé."
+              : "PDF with a text layer, DOCX or TXT, up to 2 MB. The file, its text and its fingerprint are kept; a scanned PDF with no text is refused."
           }
         >
           <Input
