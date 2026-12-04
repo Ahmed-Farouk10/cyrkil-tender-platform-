@@ -1130,7 +1130,7 @@ export interface AddSupplierRequest {
   supplier_role: "FACTORY" | "TRADER" | "AGENT";
   origin_country: string;
   lei_or_reg_number?: string;
-  sanctions_screening_status: "CLEAR" | "NEEDS_REVIEW" | "FLAGGED" | "BLOCKED";
+  sanctions_screening_status?: "CLEAR" | "NEEDS_REVIEW" | "FLAGGED" | "BLOCKED";
   cert_codes: string[];
   cert_expires_at?: string;
 }
@@ -1866,6 +1866,7 @@ export interface ExecBriefResponse {
     buyer_timezone: string | null;
     closing_time_published: boolean;
     version_number: number;
+    sanctions_status: string | null;
   };
   swot: ExecBriefBullet[];
   hidden: ExecBriefHidden[];

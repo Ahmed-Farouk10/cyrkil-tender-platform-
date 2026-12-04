@@ -72,3 +72,14 @@ BULLET_TEXT: Final[dict[str, dict[str, str]]] = {
         "fr": "Le délai de livraison porte à porte de {option} est de {lead_days} jours ; il reste {days_left} jours avant la clôture.",
     },
 }
+
+SANCTIONS_STATUS_TEXT = {
+    "en": {
+        "NEEDS_REVIEW": "needs review", "NO_MATCH_FOUND": "no match found", "POSSIBLE_MATCH": "possible match",
+        "CONFIRMED_MATCH": "confirmed match", "FLAGGED": "flagged", "BLOCKED": "blocked",
+    },
+    "fr": {
+        "NEEDS_REVIEW": "à vérifier", "NO_MATCH_FOUND": "aucune correspondance", "POSSIBLE_MATCH": "correspondance possible",
+        "CONFIRMED_MATCH": "correspondance confirmée", "FLAGGED": "signalé", "BLOCKED": "bloqué",
+    },
+}

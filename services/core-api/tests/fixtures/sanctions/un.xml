@@ -1,0 +1,75 @@
+<?xml version='1.0' encoding='utf-8'?>
+<CONSOLIDATED_LIST xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://scsanctions.un.org/sc-sanctions.xsd" dateGenerated="2026-12-04T00:00:07.102Z">
+  <INDIVIDUALS>
+    <INDIVIDUAL>
+      <DATAID>6909526</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME> GEDO </FIRST_NAME>
+      <SECOND_NAME>HAMDAN </SECOND_NAME>
+      <THIRD_NAME> AHMED </THIRD_NAME>
+      <UN_LIST_TYPE>Sudan</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>SDi.007</REFERENCE_NUMBER>
+      <LISTED_ON>2026-02-24</LISTED_ON>
+      <COMMENTS1>Gender: Male.</COMMENTS1>
+      <HAS_INTERPOL_LINK>NO</HAS_INTERPOL_LINK>
+      <INTERPOL_LINK />
+      <DESIGNATION>
+        <VALUE>Commander for the North Darfur section of the Rapid Support Forces </VALUE>
+      </DESIGNATION>
+      <NATIONALITY>
+        <VALUE>Sudan</VALUE>
+      </NATIONALITY>
+      <LIST_TYPE>
+        <VALUE>UN List</VALUE>
+      </LIST_TYPE>
+      <LAST_DAY_UPDATED>
+        <VALUE />
+      </LAST_DAY_UPDATED>
+      <INDIVIDUAL_ALIAS>
+        <QUALITY>Good</QUALITY>
+        <ALIAS_NAME>ABU NASHUK</ALIAS_NAME>
+      </INDIVIDUAL_ALIAS>
+      <INDIVIDUAL_ADDRESS>
+        <COUNTRY />
+      </INDIVIDUAL_ADDRESS>
+      <INDIVIDUAL_DATE_OF_BIRTH>
+        <TYPE_OF_DATE />
+      </INDIVIDUAL_DATE_OF_BIRTH>
+      <INDIVIDUAL_PLACE_OF_BIRTH>
+        <COUNTRY />
+      </INDIVIDUAL_PLACE_OF_BIRTH>
+      <INDIVIDUAL_DOCUMENT />
+      <SORT_KEY />
+      <SORT_KEY_LAST_MOD />
+    </INDIVIDUAL>
+  </INDIVIDUALS>
+  <ENTITIES>
+    <ENTITY>
+      <DATAID>110403</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>7TH OF TIR</FIRST_NAME>
+      <UN_LIST_TYPE>Iran</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>IRe.001</REFERENCE_NUMBER>
+      <LISTED_ON>2006-12-23</LISTED_ON>
+      <COMMENTS1>Subordinate of Defence Industries Organisation (DIO), widely recognized
+as being directly involved in the nuclear programme. [Old Reference #E.37.A.7]</COMMENTS1>
+      <HAS_INTERPOL_LINK>NO</HAS_INTERPOL_LINK>
+      <INTERPOL_LINK />
+      <LIST_TYPE>
+        <VALUE>UN List</VALUE>
+      </LIST_TYPE>
+      <LAST_DAY_UPDATED>
+        <VALUE>2014-12-17</VALUE>
+      </LAST_DAY_UPDATED>
+      <ENTITY_ALIAS>
+        <QUALITY />
+        <ALIAS_NAME />
+      </ENTITY_ALIAS>
+      <ENTITY_ADDRESS>
+        <COUNTRY />
+      </ENTITY_ADDRESS>
+      <SORT_KEY />
+      <SORT_KEY_LAST_MOD />
+    </ENTITY>
+  </ENTITIES>
+</CONSOLIDATED_LIST>

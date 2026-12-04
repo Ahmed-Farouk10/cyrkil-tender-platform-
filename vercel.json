@@ -37,6 +37,7 @@
   ],
   "schedules": {
     "outbox-dispatch": { "schedule": "*/15 * * * *", "path": "/api/internal/outbox-dispatch" },
-    "tender-refresh": { "schedule": "0 */6 * * *", "path": "/api/internal/tender-refresh" }
+    "tender-refresh": { "schedule": "0 */6 * * *", "path": "/api/internal/tender-refresh" },
+    "sanctions-refresh": { "schedule": "30 3 * * *", "path": "/api/internal/sanctions-refresh" }
   }
 }

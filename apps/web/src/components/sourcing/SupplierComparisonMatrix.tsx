@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { addTenderSupplier, BffHttpError, compareSuppliers } from "@/lib/bffClient";
 import { formatMoney, formatReadableDate } from "@/lib/format";
+import { SanctionsScreening } from "@/components/sourcing/SanctionsScreening";
 import { useI18n } from "@/lib/i18n";
 import type { SupplierComparisonItem, SupplierComparisonResponse } from "@/lib/types";
 
@@ -41,7 +42,6 @@ export function SupplierComparisonMatrix({
   const [legalName, setLegalName] = useState("");
   const [supplierRole, setSupplierRole] = useState<"FACTORY" | "TRADER" | "AGENT">("FACTORY");
   const [originCountry, setOriginCountry] = useState("DE");
-  const [sanctionsStatus, setSanctionsStatus] = useState<"CLEAR" | "NEEDS_REVIEW">("NEEDS_REVIEW");
   const [certCodesInput, setCertCodesInput] = useState("");
 
   const loadComparison = useCallback(async () => {
@@ -75,11 +75,9 @@ export function SupplierComparisonMatrix({
         legal_name: legalName.trim(),
         supplier_role: supplierRole,
         origin_country: originCountry.trim().toUpperCase().slice(0, 2) || "DE",
-        sanctions_screening_status: sanctionsStatus,
         cert_codes: certs,
       });
       setLegalName("");
-      setSanctionsStatus("NEEDS_REVIEW");
       setCertCodesInput("");
       setShowAddForm(false);
       await loadComparison();
@@ -156,12 +154,14 @@ export function SupplierComparisonMatrix({
       key: "sanctions",
       header: t("suppliers.sanctions"),
       cell: (item) => (
-        <div className="space-y-1">
-          <StatusBadge code={item.sanctions_screening_status} />
-          {item.sanctions_source ? (
-            <div className="text-xs text-muted break-words">{item.sanctions_source}</div>
-          ) : null}
-        </div>
+        <SanctionsScreening
+          key={item.supplier_id}
+          subject="supplier"
+          id={item.supplier_id}
+          name={item.legal_name}
+          legacyStatus={item.sanctions_screening_status}
+          onChanged={() => { void loadComparison(); onDataChanged?.(); }}
+        />
       ),
     },
     {
@@ -408,17 +408,6 @@ export function SupplierComparisonMatrix({
                 onChange={(e) => setOriginCountry(e.target.value.toUpperCase())}
                 placeholder="DE"
               />
-            </Field>
-            <Field label={t("suppliers.sanctions")} id="sup-sanctions">
-              <Select
-                value={sanctionsStatus}
-                onChange={(e) =>
-                  setSanctionsStatus(e.target.value as "CLEAR" | "NEEDS_REVIEW")
-                }
-              >
-                <option value="CLEAR">{isFr ? "Sans alerte" : "Clear"}</option>
-                <option value="NEEDS_REVIEW">{isFr ? "À vérifier" : "Needs review"}</option>
-              </Select>
             </Field>
           </div>
           <Field

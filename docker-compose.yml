@@ -58,6 +58,8 @@ services:
       context: ./services/mcp-tender-server
     container_name: cyrkil-mcp-tender-server
     profiles: ["app"]
+    environment:
+      CORE_API_URL: http://core-api:8000
     ports:
       - "8002:8002"
 

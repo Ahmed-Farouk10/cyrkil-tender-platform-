@@ -1,5 +1,6 @@
 """Unit tests for read-only mcp-tender-server."""
 
+import httpx
 import pytest
 
 from mcp_tender_server import tools
@@ -47,7 +48,11 @@ def test_source_coverage_includes_boamp_france() -> None:
     assert "TED (EU)" in sources
 
 
-def test_tariff_and_sanctions_tools() -> None:
+def test_tariff_and_sanctions_tools(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unavailable(url: str, **_kwargs: object) -> httpx.Response:
+        raise httpx.ConnectError("Core API is offline", request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", unavailable)
     tariff = tools.lookup_hs_tariff("8413.70", "IT", "FR")
     assert tariff["status"] == "VERIFIED"
     assert tariff["customs_duty_rate"] == "0.0000"
@@ -88,3 +93,22 @@ def test_ssrf_allowlist_rejects_disallowed_urls(blocked_url: str) -> None:
 def test_ssrf_allowlist_allows_ted_api() -> None:
     url = "https://api.ted.europa.eu/v3/notices/search"
     assert validate_external_url(url) == url
+
+
+def test_sanctions_tool_prefers_the_official_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
+    def lookup(url: str, **kwargs: object) -> httpx.Response:
+        assert url.endswith("/api/v1/internal/sanctions/lookup")
+        assert kwargs["params"] == {"name": "Aero-Caribbean"}
+        return httpx.Response(200, request=httpx.Request("GET", url), json={
+            "status": "POSSIBLE_MATCH",
+            "lists_checked": ["OFAC_SDN"],
+            "list_dates": {"OFAC_SDN": "2026-12-05T00:00:00Z"},
+            "matches": [{"list": "OFAC_SDN", "entry_id": "36", "name": "AEROCARIBBEAN AIRLINES", "score": 1}],
+        })
+
+    monkeypatch.setattr(httpx, "get", lookup)
+    result = tools.screen_sanctions_entity("Aero-Caribbean")
+    assert result["simulated"] is False
+    assert result["sanctions_screening_status"] == "NEEDS_REVIEW"
+    assert result["match_status"] == "POSSIBLE_MATCH"
+    assert result["matches"][0]["entry_id"] == "36"

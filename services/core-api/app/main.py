@@ -35,6 +35,7 @@ from app.modules.reports.router import router as reports_router
 from app.modules.document_qa.router import router as document_qa_router
 from app.modules.private_requests.router import router as private_requests_router
 from app.modules.saved_searches.router import router as saved_searches_router
+from app.modules.sanctions.router import router as sanctions_router
 from app.modules.sources.router import router as sources_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.tenders.router import internal_router as tender_refresh_router
@@ -89,6 +90,7 @@ def create_app() -> FastAPI:
     application.include_router(items_router)
     application.include_router(tender_refresh_router)
     application.include_router(sources_router)
+    application.include_router(sanctions_router)
     application.include_router(governance_router)
     application.include_router(diff_router)
     application.include_router(audit_router)

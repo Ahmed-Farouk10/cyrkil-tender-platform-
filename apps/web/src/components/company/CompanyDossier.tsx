@@ -12,8 +12,8 @@ import {
 } from "@/lib/bffClient";
 import { canConfirmFact, groupFactsByKind } from "@/lib/companies";
 import { appHref } from "@/lib/navigation";
+import { SanctionsScreening } from "@/components/sourcing/SanctionsScreening";
 import { useI18n } from "@/lib/i18n";
-import { codeLabel } from "@/lib/labels";
 import type {
   DerivedFact,
   EvidenceDocumentItem,
@@ -160,6 +160,16 @@ export function CompanyDossier({ organisationId, onChanged }: CompanyDossierProp
         </dl>
       </Panel>
 
+      <Panel title={t("sanctions.title")}>
+        <SanctionsScreening
+          key={organisationId}
+          subject="organisation"
+          id={organisationId}
+          name={heading}
+          onChanged={() => { setReload((value) => value + 1); onChanged(); }}
+        />
+      </Panel>
+
       {error ? (
         <p role="alert" className="text-sm font-medium text-critical">
           {error}
@@ -290,7 +300,7 @@ function DerivedRow({ fact, locale }: { fact: DerivedFact; locale: "en" | "fr" }
     fact.kind === "BID_OUTCOME"
       ? t(`company.outcome.${fact.value ?? ""}`)
       : fact.kind === "SANCTIONS_STATUS" && fact.value
-        ? codeLabel(fact.value, locale)
+        ? t(`sanctions.status.${fact.value}`)
         : fact.value;
   const details = Object.entries(fact.details).filter(
     ([key, value]) => value !== null && value !== undefined && DETAIL_LABELS[key] !== undefined && key !== "expiry_state"
@@ -311,7 +321,7 @@ function DerivedRow({ fact, locale }: { fact: DerivedFact; locale: "en" | "fr" }
           {details.map(([key, detail]) => (
             <div key={key} className="flex min-w-0 gap-1">
               <dt className="text-muted">{t(DETAIL_LABELS[key])}:</dt>
-              <dd className="min-w-0 break-words">{detail}</dd>
+              <dd className="min-w-0 break-words">{detail === "OFFICIAL_SANCTIONS_LISTS" ? t("sanctions.officialLists") : detail}</dd>
             </div>
           ))}
           {expiry ? (

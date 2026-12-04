@@ -80,6 +80,7 @@ class SupplierFact:
     # Certificates on file for the chosen supplier, and how many of them are not VERIFIED.
     certs_total: int = 0
     certs_unverified: int = 0
+    sanctions_screening_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -269,11 +270,11 @@ def build_swot(facts: BriefFacts, today: date) -> list[dict[str, Any]]:
                         _cite("CERT", row.evidence.id, row.evidence.code), "VERIFIED",
                     )
                 )
-    if facts.supplier is not None and facts.supplier.sanctions_status != "CLEAR":
+    if facts.supplier is not None and facts.supplier.sanctions_status not in {"CLEAR", "CLEARED"}:
         bullets.append(
             _bullet(
                 "WEAKNESS", "WEAKNESS_SUPPLIER_NOT_SCREENED", {"status": facts.supplier.sanctions_status},
-                _cite("SOURCE", facts.supplier.id, facts.supplier.name), "NEEDS_REVIEW",
+                _cite("SOURCE", facts.supplier.sanctions_screening_id or facts.supplier.id, facts.supplier.name), "NEEDS_REVIEW",
             )
         )
     if facts.supplier is not None and facts.supplier.certs_total > 0 and facts.supplier.certs_unverified > 0:
@@ -387,6 +388,7 @@ def facts_payload(facts: BriefFacts, hidden: list[dict[str, Any]], added: list[d
         "quotes": sorted([str(q.id), q.basis, q.quote_ref] for q in facts.quotes),
         "supplier": (
             [str(facts.supplier.id), facts.supplier.sanctions_status, facts.supplier.certs_total, facts.supplier.certs_unverified]
+            + ([str(facts.supplier.sanctions_screening_id)] if facts.supplier.sanctions_screening_id else [])
             if facts.supplier
             else None
         ),

@@ -916,3 +916,42 @@ class ExecBrief(Base):
     hidden_bullets: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
     added_bullets: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class SanctionsEntry(Base):
+    __tablename__ = "sanctions_entries"
+
+    list_name: Mapped[str] = mapped_column("list", Text, primary_key=True)
+    entry_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    aliases: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    kind: Mapped[str] = mapped_column(Text)
+    country: Mapped[str | None] = mapped_column(Text)
+    program: Mapped[str] = mapped_column(Text)
+    listed_on: Mapped[date | None] = mapped_column(Date)
+    source_url: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class SanctionsListRun(Base):
+    __tablename__ = "sanctions_list_runs"
+
+    list_name: Mapped[str] = mapped_column("list", Text, primary_key=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(Text)
+    rows: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+
+
+class SanctionsScreening(Base):
+    __tablename__ = "sanctions_screenings"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"))
+    subject_type: Mapped[str] = mapped_column(Text)
+    subject_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True))
+    actor_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"))
+    result: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

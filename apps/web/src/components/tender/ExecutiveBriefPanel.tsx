@@ -171,7 +171,12 @@ export function ExecutiveBriefPanel({ tenderId, buyerCountry, refreshKey, onData
   }
   const sourceOptions = [...sourceLabels.entries()].map(([id, source]) => ({ id, label: source.label }));
 
-  const bulletText = (bullet: ExecBriefBullet) => fill(t(`brief.code.${bullet.code}`), bullet.params);
+  const bulletText = (bullet: ExecBriefBullet) => fill(
+    t(`brief.code.${bullet.code}`),
+    bullet.code === "WEAKNESS_SUPPLIER_NOT_SCREENED"
+      ? { ...bullet.params, status: t(`sanctions.status.${bullet.params.status}`) }
+      : bullet.params,
+  );
   const pdfUrl = (kind: "pdf" | "typ") => `${execBriefFileUrl(tenderId, kind, pdfLang, context)}&v=${previewVersion}`;
   const closed = brief.summary.closing_utc;
 
@@ -245,6 +250,12 @@ export function ExecutiveBriefPanel({ tenderId, buyerCountry, refreshKey, onData
             <dt className="text-muted">{t("brief.summary.openItems")}</dt>
             <dd className="font-medium tabular-nums text-foreground">{brief.summary.open_items.length}</dd>
           </div>
+          {brief.summary.sanctions_status && (
+            <div>
+              <dt className="text-muted">{t("sanctions.title")}</dt>
+              <dd className="font-medium text-foreground">{t(`sanctions.status.${brief.summary.sanctions_status}`)}</dd>
+            </div>
+          )}
           <div className="sm:col-span-2">
             <dt className="text-muted">{t("brief.summary.closing")}</dt>
             <dd className="space-y-1 text-foreground">

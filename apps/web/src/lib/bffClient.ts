@@ -1318,3 +1318,54 @@ export function execBriefFileUrl(
 ): string {
   return `${execBriefPath(tenderId)}/${kind}?lang=${lang}&context=${encodeURIComponent(JSON.stringify(context))}`;
 }
+
+export type SanctionsList = "OFAC_SDN" | "UN" | "EU";
+export type SanctionsSubject = "supplier" | "partner" | "organisation";
+export type SanctionsDecision = "CLEARED" | "CONFIRMED_MATCH";
+
+export interface SanctionsResult {
+  id: string;
+  checked_at: string;
+  status: "POSSIBLE_MATCH" | "NO_MATCH_FOUND" | "NEEDS_REVIEW";
+  lists_checked: SanctionsList[];
+  list_dates: Partial<Record<SanctionsList, string>>;
+  stale_lists: SanctionsList[];
+  unavailable_lists: SanctionsList[];
+  matches: { list: SanctionsList; entry_id: string; name: string; score: number; strength: "STRONG" | "WEAK" }[];
+  decision: SanctionsDecision | null;
+  note: string | null;
+}
+
+export interface SanctionsListStatus {
+  list: SanctionsList;
+  last_refresh: string | null;
+  last_attempt: string | null;
+  rows: number;
+  status: "CURRENT" | "STALE" | "NOT_CONNECTED";
+  error: "DOWNLOAD_FAILED" | "DOWNLOAD_DENIED" | "INVALID_FILE" | "STORE_FAILED" | "NOT_REFRESHED" | null;
+}
+
+function sanctionsPath(subject: SanctionsSubject, id: string): string {
+  return `/api/bff/sanctions/${subject}/${encodeURIComponent(id)}`;
+}
+
+export function getSanctionsScreening(subject: SanctionsSubject, id: string): Promise<SanctionsResult | null> {
+  return requestBff(sanctionsPath(subject, id));
+}
+
+export function screenSanctionsSubject(subject: SanctionsSubject, id: string, key: string): Promise<SanctionsResult> {
+  return requestBff(sanctionsPath(subject, id), { method: "POST", headers: { "Idempotency-Key": key } });
+}
+
+export function reviewSanctionsScreening(
+  subject: SanctionsSubject, id: string, key: string,
+  review: { screening_id: string; decision: SanctionsDecision; note: string },
+): Promise<SanctionsResult> {
+  return requestBff(`${sanctionsPath(subject, id)}/review`, {
+    method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify(review),
+  });
+}
+
+export function getSanctionsSources(): Promise<{ items: SanctionsListStatus[] }> {
+  return requestBff("/api/bff/sources/sanctions");
+}

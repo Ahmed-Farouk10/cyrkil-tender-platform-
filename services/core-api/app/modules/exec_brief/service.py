@@ -25,7 +25,7 @@ from app.modules.bid_file.repository import BidFileRepository
 from app.modules.bid_file.rules import ClauseFacts, clause_role
 from app.modules.bid_file.service import BidFileService, _closing_date
 from app.modules.document_history.repository import DocumentHistoryRepository
-from app.modules.exec_brief.labels import BULLET_TEXT
+from app.modules.exec_brief.labels import BULLET_TEXT, SANCTIONS_STATUS_TEXT
 from app.modules.exec_brief.repository import ExecBriefRepository
 from app.modules.exec_brief.rules import (
     METHOD,
@@ -76,6 +76,8 @@ from app.modules.reports.schemas import (
     Swot,
 )
 from app.modules.reports.service import BriefReportService
+from app.modules.sanctions.repository import SanctionsRepository
+from app.modules.sanctions.schemas import ScreeningRecord
 from app.modules.shipping_requirements.service import ShippingRequirementsService
 
 QUADRANT_ORDER = ("STRENGTH", "WEAKNESS", "OPPORTUNITY", "THREAT")
@@ -352,10 +354,13 @@ class ExecBriefService:
             found = await self._bid.get_supplier(session, tenant_id, bid.supplier_id)
             if found is not None:
                 cert_rows = list(await self._repository.supplier_certificates(session, tenant_id, found.id))
+                screening_row = await SanctionsRepository().latest(session, tenant_id, "supplier", found.id)
+                screening = ScreeningRecord.model_validate(screening_row.result) if screening_row else None
                 supplier = SupplierFact(
                     id=found.id,
                     name=found.legal_name,
-                    sanctions_status=found.sanctions_screening_status,
+                    sanctions_status=(screening.decision or screening.status) if screening else found.sanctions_screening_status,
+                    sanctions_screening_id=screening.id if screening else None,
                     certs_total=len(cert_rows),
                     certs_unverified=sum(1 for c in cert_rows if c.verification_status != "VERIFIED"),
                 )
@@ -535,6 +540,7 @@ class ExecBriefService:
                 buyer_timezone=version.buyer_timezone,
                 closing_time_published=version.closing_time_published,
                 version_number=version.version_number,
+                sanctions_status=assembly.facts.supplier.sanctions_status if assembly.facts.supplier else None,
             ),
             swot=swot,
             hidden=[HiddenItem(**h) for h in row.hidden_bullets],
@@ -602,7 +608,10 @@ class ExecBriefService:
             if (bullet["code"], bullet["citation"]["ref_id"]) in hidden_keys:
                 continue
             citation = bullet["citation"]
-            text = BULLET_TEXT[bullet["code"]][lang].format(**bullet["params"])
+            params = bullet["params"]
+            if bullet["code"] == "WEAKNESS_SUPPLIER_NOT_SCREENED":
+                params = {**params, "status": SANCTIONS_STATUS_TEXT[lang].get(params["status"], params["status"])}
+            text = BULLET_TEXT[bullet["code"]][lang].format(**params)
             groups[bullet["quadrant"]].append(RefText(text=text, ref=citation["ref_id"]))
             cite(citation["ref_id"], citation["kind"], citation["label"], citation["page"], citation["quote"])
         for added in row.added_bullets:
