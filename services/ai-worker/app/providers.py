@@ -888,7 +888,7 @@ class CloudflareWorkersAIProvider(LLMProvider):
     async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
         system, user = _passage_prompts(request)
         raw = await self._call_cloudflare_json(
-            "answer_passages", request.model_dump(mode="json"), system, user, temperature=0.0
+            "answer_passages", request.model_dump(mode="json"), system, user, max_tokens=2048, temperature=0.0
         )
         return _parse_passage_answer(raw, self.name)
 
