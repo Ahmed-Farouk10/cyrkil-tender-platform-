@@ -1341,3 +1341,41 @@ export interface PrivateTenderItem {
   status: string;
   created_at: string;
 }
+
+/** A passage retrieved for a question. Citations can only point at these. */
+export interface AskSource {
+  chunk_id: string;
+  document_id: string;
+  document_name: string;
+  page: number;
+  clause_ref: string | null;
+  text: string;
+}
+
+export interface AskClaim {
+  text: string;
+  citations: { chunk_id: string; quote: string }[];
+}
+
+/** A grounded answer. Every claim has passed the server's verifier; "I don't know" is status ABSTAINED. */
+export interface AskDocumentsResponse {
+  answer_id: string;
+  status: "ANSWERED" | "PARTIAL" | "ABSTAINED";
+  answer: string;
+  claims: AskClaim[];
+  unanswered: string[];
+  sources: AskSource[];
+  searched: string;
+  tender_version_id: string;
+  verified_count: number;
+  dropped_count: number;
+  answered_by: string | null;
+  embedding_status: "EMBEDDED" | "FTS_ONLY";
+  ai_disclosure: string;
+}
+
+export interface ConfirmAnswerResponse {
+  answer_id: string;
+  status: "CONFIRMED";
+  confirmed_by: string;
+}

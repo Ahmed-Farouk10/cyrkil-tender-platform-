@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from contextvars import ContextVar
 import hashlib
 import json
+import math
+import random
 import re
 from typing import Any
 
@@ -13,6 +15,9 @@ from app.config import AiWorkerSettings
 from app.guardrails import normalize_whitespace
 from app.schemas import (
     AI_DISCLOSURE_TEXT,
+    EMBEDDING_DIMENSIONS,
+    AnswerPassagesRequest,
+    AnswerPassagesResponse,
     CitedField,
     ExtractClausesRequest,
     ExtractedClause,
@@ -22,11 +27,15 @@ from app.schemas import (
     GroundedAskRequest,
     HsMatchRequest,
     HsMatchResponse,
+    PassageCitation,
+    PassageClaim,
     TranslateRequest,
     TranslateResponse,
 )
 
 _CLAUSE_REF_PATTERN = re.compile(r"\b(?:Clause|Section|Article|Art\.?)\s+\d+(?:\.\d+)*\b", re.IGNORECASE)
+# Workers AI model for passage embeddings; 768 dimensions, matching the clauses and chunks columns.
+CLOUDFLARE_EMBEDDING_MODEL = "@cf/baai/bge-base-en-v1.5"
 
 
 def _infer_category(text: str) -> str:
@@ -173,6 +182,40 @@ def _fixture_items(request: ExtractItemsRequest) -> list[ExtractedItem]:
     return items[:200]
 
 
+def _pseudo_vector(text: str) -> list[float]:
+    """Hash-seeded unit vector: the offline fixture's embedding. Same text, same vector, so CI is stable."""
+    seed = int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "big")
+    rng = random.Random(seed)
+    values = [rng.uniform(-1.0, 1.0) for _ in range(EMBEDDING_DIMENSIONS)]
+    norm = math.sqrt(sum(v * v for v in values)) or 1.0
+    return [v / norm for v in values]
+
+
+def _passage_prompts(request: AnswerPassagesRequest) -> tuple[str, str]:
+    """System and user prompt for a grounded answer. The model sees the passages and nothing else."""
+    passages = [
+        {"chunk_id": str(p.chunk_id), "page": p.page, "clause_ref": p.clause_ref, "text": p.text}
+        for p in request.passages
+    ]
+    system = (
+        "You answer a question about tender documents using ONLY the passages given. Use no outside knowledge. "
+        'Output ONLY valid JSON: {"claims": [{"text": str, "citations": [{"chunk_id": str, "quote": str}]}], '
+        '"unanswered": [str]}. Every quote MUST be copied word for word from the passage whose chunk_id it cites. '
+        "List in unanswered each part of the question the passages do not answer."
+    )
+    user = f"Language: {request.response_lang}\nQuestion: {request.question}\nPassages JSON: {json.dumps(passages)}"
+    return system, user
+
+
+def _parse_passage_answer(raw: dict[str, Any], provider: str) -> AnswerPassagesResponse:
+    """Model JSON to a strict answer; a malformed answer raises ValueError, which the fallback handles."""
+    return AnswerPassagesResponse(
+        claims=raw.get("claims") or [],
+        unanswered=raw.get("unanswered") or [],
+        provider=provider,
+    )
+
+
 class LLMProvider(ABC):
     """Abstract interface for AI worker LLM backends."""
 
@@ -182,6 +225,14 @@ class LLMProvider(ABC):
     def answered_by(self) -> str:
         """Provider that produced the last answer, recorded in every AI response."""
         return self.name
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        """One embedding vector per text. Providers without an embedding model refuse, rather than guess."""
+        raise RuntimeError(f"Provider '{self.name}' has no embedding model; use cloudflare or offline_fixture")
+
+    @abstractmethod
+    async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
+        """Answer a question from the given passages only, with a quote per claim, at temperature 0."""
 
     @abstractmethod
     async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
@@ -269,6 +320,20 @@ class OfflineFixtureProvider(LLMProvider):
             lines.append(f"- [{n.external_ref}] ({n.portal} · {n.country}): {n.title} — Buyer: {n.buyer_name}")
         return "\n".join(lines)
 
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        return [_pseudo_vector(text) for text in texts]
+
+    async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
+        # Fixture: the first sentence of each leading passage, quoted verbatim. Relevance is core-api's call.
+        claims = [
+            PassageClaim(
+                text=_extract_first_quote(p.text),
+                citations=[PassageCitation(chunk_id=p.chunk_id, quote=_extract_first_quote(p.text))],
+            )
+            for p in request.passages[:3]
+        ]
+        return AnswerPassagesResponse(claims=claims, provider=self.name)
+
 
 class OllamaProvider(LLMProvider):
     """Local Ollama provider calling /api/generate."""
@@ -283,7 +348,13 @@ class OllamaProvider(LLMProvider):
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
                 f"{self._base_url}/api/generate",
-                json={"model": self._model, "prompt": prompt, "stream": False, "format": "json"},
+                json={
+                    "model": self._model,
+                    "prompt": prompt,
+                    "stream": False,
+                    "format": "json",
+                    "options": {"temperature": 0.0},
+                },
             )
             response.raise_for_status()
             data = response.json()
@@ -365,6 +436,11 @@ class OllamaProvider(LLMProvider):
         raw = await self._generate_json(prompt)
         return str(raw.get("answer") or "")
 
+    async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
+        system, user = _passage_prompts(request)
+        raw = await self._generate_json(f"{system}\n{user}")
+        return _parse_passage_answer(raw, self.name)
+
 
 class GeminiCloudProvider(LLMProvider):
     """Gemini API provider with SHA-256 response cache and per-run call-count guard."""
@@ -405,7 +481,7 @@ class GeminiCloudProvider(LLMProvider):
                 params={"key": self._api_key},
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"responseMimeType": "application/json"},
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.0},
                 },
             )
             response.raise_for_status()
@@ -495,6 +571,13 @@ class GeminiCloudProvider(LLMProvider):
         )
         return str(raw.get("answer") or "")
 
+    async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
+        system, user = _passage_prompts(request)
+        raw = await self._call_gemini_json(
+            "answer_passages", request.model_dump(mode="json"), f"{system}\n{user}"
+        )
+        return _parse_passage_answer(raw, self.name)
+
 
 class CloudflareWorkersAIProvider(LLMProvider):
     """Cloudflare Workers AI REST provider with SHA-256 response cache."""
@@ -519,6 +602,7 @@ class CloudflareWorkersAIProvider(LLMProvider):
         system_prompt: str,
         user_prompt: str,
         max_tokens: int = 1024,
+        temperature: float = 0.1,
     ) -> dict[str, Any]:
         key = self._cache_key(operation, payload)
         if key in self._cache:
@@ -539,7 +623,7 @@ class CloudflareWorkersAIProvider(LLMProvider):
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt},
                     ],
-                    "temperature": 0.1,
+                    "temperature": temperature,
                     "max_tokens": max_tokens,
                 },
             )
@@ -690,6 +774,28 @@ class CloudflareWorkersAIProvider(LLMProvider):
         )
         return str(raw.get("answer") or "")
 
+    async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
+        system, user = _passage_prompts(request)
+        raw = await self._call_cloudflare_json(
+            "answer_passages", request.model_dump(mode="json"), system, user, temperature=0.0
+        )
+        return _parse_passage_answer(raw, self.name)
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        if not self._account_id or not self._api_token:
+            raise RuntimeError("CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required to embed")
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self._account_id}/ai/run/{CLOUDFLARE_EMBEDDING_MODEL}"
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            response = await client.post(
+                url, headers={"Authorization": f"Bearer {self._api_token}"}, json={"text": texts}
+            )
+            response.raise_for_status()
+            vectors = (response.json().get("result") or {}).get("data")
+        # A count mismatch would attach vectors to the wrong chunks; it is refused, not repaired.
+        if not isinstance(vectors, list) or len(vectors) != len(texts):
+            raise ValueError("Workers AI returned a different number of embeddings than texts")
+        return [[float(x) for x in vector] for vector in vectors]
+
 
 class FallbackProvider(LLMProvider):
     """Primary provider, with a second one used only when the primary times out, fails, or returns unusable output.
@@ -736,6 +842,13 @@ class FallbackProvider(LLMProvider):
 
     async def answer_grounded(self, request: GroundedAskRequest) -> str:
         return await self._answer("answer_grounded", request)
+
+    async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
+        return await self._answer("answer_passages", request)
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        # Never falls back: the offline fixture's vectors carry no meaning and must not be stored as real ones.
+        return await self._primary.embed(texts)
 
 
 def _single_provider(worker_settings: AiWorkerSettings, name: str) -> LLMProvider:

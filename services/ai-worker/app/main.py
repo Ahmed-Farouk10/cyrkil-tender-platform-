@@ -16,6 +16,10 @@ from app.guardrails import (
 from app.providers import LLMProvider, get_provider
 from app.schemas import (
     AI_DISCLOSURE_TEXT,
+    AnswerPassagesRequest,
+    AnswerPassagesResponse,
+    EmbedRequest,
+    EmbedResponse,
     ExtractClausesRequest,
     ExtractClausesResponse,
     ExtractItemsRequest,
@@ -141,3 +145,23 @@ async def ask_grounded(
         provider=provider.answered_by,
         ai_disclosure=AI_DISCLOSURE_TEXT,
     )
+
+
+@app.post("/embed", response_model=EmbedResponse)
+async def embed_texts(
+    payload: EmbedRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> EmbedResponse:
+    """Embed document chunks and questions, one 768-dimension vector per text, in order."""
+    vectors = await provider.embed(payload.texts)
+    return EmbedResponse(vectors=vectors, provider=provider.answered_by)
+
+
+@app.post("/ask-documents", response_model=AnswerPassagesResponse)
+async def ask_documents(
+    payload: AnswerPassagesRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> AnswerPassagesResponse:
+    """Answer from the given passages only. Core-api verifies every quote before anything is shown."""
+    answer = await provider.answer_passages(payload)
+    return answer.model_copy(update={"provider": provider.answered_by})

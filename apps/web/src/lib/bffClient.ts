@@ -85,6 +85,8 @@ import type {
   DocumentUploadResult,
   TenderItem,
   TenderItemsResponse,
+  AskDocumentsResponse,
+  ConfirmAnswerResponse,
 } from "@/lib/types";
 
 export class BffHttpError extends Error {
@@ -824,6 +826,31 @@ export async function makeDocumentVersionCurrent(
     `${tenderPath(tenderId)}/document-versions/${encodeURIComponent(versionId)}/make-current`,
     { method: "POST", headers: idempotent(idempotencyKey) }
   );
+}
+
+/** Ask the tender's documents. A null version asks the current version; an explicit one asks that version. */
+export async function askTenderDocuments(
+  tenderId: string,
+  question: string,
+  idempotencyKey: string,
+  tenderVersionId?: string
+): Promise<AskDocumentsResponse> {
+  return requestBff<AskDocumentsResponse>(`${tenderPath(tenderId)}/ask`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify({ question, tender_version_id: tenderVersionId ?? null }),
+  });
+}
+
+export async function confirmTenderAnswer(
+  tenderId: string,
+  answerId: string,
+  idempotencyKey: string
+): Promise<ConfirmAnswerResponse> {
+  return requestBff<ConfirmAnswerResponse>(`${tenderPath(tenderId)}/ask/${encodeURIComponent(answerId)}/confirm`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+  });
 }
 
 export async function assignSectionReviewer(
