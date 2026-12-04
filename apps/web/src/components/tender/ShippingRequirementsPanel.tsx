@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ExternalTextLink } from "@/components/tender/NoticeFacts";
+import { ProvenanceLabel } from "@/components/tender/ProvenanceLabel";
 import { Button, Dialog, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge } from "@/components/ui";
 import {
   BffHttpError,
@@ -19,6 +20,7 @@ import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
 import type {
   CostKind,
+  CostLineSource,
   CustomsTreatment,
   OriginEligibilityItem,
   OriginStatus,
@@ -33,6 +35,11 @@ import type {
 } from "@/lib/types";
 
 const COST_KINDS: CostKind[] = ["FREIGHT", "INSURANCE", "DUTY", "HANDLING", "INLAND", "BANK_FEE", "OTHER"];
+
+/** A figure is checked only when it rests on a confirmed quote or an official tariff; a typed figure needs review. */
+function costProvenanceStatus(source: CostLineSource): "VERIFIED" | "NEEDS_REVIEW" {
+  return source === "ENTERED" ? "NEEDS_REVIEW" : "VERIFIED";
+}
 const CUSTOMS_TREATMENTS: CustomsTreatment[] = ["EXEMPT", "PREFERENTIAL", "STANDARD", "UNKNOWN"];
 const ROUTE_MODES: RouteMode[] = ["SEA", "AIR", "ROAD", "RAIL"];
 const MAX_LEGS = 20;
@@ -737,6 +744,17 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
                             {`${fr ? "Douane" : "Customs"}: ${fr ? TREATMENT_LABEL[row.customs_treatment].fr : TREATMENT_LABEL[row.customs_treatment].en}`}
                             {row.option.treatment_source ? ` · ${row.option.treatment_source}` : ""}
                           </span>
+                          {row.option.cost_lines.length > 0 ? (
+                            <ul className="mt-2 space-y-1" data-testid="option-cost-lines">
+                              {row.option.cost_lines.map((line, index) => (
+                                <li key={index} className="flex flex-wrap items-center gap-2 text-xs text-secondary">
+                                  <span>{codeLabel(line.kind, locale)}</span>
+                                  <span className="tabular-nums">{formatMoney(line.amount, row.option.currency, locale, { exact: true })}</span>
+                                  <ProvenanceLabel kind="cost" source={line.source} status={costProvenanceStatus(line.source)} />
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
                           {row.reasons.map((reason, index) => (
                             <span key={index} className="block text-xs text-secondary" data-testid="rank-reason">{reasonText(reason, fr)}</span>
                           ))}

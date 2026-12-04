@@ -1,7 +1,7 @@
 """Request and response models for supply options, origin eligibility and the requirements checklist.
 
-Every cost line, rule and status is user-entered. Each cost line carries source USER_ENTERED so the screen can say
-so; duty is never estimated.
+Every cost line, rule and status is user-entered. Each cost line carries its source (ENTERED, or QUOTE for a confirmed
+quote) so the screen can say so; duty is never estimated.
 """
 
 from datetime import date, datetime
@@ -65,7 +65,8 @@ class CostLineItem(BaseModel):
     kind: CostKind
     amount: str
     note: str | None
-    source: Literal["USER_ENTERED"] = "USER_ENTERED"
+    # ENTERED by a person, or QUOTE when the option rests on a confirmed supplier quote.
+    source: Literal["ENTERED", "QUOTE", "TARIFF_SOURCE"] = "ENTERED"
 
 
 class RouteLegInput(BaseModel):

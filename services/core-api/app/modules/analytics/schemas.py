@@ -68,3 +68,32 @@ class ImportedAnalyticsResponse(BaseModel):
     quantity_ranges: list[ItemQuantityRangeItem]
     requested_vs_awarded: list[UnitBalance]
     competitors: list[WinnerRecord]
+
+
+class MarketShareWinner(BaseModel):
+    winner: str
+    award_count: int
+    # Share of the awards by count, 0 to 1 as an exact decimal string.
+    count_share: str
+    valued_count: int
+    # Share of the value per currency; a currency with no published value is absent, never converted.
+    value_share_by_currency: dict[str, str]
+
+
+class MarketShareScope(BaseModel):
+    buyer: str | None
+    cpv_division: str | None
+    country: str | None
+    from_date: date | None = Field(alias="from")
+    to_date: date | None = Field(alias="to")
+    record_count: int
+    unnamed_count: int
+    sources: list[str]
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class MarketShareResponse(BaseModel):
+    dataset: Literal["IMPORTED"] = "IMPORTED"
+    scope: MarketShareScope
+    winners: list[MarketShareWinner]

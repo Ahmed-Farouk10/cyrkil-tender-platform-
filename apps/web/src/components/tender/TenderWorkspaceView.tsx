@@ -14,7 +14,7 @@ import { ShippingRequirementsPanel } from "@/components/tender/ShippingRequireme
 import { reimportedTenders } from "@/components/tender/reimported";
 import { RemoveTenderDialog } from "@/components/tender/RemoveTenderDialog";
 import { Button, EmptyState, PageHeader, Panel, Skeleton, StatusBadge } from "@/components/ui";
-import { BffHttpError, getBidReadiness, getTender, restoreTender } from "@/lib/bffClient";
+import { BffHttpError, getBidReadiness, getTender, ocdsExportPath, restoreTender } from "@/lib/bffClient";
 import { formatBuyerDeadline, formatUserDeadline } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
@@ -217,6 +217,9 @@ export function TenderWorkspaceView({
             {readiness.is_simulated_seed ? <StatusBadge code="SIMULATED_TRIAL_SEED" /> : null}
             <span>Version {readiness.current_version_number}</span>
             <CheckedLine iso={tender.last_checked_at} />
+            <a href={ocdsExportPath(tenderId)} download data-testid="ocds-download" title={t("ocds.hint")} className="text-accent-text hover:underline">
+              {t("ocds.download")}
+            </a>
           </>
         }
         actions={

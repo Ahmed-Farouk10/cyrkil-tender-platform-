@@ -19,6 +19,7 @@ import {
 import { portalName } from "@/components/tender/lifecycle";
 import { EarlySignalsPanel } from "@/components/market/EarlySignalsPanel";
 import { ImportedAnalyticsPanel } from "@/components/market/ImportedAnalyticsPanel";
+import { MarketShareChart } from "@/components/market/MarketShareChart";
 import { BffHttpError, getLiveMarketAwards, getMarketAwards, getMarketDemand } from "@/lib/bffClient";
 import { formatMoney, formatQty, formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -500,6 +501,7 @@ export function MarketIntelligenceView({
         {activeTab === "demand" ? (
           <div className="space-y-4" data-testid="market-demand-panel">
             <ImportedAnalyticsPanel />
+            <MarketShareChart />
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-foreground">
                 {isFr ? "Jeu de données de référence (simulé)" : "Reference dataset (simulated)"}

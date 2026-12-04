@@ -10,9 +10,15 @@ import {
   proposeItemHsCode,
   uploadTenderDocument,
 } from "@/lib/bffClient";
+import { ProvenanceLabel } from "@/components/tender/ProvenanceLabel";
 import { formatQty } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import type { CitedValue, DeliveryPlace, Locale, TenderItem, TenderItemsResponse } from "@/lib/types";
+import type { CitedValue, DeliveryPlace, HsSource, Locale, TenderItem, TenderItemsResponse } from "@/lib/types";
+
+/** An AI proposal or a person's unconfirmed entry is not checked until a person confirms it. */
+function hsProvenanceStatus(source: HsSource): "VERIFIED" | "NEEDS_REVIEW" {
+  return source === "CONFIRMED" || source === "OFFICIAL_NOTICE" ? "VERIFIED" : "NEEDS_REVIEW";
+}
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 
@@ -216,6 +222,13 @@ export function ItemsPanel({
           <span className="inline-flex flex-col items-start gap-1">
             <span className="font-mono">{item.hs_code}</span>
             <StatusBadge code={item.match_status} data-testid="item-hs-status" />
+            <ProvenanceLabel
+              kind="hs"
+              source={item.hs_source}
+              status={hsProvenanceStatus(item.hs_source)}
+              checkedOn={item.hs_source === "CONFIRMED" ? item.confirmed_at : null}
+              data-testid="item-hs-provenance"
+            />
           </span>
         ) : (
           <span className="text-muted">{fr ? "Aucune proposition" : "None proposed"}</span>
@@ -467,6 +480,9 @@ function ItemEvidence({
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-foreground">{hs.hs_code ?? (fr ? "Aucun code proposé" : "No code proposed")}</span>
               {hs.hs_code ? <StatusBadge code={item.match_status} /> : null}
+              {hs.hs_code ? (
+                <ProvenanceLabel kind="hs" source={item.hs_source} status={hsProvenanceStatus(item.hs_source)} />
+              ) : null}
               <span className="text-xs text-muted">
                 {fr ? "Confiance " : "Confidence "}
                 {hs.confidence}
@@ -481,6 +497,7 @@ function ItemEvidence({
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-foreground">{item.hs_code}</span>
             <StatusBadge code={item.match_status} />
+            <ProvenanceLabel kind="hs" source={item.hs_source} status={hsProvenanceStatus(item.hs_source)} />
           </p>
         ) : (
           <p className="text-muted">{fr ? "Pas encore de proposition." : "No proposal yet."}</p>

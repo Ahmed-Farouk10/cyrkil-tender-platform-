@@ -36,8 +36,13 @@ from app.modules.shipping_requirements.schemas import (
 )
 
 
-def _cost_item(kind: str, amount: Decimal, note: str | None) -> CostLineItem:
-    return CostLineItem(kind=kind, amount=str(amount), note=note)
+def _cost_item(kind: str, amount: Decimal, note: str | None, source: str) -> CostLineItem:
+    return CostLineItem(kind=kind, amount=str(amount), note=note, source=source)
+
+
+def _line_source(basis: str) -> str:
+    """A cost line on a confirmed option rests on the supplier's written quote; any other line was entered by a person."""
+    return "QUOTE" if basis == "CONFIRMED" else "ENTERED"
 
 
 def _leg_item(row: SupplyRouteLeg) -> RouteLegItem:
@@ -138,8 +143,9 @@ class ShippingRequirementsService:
         )
         lines: list[CostLineItem] = []
         for line in payload.cost_lines:
-            await self._repository.add_cost_line(session, tenant_id, row.id, line.kind, line.amount, line.note)
-            lines.append(_cost_item(line.kind, line.amount, line.note))
+            source = _line_source(payload.basis)
+            await self._repository.add_cost_line(session, tenant_id, row.id, line.kind, line.amount, line.note, source)
+            lines.append(_cost_item(line.kind, line.amount, line.note, source))
         result = _option_item(row, lines)
         await self._record(session, tenant_id, actor_id, tender_id, "SUPPLY_OPTION_RECORDED", "supply_option", row.id, body)
         if any(line.kind == "DUTY" for line in payload.cost_lines):
@@ -200,7 +206,7 @@ class ShippingRequirementsService:
         items = []
         for option in options:
             row = ranked[str(option.id)]
-            option_lines = [_cost_item(line.kind, line.amount, line.note) for line in lines_by_option.get(option.id, [])]
+            option_lines = [_cost_item(line.kind, line.amount, line.note, line.source) for line in lines_by_option.get(option.id, [])]
             option_legs = [_leg_item(leg) for leg in legs_by_option.get(option.id, [])]
             items.append(
                 RankedSupplyOptionItem(
@@ -490,7 +496,7 @@ class ShippingRequirementsService:
         lines = await self._repository.cost_lines_for(session, tenant_id, [option.id])
         result = _option_item(
             option,
-            [_cost_item(line.kind, line.amount, line.note) for line in lines],
+            [_cost_item(line.kind, line.amount, line.note, line.source) for line in lines],
             [_leg_item(leg) for leg in legs],
         )
         session.add(
