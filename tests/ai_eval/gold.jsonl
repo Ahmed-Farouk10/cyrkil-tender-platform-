@@ -1,4 +1,4 @@
-{"_header": "Gold labels written from the documents; to be reviewed by the owner."}
+{"_header": "Gold labels written from the documents; reviewed by the owner on 2026-12-04."}
 {"id": "ans-01", "fixture": "boamp-26-74324", "question": "Quelle est la date limite de réception des offres pour cette caméra ?", "answerable": true, "category": "answerable", "expected": {"page": 3, "quote_contains": "28/08/2026 à 15:00", "fact": "Offer receipt deadline 28/08/2026 at 15:00"}}
 {"id": "ans-02", "fixture": "boamp-26-74324", "question": "Pendant combien de jours l'offre reste-t-elle valable ?", "answerable": true, "category": "answerable", "expected": {"page": 3, "quote_contains": "90 Jour", "fact": "Offer validity 90 days"}}
 {"id": "ans-03", "fixture": "boamp-26-74324", "question": "Quel est l'identifiant interne de ce marché ?", "answerable": true, "category": "answerable", "expected": {"page": 1, "quote_contains": "MX26-032", "fact": "Internal identifier MX26-032"}}
