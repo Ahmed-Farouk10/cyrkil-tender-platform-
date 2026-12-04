@@ -82,6 +82,8 @@ class HsMatchRequest(BaseModel):
 class HsMatchResponse(BaseModel):
     """Response payload for HS/CPV classification with guardrail status."""
 
+    provider: str = ""
+
     document_version_id: UUID
     page_number: int = Field(ge=1)
     clause_ref: str = Field(min_length=1)
@@ -153,6 +155,8 @@ class TranslateRequest(BaseModel):
 
 class TranslateResponse(BaseModel):
     """Response payload for tender translation preserving clause references."""
+
+    provider: str = ""
 
     source_lang: SupportedLang
     target_lang: SupportedLang

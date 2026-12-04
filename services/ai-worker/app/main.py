@@ -70,7 +70,7 @@ async def extract_clauses(
     return ExtractClausesResponse(
         document_version_id=payload.document_version_id,
         clauses=verified,
-        provider=provider.name,
+        provider=provider.answered_by,
         ai_disclosure=AI_DISCLOSURE_TEXT,
     )
 
@@ -83,7 +83,8 @@ async def extract_hs_match(
     """Match HS and CPV codes for a cited clause and enforce citation guardrails."""
     raw_match = await provider.match_hs_code(payload)
     grounded = ground_hs_evidence(raw_match, payload.source_text, payload.requirements, payload.candidate_product)
-    return verify_hs_match_citation(grounded, source_text=payload.source_text)
+    checked = verify_hs_match_citation(grounded, source_text=payload.source_text)
+    return checked.model_copy(update={"provider": provider.answered_by})
 
 
 @app.post("/extract/items", response_model=ExtractItemsResponse)
@@ -96,7 +97,7 @@ async def extract_items(
     return ExtractItemsResponse(
         document_version_id=payload.document_version_id,
         items=[verify_item(item, payload.document_version_id, payload.source_pages) for item in raw_items],
-        provider=provider.name,
+        provider=provider.answered_by,
         ai_disclosure=AI_DISCLOSURE_TEXT,
     )
 
@@ -107,7 +108,8 @@ async def translate_text(
     provider: LLMProvider = Depends(get_llm_provider),
 ) -> TranslateResponse:
     """Translate tender text across EN/FR/AR while preserving clause references."""
-    return await provider.translate(payload)
+    translated = await provider.translate(payload)
+    return translated.model_copy(update={"provider": provider.answered_by})
 
 
 @app.post("/ask-grounded", response_model=GroundedAskResponse)
@@ -124,7 +126,7 @@ async def ask_grounded(
             grounding_status=status,  # type: ignore[arg-type]
             cited_refs=cited,
             rejected_ungrounded_refs=rejected,
-            provider=provider.name,
+            provider=provider.answered_by,
             ai_disclosure=AI_DISCLOSURE_TEXT,
         )
 
@@ -136,6 +138,6 @@ async def ask_grounded(
         grounding_status=status,  # type: ignore[arg-type]
         cited_refs=cited,
         rejected_ungrounded_refs=rejected,
-        provider=provider.name,
+        provider=provider.answered_by,
         ai_disclosure=AI_DISCLOSURE_TEXT,
     )

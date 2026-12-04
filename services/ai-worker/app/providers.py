@@ -1,6 +1,7 @@
 """LLM provider abstractions and implementations (offline fixture, Ollama, Gemini)."""
 
 from abc import ABC, abstractmethod
+from contextvars import ContextVar
 import hashlib
 import json
 import re
@@ -176,6 +177,11 @@ class LLMProvider(ABC):
     """Abstract interface for AI worker LLM backends."""
 
     name: str
+
+    @property
+    def answered_by(self) -> str:
+        """Provider that produced the last answer, recorded in every AI response."""
+        return self.name
 
     @abstractmethod
     async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
@@ -685,25 +691,79 @@ class CloudflareWorkersAIProvider(LLMProvider):
         return str(raw.get("answer") or "")
 
 
-def get_provider(worker_settings: AiWorkerSettings) -> LLMProvider:
-    """Instantiate the configured LLMProvider."""
-    if worker_settings.ai_provider == "offline_fixture":
+class FallbackProvider(LLMProvider):
+    """Primary provider, with a second one used only when the primary times out, fails, or returns unusable output.
+
+    Auth and configuration errors are raised, not hidden: a wrong key should be seen, not silently answered by the fallback.
+    """
+
+    def __init__(self, primary: LLMProvider, fallback: LLMProvider) -> None:
+        self._primary = primary
+        self._fallback = fallback
+        # Per request (asyncio task), not per instance: the provider is shared by concurrent requests.
+        self._answered_by: ContextVar[str | None] = ContextVar(f"answered_by_{id(self)}", default=None)
+
+    @property
+    def answered_by(self) -> str:
+        return self._answered_by.get() or self._primary.name
+
+    async def _answer(self, operation: str, request: Any) -> Any:
+        try:
+            result = await getattr(self._primary, operation)(request)
+            self._answered_by.set(self._primary.name)
+            return result
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 429 and exc.response.status_code < 500:
+                raise
+        except (httpx.TransportError, ValueError, KeyError, IndexError):
+            # Transport errors include timeouts; ValueError covers invalid JSON and failed schema validation.
+            pass
+        result = await getattr(self._fallback, operation)(request)
+        self._answered_by.set(self._fallback.name)
+        return result
+
+    async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
+        return await self._answer("extract_clauses", request)
+
+    async def extract_items(self, request: ExtractItemsRequest) -> list[ExtractedItem]:
+        return await self._answer("extract_items", request)
+
+    async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
+        return await self._answer("match_hs_code", request)
+
+    async def translate(self, request: TranslateRequest) -> TranslateResponse:
+        return await self._answer("translate", request)
+
+    async def answer_grounded(self, request: GroundedAskRequest) -> str:
+        return await self._answer("answer_grounded", request)
+
+
+def _single_provider(worker_settings: AiWorkerSettings, name: str) -> LLMProvider:
+    if name == "offline_fixture":
         return OfflineFixtureProvider()
-    if worker_settings.ai_provider == "ollama":
-        return OllamaProvider(
-            base_url=worker_settings.ollama_base_url,
-            model=worker_settings.ollama_model,
-        )
-    if worker_settings.ai_provider == "gemini":
+    if name == "ollama":
+        return OllamaProvider(base_url=worker_settings.ollama_base_url, model=worker_settings.ollama_model)
+    if name == "gemini":
         return GeminiCloudProvider(
             api_key=worker_settings.gemini_api_key,
             model=worker_settings.gemini_model,
             max_calls_per_run=worker_settings.ai_worker_max_calls_per_run,
         )
-    if worker_settings.ai_provider == "cloudflare":
+    if name == "cloudflare":
         return CloudflareWorkersAIProvider(
             account_id=worker_settings.cloudflare_account_id,
             api_token=worker_settings.cloudflare_api_token,
             model=worker_settings.cloudflare_ai_model,
         )
-    raise ValueError(f"Unsupported AI provider: {worker_settings.ai_provider}")
+    raise ValueError(f"Unsupported AI provider: {name}")
+
+
+def get_provider(worker_settings: AiWorkerSettings) -> LLMProvider:
+    """Instantiate the configured LLMProvider, wrapped with its fallback when one is configured."""
+    primary = _single_provider(worker_settings, worker_settings.ai_provider)
+    fallback_name = worker_settings.ai_fallback_provider
+    if not fallback_name:
+        return primary
+    if fallback_name == worker_settings.ai_provider:
+        raise ValueError("AI_FALLBACK_PROVIDER must differ from AI_PROVIDER")
+    return FallbackProvider(primary, _single_provider(worker_settings, fallback_name))
