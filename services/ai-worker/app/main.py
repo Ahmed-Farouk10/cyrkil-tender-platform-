@@ -18,6 +18,8 @@ from app.schemas import (
     AI_DISCLOSURE_TEXT,
     AnswerPassagesRequest,
     AnswerPassagesResponse,
+    BidInputsRequest,
+    BidInputsResponse,
     EmbedRequest,
     EmbedResponse,
     ExtractClausesRequest,
@@ -164,4 +166,14 @@ async def ask_documents(
 ) -> AnswerPassagesResponse:
     """Answer from the given passages only. Core-api verifies every quote before anything is shown."""
     answer = await provider.answer_passages(payload)
+    return answer.model_copy(update={"provider": provider.answered_by})
+
+
+@app.post("/extract/bid-inputs", response_model=BidInputsResponse)
+async def extract_bid_inputs(
+    payload: BidInputsRequest,
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> BidInputsResponse:
+    """Propose bid inputs from the given passages only. Core-api verifies every quote before anything is stored."""
+    answer = await provider.extract_bid_inputs(payload)
     return answer.model_copy(update={"provider": provider.answered_by})

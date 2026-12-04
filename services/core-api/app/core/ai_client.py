@@ -89,3 +89,7 @@ class AiWorkerClient:
     async def ask_documents(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Call POST /ask-documents on the ai-worker sidecar: claims with quotes, from the given passages only."""
         return await self._post("/ask-documents", payload)
+
+    async def extract_bid_inputs(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Call POST /extract/bid-inputs on the ai-worker sidecar: proposed bid inputs, from the given passages only."""
+        return await self._post("/extract/bid-inputs", payload)

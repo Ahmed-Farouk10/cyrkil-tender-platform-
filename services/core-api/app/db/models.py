@@ -406,6 +406,25 @@ class OutboxEvent(Base):
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class BidInputExtraction(Base):
+    """AI-proposed bid inputs of one tender version, after verification. Append-only; items are confirmed in the audit log."""
+
+    __tablename__ = "bid_input_extractions"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    tender_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenders.id"), nullable=False)
+    tender_version_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tender_versions.id"), nullable=False
+    )
+    provider: Mapped[str] = mapped_column(Text, nullable=False)
+    kept_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    dropped_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    result_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_by: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class MarketAwardRecord(Base):
     """Award register. Rows without tender_id are public seed data; linked rows are tenant data (RLS)."""
 

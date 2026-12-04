@@ -18,8 +18,10 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 MODULES_ROOT = Path(__file__).resolve().parents[2] / "app" / "modules"
 
 # Packages allowed to call AI. document_qa answers questions from passages; a person confirms each answer
-# (POST .../ask/{answer_id}/confirm). Adding one needs a PR that names the human decision point it feeds (docs/AI_BOUNDARY.md).
-AI_FACING_MODULES: frozenset[str] = frozenset({"document_qa"})
+# (POST .../ask/{answer_id}/confirm). bid_inputs proposes bid inputs from passages; a person confirms each item
+# (POST .../items/{item_key}/confirm) and nothing reaches the bid card. Adding one needs a PR that names the
+# human decision point it feeds (docs/AI_BOUNDARY.md).
+AI_FACING_MODULES: frozenset[str] = frozenset({"document_qa", "bid_inputs"})
 
 FORBIDDEN_IMPORT_ROOTS = (
     "app.core.ai_client",

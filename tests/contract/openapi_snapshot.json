@@ -192,6 +192,24 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/bid-inputs": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-inputs/extract": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/bid-inputs/{extraction_id}/items/{item_key}/confirm": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/bid-readiness": {
       "get": [
         "200",
@@ -795,6 +813,37 @@
         "draft_preview"
       ]
     },
+    "BidInputsOut": {
+      "required": [
+        "created_at",
+        "created_by",
+        "deadlines",
+        "dropped_count",
+        "evaluation_criteria",
+        "extraction_id",
+        "kept_count",
+        "mandatory_conditions",
+        "provider",
+        "required_forms",
+        "sources",
+        "tender_version_id"
+      ],
+      "properties": [
+        "ai_disclosure",
+        "created_at",
+        "created_by",
+        "deadlines",
+        "dropped_count",
+        "evaluation_criteria",
+        "extraction_id",
+        "kept_count",
+        "mandatory_conditions",
+        "provider",
+        "required_forms",
+        "sources",
+        "tender_version_id"
+      ]
+    },
     "BidReadinessResponse": {
       "required": [
         "current_version_number",
@@ -1052,6 +1101,19 @@
         "answer_id",
         "confirmed_by",
         "status"
+      ]
+    },
+    "ConfirmInputItemResponse": {
+      "required": [
+        "confirmed_by",
+        "extraction_id",
+        "item_key"
+      ],
+      "properties": [
+        "confirmed_by",
+        "extraction_id",
+        "item_key",
+        "verification_status"
       ]
     },
     "ConfirmItemRequest": {
@@ -1589,6 +1651,23 @@
         "embedding_error",
         "embedding_status",
         "tender_version_id"
+      ]
+    },
+    "InputItemOut": {
+      "required": [
+        "citations",
+        "item_key",
+        "text",
+        "verification_status"
+      ],
+      "properties": [
+        "citations",
+        "confirmed_by",
+        "date_text",
+        "item_key",
+        "kind",
+        "text",
+        "verification_status"
       ]
     },
     "ItemDTO": {

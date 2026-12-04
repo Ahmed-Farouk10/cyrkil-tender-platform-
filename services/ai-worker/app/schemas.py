@@ -269,3 +269,35 @@ class AnswerPassagesResponse(BaseModel):
     unanswered: list[str] = Field(default_factory=list, max_length=20)
     provider: str = ""
     ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT
+
+
+BID_INPUT_CAP = 25
+
+
+class BidInputItem(BaseModel):
+    """One proposed bid input, with the quotes it rests on. Verified by core-api, never trusted here."""
+
+    text: str = Field(min_length=1, max_length=1000)
+    citations: list[PassageCitation] = Field(default_factory=list, max_length=8)
+
+
+class BidInputDeadline(BidInputItem):
+    """A deadline as written: its kind, and date_text copied verbatim from a quote. Never parsed into a date."""
+
+    kind: Literal["CLOSING", "ENQUIRY", "SITE_VISIT", "OTHER"]
+    date_text: str = Field(min_length=1, max_length=200)
+
+
+class BidInputsRequest(BaseModel):
+    """The passages retrieved for a tender version. Nothing else is given to the model."""
+
+    passages: list[PassageInput] = Field(min_length=1, max_length=24)
+
+
+class BidInputsResponse(BaseModel):
+    mandatory_conditions: list[BidInputItem] = Field(default_factory=list, max_length=BID_INPUT_CAP)
+    evaluation_criteria: list[BidInputItem] = Field(default_factory=list, max_length=BID_INPUT_CAP)
+    required_forms: list[BidInputItem] = Field(default_factory=list, max_length=BID_INPUT_CAP)
+    deadlines: list[BidInputDeadline] = Field(default_factory=list, max_length=BID_INPUT_CAP)
+    provider: str = ""
+    ai_disclosure: Literal["AI SYSTEM — NOT A HUMAN"] = AI_DISCLOSURE_TEXT

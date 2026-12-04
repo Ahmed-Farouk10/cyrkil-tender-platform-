@@ -26,6 +26,7 @@ from app.modules.supplier_qualification.router import router as qualification_ro
 from app.modules.bid_file.router import router as bid_file_router
 from app.modules.shipping_requirements.router import router as shipping_requirements_router
 from app.modules.document_history.router import router as document_history_router
+from app.modules.bid_inputs.router import router as bid_inputs_router
 from app.modules.document_qa.router import router as document_qa_router
 from app.modules.private_requests.router import router as private_requests_router
 from app.modules.saved_searches.router import router as saved_searches_router
@@ -101,6 +102,7 @@ def create_app() -> FastAPI:
     application.include_router(document_history_router)
     application.include_router(private_requests_router)
     application.include_router(document_qa_router)
+    application.include_router(bid_inputs_router)
     return application
 
 
