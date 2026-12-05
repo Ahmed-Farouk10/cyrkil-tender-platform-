@@ -16,6 +16,7 @@ from app.core.service_auth import BffSecretMiddleware
 from app.db.session import AsyncSessionLocal, engine
 from app.modules.alerts.router import router as alerts_router
 from app.modules.analytics.router import router as analytics_router
+from app.modules.audit.router import internal_router as audit_internal_router
 from app.modules.audit.router import router as audit_router
 from app.modules.costing.router import router as costing_router
 from app.modules.diff.router import router as diff_router
@@ -103,6 +104,7 @@ def create_app() -> FastAPI:
     application.include_router(governance_router)
     application.include_router(diff_router)
     application.include_router(audit_router)
+    application.include_router(audit_internal_router)
     application.include_router(alerts_router)
     application.include_router(suppliers_router)
     application.include_router(partners_router)

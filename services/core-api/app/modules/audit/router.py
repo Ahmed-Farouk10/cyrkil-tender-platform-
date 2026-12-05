@@ -3,10 +3,12 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
-from app.modules.audit.service import AuditLogListResponse, AuditService, AuditVerifyResponse
+from app.modules.alerts.router import require_dispatch_token
+from app.modules.audit.service import AuditChainAnchor, AuditLogListResponse, AuditService, AuditVerifyResponse
 
 router = APIRouter(prefix="/api/v1/tenders", tags=["audit"])
 _service = AuditService()
@@ -38,3 +40,28 @@ async def verify_tender_audit_log(
         tenant_id=x_tenant_id,
         tender_id=tender_id,
     )
+
+
+internal_router = APIRouter(prefix="/internal/audit", tags=["audit"])
+
+
+class AuditAnchorResponse(BaseModel):
+    """Chain tips queued as AUDIT_CHAIN_ANCHOR outbox events for one tenant."""
+
+    tenant_id: UUID
+    anchors: list[AuditChainAnchor]
+
+
+@internal_router.post(
+    "/anchor",
+    response_model=AuditAnchorResponse,
+    dependencies=[Depends(require_dispatch_token)],
+)
+async def anchor_audit_chains(
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> AuditAnchorResponse:
+    """Queue every tender chain's verified tip for the external witness. Call it daily, with the dispatch token."""
+    anchors = await _service.anchor_chain_tips(session=session, tenant_id=x_tenant_id)
+    await session.commit()
+    return AuditAnchorResponse(tenant_id=x_tenant_id, anchors=anchors)

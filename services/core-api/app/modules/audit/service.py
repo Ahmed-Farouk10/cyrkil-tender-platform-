@@ -7,11 +7,15 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import AuditLog
+from app.db.models import AuditLog, OutboxEvent
 from app.db.rls import set_tenant_context
 from app.modules.audit.repository import AuditRepository
+
+# Anchor events carry no tender, so they stay out of the tender alert lists.
+ANCHOR_EVENT_TYPE = "AUDIT_CHAIN_ANCHOR"
 
 
 def compute_audit_hash(
@@ -74,6 +78,15 @@ class AuditVerifyResponse(BaseModel):
     latest_hash: str
 
 
+class AuditChainAnchor(BaseModel):
+    """The verified tip of one tender's chain, queued for an external witness."""
+
+    tender_id: UUID
+    event_count: int
+    tip_hash: str
+    valid: bool
+
+
 class AuditService:
     """Service layer for appending and verifying hash-chained audit events."""
 
@@ -93,6 +106,7 @@ class AuditService:
     ) -> AuditLog:
         """Append a hash-chained AuditLog entry in the active transaction."""
         await set_tenant_context(session, tenant_id)
+        await self._lock_chain(session, tenant_id, tender_id)
         prev_hash, tip_created_at = await self._repository.get_chain_tip(session, tenant_id, tender_id)
         now_utc = datetime.now(UTC)
         # Chain order is read back by created_at; keep it strictly increasing even when the clock
@@ -124,6 +138,44 @@ class AuditService:
             created_at=now_utc,
         )
         return await self._repository.create_log(session, entry)
+
+    async def _lock_chain(self, session: AsyncSession, tenant_id: UUID, tender_id: UUID | None) -> None:
+        """Serialise appends to one chain until this transaction ends, so two writers never read the same tip."""
+        key = f"audit-chain:{tenant_id}:{tender_id or 'tenant'}"
+        await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": key})
+
+    async def anchor_chain_tips(self, session: AsyncSession, tenant_id: UUID) -> list[AuditChainAnchor]:
+        """Queue each tender chain's verified tip as an outbox event, for an external witness to keep."""
+        await set_tenant_context(session, tenant_id)
+        tender_ids = (
+            await session.execute(
+                select(AuditLog.tender_id).where(AuditLog.tenant_id == tenant_id, AuditLog.tender_id.is_not(None)).distinct()
+            )
+        ).scalars().all()
+        anchors: list[AuditChainAnchor] = []
+        anchored_at = datetime.now(UTC)
+        for tender_id in sorted(tender_ids, key=str):
+            await self._lock_chain(session, tenant_id, tender_id)
+            chain = await self.verify_chain(session, tenant_id, tender_id)
+            anchor = AuditChainAnchor(
+                tender_id=tender_id,
+                event_count=chain.event_count,
+                tip_hash=chain.latest_hash,
+                valid=chain.valid,
+            )
+            session.add(
+                OutboxEvent(
+                    id=uuid4(),
+                    tenant_id=tenant_id,
+                    tender_id=None,
+                    event_type=ANCHOR_EVENT_TYPE,
+                    payload_json={**anchor.model_dump(mode="json"), "anchored_at": anchored_at.isoformat()},
+                    status="PENDING",
+                )
+            )
+            anchors.append(anchor)
+        await session.flush()
+        return anchors
 
     async def list_audit_events(
         self,

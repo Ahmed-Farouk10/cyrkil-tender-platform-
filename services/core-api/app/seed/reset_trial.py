@@ -3,6 +3,8 @@
 Usage: uv run python -m app.seed.reset_trial
 """
 
+import os
+
 from sqlalchemy import create_engine, text
 
 from app.config import settings
@@ -38,8 +40,24 @@ _PURGE_TEST_ROWS = (
 )
 
 
+_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def assert_reset_allowed() -> None:
+    """Refuse to run in production, on Vercel, or against any database that is not on this machine.
+
+    The reset lifts the audit_log immutability trigger, so it must never reach a shared or live database (SEC-05/13).
+    """
+    if settings.cyrkil_env == "production" or settings.vercel_env or os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+        raise RuntimeError("reset_trial refused: production or a Vercel environment.")
+    host = psycopg_url(settings.database_admin_url).host
+    if host not in _LOCAL_HOSTS:
+        raise RuntimeError(f"reset_trial refused: database host {host!r} is not local.")
+
+
 def reset_trial_to_v1() -> None:
     """Delete every post-v1 artefact of the trial tender, then re-run the idempotent seed."""
+    assert_reset_allowed()
     admin_engine = create_engine(psycopg_url(settings.database_admin_url))
     params = {"tid": str(TENDER_SEED_ID), "v1": str(TENDER_V1_ID), "t": str(TENANT_CYRKIL_ID)}
     try:
