@@ -27,6 +27,7 @@ from app.modules.document_history.schemas import (
     CompareVersionsResponse,
     DiffLineItem,
     MakeCurrentResponse,
+    StorageVersionRequest,
     VersionItem,
     VersionListResponse,
 )
@@ -137,6 +138,74 @@ class DocumentHistoryService:
             "document_version",
             row.id,
             {"document_name": chosen.document_name, "version_number": number, "sha256": sha256, "file": "UPLOAD"},
+        )
+        await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
+        await session.commit()
+        return result
+
+    async def add_version_from_storage(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        document_id: UUID,
+        idempotency_key: str,
+        payload: StorageVersionRequest,
+    ) -> VersionItem:
+        """Record a version from a file the browser put in storage. It is checked and read as ItemService does."""
+        change_note = payload.change_note.strip()
+        if not change_note or len(change_note) > 500:
+            raise HTTPException(status_code=422, detail="The change note must be between 1 and 500 characters.")
+        filename = payload.filename.replace("\\", "/").rsplit("/", 1)[-1].strip()[:200]
+        data, extraction = await self._items.read_stored_upload(
+            tenant_id, tender_id, payload.key, filename, payload.sha256
+        )
+        endpoint = f"POST:/api/v1/tenders/{tender_id}/documents/{document_id}/versions/from-storage"
+        body = {"key": payload.key, "filename": filename, "sha256": payload.sha256, "change_note": change_note}
+        request_hash = self._idempotency.compute_request_hash(body)
+        await set_tenant_context(session, tenant_id)
+        await self._authorize(session, tenant_id, actor_id)
+        await self._require_tender(session, tenant_id, tender_id, lock=True)
+        cached = await self._cached(session, tenant_id, idempotency_key, endpoint, request_hash)
+        if cached is not None:
+            return VersionItem.model_validate(cached)
+
+        chosen = await self._repository.get_version(session, tenant_id, tender_id, document_id)
+        if chosen is None:
+            raise HTTPException(status_code=404, detail="Document not found on this tender.")
+        stored, _, _ = await self._items.store_document_file(
+            session, tenant_id, actor_id, tender_id, filename, data, extraction.text, payload.sha256,
+            extraction.source, existing_key=payload.key,
+        )
+        number = await self._repository.next_version_number(session, tenant_id, tender_id, chosen.document_name)
+        row = await self._repository.add_version(
+            session,
+            tenant_id,
+            tender_id,
+            actor_id,
+            {
+                "document_name": chosen.document_name,
+                "version_number": number,
+                "sha256": payload.sha256,
+                "source": UPLOAD_SOURCE,
+                "change_note": change_note,
+                "extracted_text": extraction.text,
+                "text_source": extraction.source,
+                "tender_document_id": stored.id,
+            },
+        )
+        await self._sector_fields.record_version(session, row, actor_id)
+        result = _version_item(row)
+        await self._record(
+            session,
+            tenant_id,
+            actor_id,
+            tender_id,
+            "DOCUMENT_VERSION_RECORDED",
+            "document_version",
+            row.id,
+            {"document_name": chosen.document_name, "version_number": number, "sha256": payload.sha256, "file": "UPLOAD"},
         )
         await self._save_response(session, tenant_id, idempotency_key, endpoint, request_hash, result.model_dump(mode="json"))
         await session.commit()

@@ -5,7 +5,7 @@ import hashlib
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -16,6 +16,7 @@ from app.config import settings
 from app.core.document_store import (
     DocumentStore,
     DocumentStoreError,
+    R2DocumentStore,
     document_key,
     document_store_from_settings,
 )
@@ -36,10 +37,14 @@ from app.modules.diff.repository import DiffRepository
 from app.modules.diff.rules import evaluate_supplier_certs
 from app.modules.governance.repository import GovernanceRepository
 from app.modules.items.documents import (
+    MAX_STORAGE_UPLOAD_BYTES,
+    MAX_UPLOAD_BYTES,
     TEXT_SOURCE,
+    Extraction,
     content_type_of,
     extension_of,
     extract_document,
+    reject,
     text_pages,
 )
 from app.modules.items.repository import UPLOAD_KIND, ItemRepository
@@ -74,6 +79,36 @@ class StoreItemsResponse(BaseModel):
     document_id: UUID
     items_created: int
     already_extracted: bool = False
+
+
+UPLOAD_URL_TTL_SECONDS = 600
+
+
+class UploadCapability(BaseModel):
+    """How big a file may be. storage_max_bytes is null when files cannot go straight to storage."""
+
+    direct_max_bytes: int
+    storage_max_bytes: int | None
+
+
+class UploadUrlRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=300)
+    size_bytes: int = Field(..., ge=1)
+
+
+class UploadUrlResponse(BaseModel):
+    upload_url: str
+    key: str
+    method: Literal["PUT"] = "PUT"
+    content_type: str
+    content_length: int
+    expires_in: int
+
+
+class FromStorageRequest(BaseModel):
+    key: str = Field(..., min_length=1, max_length=300)
+    filename: str = Field(..., min_length=1, max_length=300)
+    sha256: str = Field(..., pattern=r"^[0-9a-f]{64}$")
 
 
 class DocumentUploadResponse(BaseModel):
@@ -265,6 +300,7 @@ class ItemService:
         text: str,
         sha256: str,
         text_source: str = TEXT_SOURCE,
+        existing_key: str | None = None,
     ) -> tuple[TenderDocument, bool, TenderVersion]:
         """Keep an uploaded file and its text on the current version. Adds rows but never commits: the caller does.
 
@@ -276,13 +312,16 @@ class ItemService:
             return document, True, version
         extension = extension_of(filename)
         content_type = content_type_of(extension)
-        key = document_key(tenant_id, tender.id, version.version_number, sha256, extension)
-        # Written before the row, so a row never points at a file that was not stored. The key is
-        # content-addressed, so a retry after a failed commit overwrites identical bytes.
-        try:
-            await self._files.put(key, data, content_type)
-        except DocumentStoreError as exc:
-            raise _store_unavailable() from exc
+        if existing_key is None:
+            key = document_key(tenant_id, tender.id, version.version_number, sha256, extension)
+            # Written before the row, so a row never points at a file that was not stored. The key is
+            # content-addressed, so a retry after a failed commit overwrites identical bytes.
+            try:
+                await self._files.put(key, data, content_type)
+            except DocumentStoreError as exc:
+                raise _store_unavailable() from exc
+        else:
+            key = existing_key  # already in storage: the browser put it there and read_stored_upload checked it
         document = TenderDocument(
             id=uuid4(),
             tenant_id=tenant_id,
@@ -305,6 +344,123 @@ class ItemService:
             {"filename": filename, "sha256": sha256},
         )
         return document, False, version
+
+    def upload_capability(self) -> UploadCapability:
+        return UploadCapability(
+            direct_max_bytes=MAX_UPLOAD_BYTES,
+            storage_max_bytes=MAX_STORAGE_UPLOAD_BYTES if isinstance(self._files, R2DocumentStore) else None,
+        )
+
+    def _require_storage(self) -> R2DocumentStore:
+        if not isinstance(self._files, R2DocumentStore):
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "DIRECT_UPLOAD_ONLY", "message": "Large uploads are not available on this server."},
+            )
+        return self._files
+
+    async def issue_upload_url(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        idempotency_key: str,
+        payload: UploadUrlRequest,
+    ) -> UploadUrlResponse:
+        """A signed PUT for one object under this tender. The URL is not stored: a replay would hand out a live URL."""
+        store = self._require_storage()
+        if payload.size_bytes > MAX_STORAGE_UPLOAD_BYTES:
+            raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 50 MB.")
+        extension = extension_of(payload.filename)
+        if not extension:
+            raise reject(415, "UNSUPPORTED_DOCUMENT", "Only PDF, DOCX, TXT, PNG and JPG files can be read.")
+        await set_tenant_context(session, tenant_id)
+        if await self._users.get_user_role(session, tenant_id, actor_id) is None:
+            raise HTTPException(status_code=403, detail={"code": "UNKNOWN_ACTOR"})
+        tender, _ = await self._active(session, tenant_id, tender_id)
+        content_type = content_type_of(extension)
+        key = f"tenders/{tenant_id}/{tender_id}/{uuid4()}"
+        url = store.presign_put(key, content_type, payload.size_bytes)
+        await self._record(
+            session, tender, actor_id, "DOCUMENT_UPLOAD_URL_ISSUED", "tender", tender.id,
+            {"key": key, "size_bytes": payload.size_bytes, "content_type": content_type, "idempotency_key": idempotency_key},
+        )
+        await session.commit()
+        return UploadUrlResponse(
+            upload_url=url,
+            key=key,
+            content_type=content_type,
+            content_length=payload.size_bytes,
+            expires_in=UPLOAD_URL_TTL_SECONDS,
+        )
+
+    async def read_stored_upload(
+        self, tenant_id: UUID, tender_id: UUID, key: str, filename: str, sha256: str
+    ) -> tuple[bytes, Extraction]:
+        """The object the browser put in storage, checked against its sha256 and read like any upload.
+
+        The key must be exactly this tenant's and tender's prefix plus one UUID, so a tender cannot read another's object.
+        """
+        store = self._require_storage()
+        prefix = f"tenders/{tenant_id}/{tender_id}/"
+        try:
+            valid = key.startswith(prefix) and key == f"{prefix}{UUID(key[len(prefix):])}"
+        except ValueError:
+            valid = False
+        if not valid:
+            raise reject(422, "INVALID_UPLOAD_KEY", "The upload does not belong to this tender.")
+        try:
+            data = await store.get(key)
+        except DocumentStoreError as exc:
+            raise _store_unavailable() from exc
+        if data is None:
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "UPLOAD_NOT_FOUND", "message": "The uploaded file was not found. Upload it again."},
+            )
+        if len(data) > MAX_STORAGE_UPLOAD_BYTES:
+            raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 50 MB.")
+        if hashlib.sha256(data).hexdigest() != sha256:
+            raise reject(422, "CHECKSUM_MISMATCH", "The file does not match the checksum that was sent.")
+        extraction = await asyncio.to_thread(extract_document, filename, data, MAX_STORAGE_UPLOAD_BYTES)
+        return data, extraction
+
+    async def upload_from_storage(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        tender_id: UUID,
+        idempotency_key: str,
+        payload: FromStorageRequest,
+    ) -> DocumentUploadResponse:
+        filename = payload.filename.replace("\\", "/").rsplit("/", 1)[-1].strip()[:200]
+        data, extraction = await self.read_stored_upload(tenant_id, tender_id, payload.key, filename, payload.sha256)
+
+        async def store() -> DocumentUploadResponse:
+            document, already, version = await self.store_document_file(
+                session, tenant_id, actor_id, tender_id, filename, data, extraction.text, payload.sha256,
+                extraction.source, existing_key=payload.key,
+            )
+            if not already:
+                await self._sector_fields.record_unversioned_document(session, tenant_id, tender_id, actor_id, document)
+            return DocumentUploadResponse(
+                document_id=document.id,
+                document_version_id=version.id,
+                filename=document.filename,
+                sha256=payload.sha256,
+                pages=text_pages(document.extracted_text or ""),
+                text_source=document.text_source,
+                already_uploaded=already,
+                items_extracted=await self._repository.count_document_items(session, version.id, document.id),
+            )
+
+        return await self._once(
+            session, tenant_id, actor_id, idempotency_key,
+            f"POST:/api/v1/tenders/{tender_id}/documents/from-storage",
+            {"key": payload.key, "filename": filename, "sha256": payload.sha256}, DocumentUploadResponse, store,
+        )
 
     async def download_document(
         self, session: AsyncSession, tenant_id: UUID, tender_id: UUID, document_id: UUID
