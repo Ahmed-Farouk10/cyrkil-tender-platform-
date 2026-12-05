@@ -4,6 +4,8 @@ import { fail } from "@/lib/documentIntake";
 import { indexDocumentForQa } from "@/lib/documentIndex";
 
 export const dynamic = "force-dynamic";
+// Scanned documents are read by OCR on the server, which can take a few minutes.
+export const maxDuration = 300;
 
 /** Records a file the browser already put in storage as the next version of a document. */
 export async function POST(
@@ -16,6 +18,7 @@ export async function POST(
   const path = `/api/v1/tenders/${encodeURIComponent(tenderId)}/documents/${encodeURIComponent(documentId)}/versions/from-storage`;
   const stored = await proxyCoreApiJson(path, {
     method: "POST",
+    timeoutMs: 280_000,
     body,
     idempotencyKey: request.headers.get("idempotency-key"),
   });

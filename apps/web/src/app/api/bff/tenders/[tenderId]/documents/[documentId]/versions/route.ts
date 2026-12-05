@@ -3,6 +3,8 @@ import { buildCoreApiHeaders, getCoreApiBaseUrl } from "@/lib/coreApi";
 import { indexDocumentForQa } from "@/lib/documentIndex";
 
 export const dynamic = "force-dynamic";
+// Scanned documents are read by OCR on the server, which can take a few minutes.
+export const maxDuration = 300;
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_CHANGE_NOTE_CHARS = 500;
@@ -49,7 +51,7 @@ export async function POST(
       },
       body: await file.arrayBuffer(),
       cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(280_000),
     });
   } catch {
     return fail(502, "CORE_API_UNREACHABLE", "The tender service did not answer.");

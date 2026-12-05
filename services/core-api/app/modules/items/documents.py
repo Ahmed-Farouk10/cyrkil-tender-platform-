@@ -23,8 +23,8 @@ MAX_STORAGE_UPLOAD_BYTES = 50 * 1024 * 1024  # uploaded straight to R2, then rea
 MAX_TEXT_CHARS = 100_000
 MAX_PDF_PAGES = 500
 MAX_OCR_PAGES = 20
-OCR_TIME_LIMIT_SECONDS = 60.0
-OCR_DPI = 200
+OCR_TIME_LIMIT_SECONDS = 240.0
+OCR_DPI = 150
 MAX_IMAGE_PIXELS = 20_000_000
 TEXT_SOURCE = "TEXT"
 OCR_SOURCE = "OCR"
@@ -108,7 +108,7 @@ def content_type_of(extension: str) -> str:
 
 def _check_time(started: float) -> None:
     if time.monotonic() - started >= OCR_TIME_LIMIT_SECONDS:
-        raise reject(422, "OCR_TIMEOUT", "Reading the scanned document took longer than 60 seconds.")
+        raise reject(422, "OCR_TIMEOUT", "Reading the scanned document took longer than 4 minutes.")
 
 
 def _ocr_lines(image: Image.Image) -> str:
