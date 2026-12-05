@@ -43,7 +43,7 @@ async def upload_document(
     idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
     session: AsyncSession = Depends(get_db_session),
 ) -> DocumentUploadResponse:
-    """Store a user-uploaded DOCX or TXT tender document; the request body is the file itself."""
+    """Store a user-uploaded PDF, DOCX, TXT, PNG or JPG tender document; the request body is the file itself."""
     data = bytearray()
     async for chunk in request.stream():
         data.extend(chunk)

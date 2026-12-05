@@ -34,6 +34,8 @@ class VersionItem(BaseModel):
     source: str
     change_note: str
     has_text: bool
+    # TEXT, or OCR when the text was read from a scan or image: check it against the original.
+    text_source: str = "TEXT"
     is_current: bool
     recorded_at: datetime
     # The uploaded file this version came from, when it was uploaded; the file is served by the document download.

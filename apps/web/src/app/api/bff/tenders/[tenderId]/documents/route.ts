@@ -44,6 +44,7 @@ export async function POST(
     document_id: doc.document_id,
     filename: doc.filename,
     sha256: doc.sha256,
+    text_source: doc.text_source,
     indexing: await indexDocumentForQa(tenderId, doc.document_id),
   };
   if (doc.items_extracted > 0) {

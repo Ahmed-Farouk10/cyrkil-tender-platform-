@@ -45,12 +45,22 @@ function actionErrorMessage(code: string | undefined, fr: boolean): string {
         : "The automatic reader did not answer. The document is kept: upload it again to retry.";
     case "UNSUPPORTED_DOCUMENT":
       return fr
-        ? "Seuls les fichiers PDF, DOCX et TXT sont lus."
-        : "Only PDF, DOCX and TXT files can be read.";
-    case "SCANNED_PDF":
+        ? "Seuls les fichiers PDF, DOCX, TXT, PNG et JPG sont lus."
+        : "Only PDF, DOCX, TXT, PNG and JPG files can be read.";
+    case "DOCUMENT_TOO_MANY_PAGES":
       return fr
-        ? "PDF numérisé, sans couche de texte : non pris en charge."
-        : "Scanned PDF, no text layer: not supported.";
+        ? "Plus de 20 pages sans texte : découpez le document."
+        : "More than 20 pages have no text: split the document.";
+    case "OCR_TIMEOUT":
+      return fr
+        ? "La lecture a dépassé 60 secondes. Essayez un fichier plus court."
+        : "Reading took longer than 60 seconds. Try a shorter file.";
+    case "OCR_UNAVAILABLE":
+      return fr
+        ? "La lecture automatique n'est pas disponible. Réessayez plus tard."
+        : "Automatic reading is not available. Try again later.";
+    case "EMPTY_DOCUMENT":
+      return fr ? "Aucun texte n'a été trouvé dans le fichier." : "No text was found in the file.";
     case "UNREADABLE_DOCUMENT":
       return fr ? "Ce fichier ne peut pas être lu." : "This file could not be read.";
     case "DOCUMENT_STORE_UNAVAILABLE":
@@ -315,14 +325,14 @@ export function ItemsPanel({
           label={fr ? "Ajouter un document du dossier" : "Add a tender document"}
           hint={
             fr
-              ? "PDF (avec texte), DOCX ou TXT, 4 Mo au plus. Le fichier, son texte et son empreinte sont conservés ; un PDF scanné sans texte est refusé."
-              : "PDF with a text layer, DOCX or TXT, up to 4 MB. The file, its text and its fingerprint are kept; a scanned PDF with no text is refused."
+              ? "PDF, PDF numérisé, DOCX, TXT, PNG ou JPG, 4 Mo au plus."
+              : "PDF, scanned PDF, DOCX, TXT, PNG or JPG, up to 4 MB."
           }
         >
           <Input
             key={formKey}
             type="file"
-            accept=".pdf,.docx,.txt"
+            accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
             data-testid="item-document-input"
             className="py-2"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -349,6 +359,16 @@ export function ItemsPanel({
                 {doc.filename}
               </a>{" "}
               · SHA-256 <span className="font-mono">{doc.sha256.slice(0, 16)}…</span>
+              {doc.text_source === "OCR" ? (
+                <>
+                  {" "}
+                  <StatusBadge
+                    code="OCR"
+                    tone="caution"
+                    label={fr ? "Lu par OCR, à vérifier sur l'original" : "Read by OCR, check against the original"}
+                  />
+                </>
+              ) : null}
             </li>
           ))}
         </ul>

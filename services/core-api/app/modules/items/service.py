@@ -1,5 +1,6 @@
 """Item breakdown: uploaded documents, cited extraction, human confirmation, deterministic compliance."""
 
+import asyncio
 import hashlib
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -35,9 +36,10 @@ from app.modules.diff.repository import DiffRepository
 from app.modules.diff.rules import evaluate_supplier_certs
 from app.modules.governance.repository import GovernanceRepository
 from app.modules.items.documents import (
+    TEXT_SOURCE,
     content_type_of,
     extension_of,
-    extract_text,
+    extract_document,
     text_pages,
 )
 from app.modules.items.repository import UPLOAD_KIND, ItemRepository
@@ -80,6 +82,7 @@ class DocumentUploadResponse(BaseModel):
     filename: str
     sha256: str
     pages: dict[int, str]
+    text_source: str = TEXT_SOURCE
     already_uploaded: bool = False
     items_extracted: int = 0
 
@@ -151,6 +154,7 @@ class DocumentDTO(BaseModel):
     filename: str
     sha256: str
     document_version_id: UUID
+    text_source: str = TEXT_SOURCE
 
 
 class TenderItemsResponse(BaseModel):
@@ -205,7 +209,10 @@ class ItemService:
             version_number=version.version_number,
             delivery_place=version.delivery_place,
             documents=[
-                DocumentDTO(id=d.id, filename=d.filename, sha256=d.sha256_hash, document_version_id=d.tender_version_id)
+                DocumentDTO(
+                    id=d.id, filename=d.filename, sha256=d.sha256_hash, document_version_id=d.tender_version_id,
+                    text_source=d.text_source,
+                )
                 for d in documents
             ],
             items=await self._dtos(session, version, items),
@@ -222,12 +229,12 @@ class ItemService:
         data: bytes,
     ) -> DocumentUploadResponse:
         filename = filename.replace("\\", "/").rsplit("/", 1)[-1].strip()[:200]
-        text = extract_text(filename, data)
+        extraction = await asyncio.to_thread(extract_document, filename, data)
         sha256 = hashlib.sha256(data).hexdigest()
 
         async def store() -> DocumentUploadResponse:
             document, already, version = await self.store_document_file(
-                session, tenant_id, actor_id, tender_id, filename, data, text, sha256
+                session, tenant_id, actor_id, tender_id, filename, data, extraction.text, sha256, extraction.source
             )
             if not already:
                 await self._sector_fields.record_unversioned_document(session, tenant_id, tender_id, actor_id, document)
@@ -237,6 +244,7 @@ class ItemService:
                 filename=document.filename,
                 sha256=sha256,
                 pages=text_pages(document.extracted_text or ""),
+                text_source=document.text_source,
                 already_uploaded=already,
                 items_extracted=await self._repository.count_document_items(session, version.id, document.id),
             )
@@ -256,6 +264,7 @@ class ItemService:
         data: bytes,
         text: str,
         sha256: str,
+        text_source: str = TEXT_SOURCE,
     ) -> tuple[TenderDocument, bool, TenderVersion]:
         """Keep an uploaded file and its text on the current version. Adds rows but never commits: the caller does.
 
@@ -287,6 +296,7 @@ class ItemService:
             content_type=content_type,
             size_bytes=len(data),
             extracted_text=text,
+            text_source=text_source,
         )
         session.add(document)
         await session.flush()

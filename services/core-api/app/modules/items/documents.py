@@ -1,23 +1,49 @@
-"""Text of user-uploaded tender documents (PDF, DOCX and TXT), with pages separated by form feeds."""
+"""Text of user-uploaded tender documents (PDF, DOCX, TXT, PNG and JPG), with pages separated by form feeds.
 
+Pages with no text layer, and images, are read by OCR (RapidOCR, ONNX models shipped in the wheel: no network,
+no LLM). OCR text is marked as such so everything read from it stays NEEDS_REVIEW.
+"""
+
+import threading
+import time
 import zipfile
 from io import BytesIO
+from typing import Any, NamedTuple
 from xml.etree import ElementTree
 from xml.parsers import expat
 
+import pypdfium2 as pdfium
 from fastapi import HTTPException
+from PIL import Image
 from pypdf import PdfReader
 
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 MAX_TEXT_CHARS = 100_000
 MAX_PDF_PAGES = 500
+MAX_OCR_PAGES = 20
+OCR_TIME_LIMIT_SECONDS = 60.0
+OCR_DPI = 200
+MAX_IMAGE_PIXELS = 20_000_000
+TEXT_SOURCE = "TEXT"
+OCR_SOURCE = "OCR"
 _MAX_XML_BYTES = 20 * 1024 * 1024
 _CONTENT_TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "txt": "text/plain; charset=utf-8",
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
 }
+_IMAGE_SIGNATURES = {"png": b"\x89PNG\r\n\x1a\n", "jpg": b"\xff\xd8\xff", "jpeg": b"\xff\xd8\xff"}
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_ocr_lock = threading.Lock()
+_ocr_engine: Any = None
+
+
+class Extraction(NamedTuple):
+    text: str
+    source: str  # TEXT, or OCR when any part of the text was read by OCR
 
 
 def reject(status: int, code: str, message: str) -> HTTPException:
@@ -78,8 +104,28 @@ def content_type_of(extension: str) -> str:
     return _CONTENT_TYPES[extension]
 
 
-def _pdf_text(data: bytes) -> str:
-    """Text per page of a PDF with a text layer. A scanned PDF has no text layer and is refused, not guessed at."""
+def _check_time(started: float) -> None:
+    if time.monotonic() - started >= OCR_TIME_LIMIT_SECONDS:
+        raise reject(422, "OCR_TIMEOUT", "Reading the scanned document took longer than 60 seconds.")
+
+
+def _ocr_lines(image: Image.Image) -> str:
+    """The recognised lines of one page, top to bottom, one per line. Models load on first use."""
+    global _ocr_engine
+    with _ocr_lock:
+        if _ocr_engine is None:
+            try:
+                from rapidocr_onnxruntime import RapidOCR  # heavy import: only when a scan arrives
+
+                _ocr_engine = RapidOCR()
+            except Exception as exc:  # a missing system library is the server's fault, not the file's
+                raise reject(503, "OCR_UNAVAILABLE", "The OCR reader is not available on this server.") from exc
+        result, _ = _ocr_engine(image.convert("RGB"))
+    return "\n".join(str(line[1]).strip() for line in result or [] if str(line[1]).strip())
+
+
+def _pdf_pages(data: bytes, started: float) -> tuple[list[str], bool]:
+    """Text per page of a PDF; a page with no text layer is rendered at OCR_DPI and read. Returns (pages, any OCR)."""
     unreadable = reject(422, "UNREADABLE_DOCUMENT", "The PDF file could not be read.")
     if not data.startswith(b"%PDF-"):
         raise unreadable
@@ -95,18 +141,62 @@ def _pdf_text(data: bytes) -> str:
         raise
     except Exception as exc:  # pypdf raises many types on malformed input; every one means "unreadable".
         raise unreadable from exc
-    if not any(page.strip() for page in pages):
-        raise reject(422, "SCANNED_PDF", "scanned PDF, no text layer: not supported")
-    return "\f".join(pages)
+    scanned = [number for number, text in enumerate(pages) if not text.strip()]
+    if not scanned:
+        return pages, False
+    if len(scanned) > MAX_OCR_PAGES:
+        raise reject(
+            413, "DOCUMENT_TOO_MANY_PAGES",
+            f"The scanned document has more than {MAX_OCR_PAGES} pages with no text.",
+        )
+    try:
+        rendered = pdfium.PdfDocument(data)
+    except Exception as exc:
+        raise unreadable from exc
+    try:
+        for number in scanned:
+            _check_time(started)
+            pages[number] = _ocr_lines(rendered[number].render(scale=OCR_DPI / 72).to_pil())
+    except HTTPException:
+        raise
+    except Exception as exc:  # the OCR engine and the renderer raise their own types
+        raise unreadable from exc
+    finally:
+        rendered.close()
+    return pages, True
 
 
-def extract_text(filename: str, data: bytes) -> str:
-    """Document text with pages separated by form feeds; only explicit page breaks count as pages."""
+def _image_text(data: bytes, extension: str, started: float) -> str:
+    unreadable = reject(422, "UNREADABLE_DOCUMENT", "The image file could not be read.")
+    if not data.startswith(_IMAGE_SIGNATURES[extension]):
+        raise unreadable
+    try:
+        picture = Image.open(BytesIO(data))
+        if picture.width * picture.height > MAX_IMAGE_PIXELS:
+            raise reject(413, "DOCUMENT_TOO_LARGE", "The image is too large to read.")
+        picture = picture.convert("RGB")
+    except HTTPException:
+        raise
+    except Exception as exc:  # Pillow raises many types on damaged images; every one means "unreadable".
+        raise unreadable from exc
+    _check_time(started)
+    return _ocr_lines(picture)
+
+
+def extract_document(filename: str, data: bytes) -> Extraction:
+    """Document text with pages separated by form feeds; only explicit page breaks count as pages.
+
+    Slow when the document is a scan: call it from a worker thread, not the event loop.
+    """
     if len(data) > MAX_UPLOAD_BYTES:
         raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.")
+    started = time.monotonic()
     extension = extension_of(filename)
+    source = TEXT_SOURCE
     if extension == "pdf":
-        text = _pdf_text(data)
+        pages, used_ocr = _pdf_pages(data, started)
+        text = "\f".join(pages)
+        source = OCR_SOURCE if used_ocr else TEXT_SOURCE
     elif extension == "docx":
         text = _docx_text(data)
     elif extension == "txt":
@@ -114,14 +204,21 @@ def extract_text(filename: str, data: bytes) -> str:
             text = data.decode("utf-8-sig")
         except UnicodeDecodeError:
             text = data.decode("cp1252", errors="replace")
+    elif extension in _IMAGE_SIGNATURES:
+        text = _image_text(data, extension, started)
+        source = OCR_SOURCE
     else:
-        raise reject(415, "UNSUPPORTED_DOCUMENT", "Only PDF, DOCX and TXT files can be read.")
+        raise reject(415, "UNSUPPORTED_DOCUMENT", "Only PDF, DOCX, TXT, PNG and JPG files can be read.")
     text = text.replace("\x00", "").replace("\r\n", "\n")
     if not text.strip():
         raise reject(422, "EMPTY_DOCUMENT", "No text was found in the file.")
     if len(text) > MAX_TEXT_CHARS:
         raise reject(413, "DOCUMENT_TOO_LARGE", "The document has more than 100,000 characters of text.")
-    return text
+    return Extraction(text, source)
+
+
+def extract_text(filename: str, data: bytes) -> str:
+    return extract_document(filename, data).text
 
 
 def text_pages(text: str) -> dict[int, str]:

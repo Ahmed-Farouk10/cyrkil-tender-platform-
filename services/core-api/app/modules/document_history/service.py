@@ -5,6 +5,7 @@ Nothing is deleted. Making a version current flips the previous current version 
 sent for re-approval when the file's sha256 changes, and never when a document has no earlier current version.
 """
 
+import asyncio
 import hashlib
 from datetime import UTC, datetime
 from typing import Any
@@ -30,7 +31,7 @@ from app.modules.document_history.schemas import (
     VersionListResponse,
 )
 from app.modules.governance.repository import GovernanceRepository
-from app.modules.items.documents import extract_text
+from app.modules.items.documents import extract_document
 from app.modules.items.service import ItemService
 from app.modules.sector_fields.service import SectorFieldService
 
@@ -47,6 +48,7 @@ def _version_item(row: DocumentVersion) -> VersionItem:
         source=row.source,
         change_note=row.change_note,
         has_text=row.extracted_text is not None,
+        text_source=row.text_source,
         is_current=row.is_current,
         recorded_at=row.recorded_at,
         file_document_id=row.tender_document_id,
@@ -88,7 +90,8 @@ class DocumentHistoryService:
         if not change_note or len(change_note) > 500:
             raise HTTPException(status_code=422, detail="The change note must be between 1 and 500 characters.")
         filename = filename.replace("\\", "/").rsplit("/", 1)[-1].strip()[:200]
-        text = extract_text(filename, data)
+        extraction = await asyncio.to_thread(extract_document, filename, data)
+        text, text_source = extraction.text, extraction.source
         sha256 = hashlib.sha256(data).hexdigest()
         endpoint = f"POST:/api/v1/tenders/{tender_id}/documents/{document_id}/versions"
         body = {"filename": filename, "sha256": sha256, "change_note": change_note}
@@ -104,7 +107,7 @@ class DocumentHistoryService:
         if chosen is None:
             raise HTTPException(status_code=404, detail="Document not found on this tender.")
         stored, _, _ = await self._items.store_document_file(
-            session, tenant_id, actor_id, tender_id, filename, data, text, sha256
+            session, tenant_id, actor_id, tender_id, filename, data, text, sha256, text_source
         )
         number = await self._repository.next_version_number(session, tenant_id, tender_id, chosen.document_name)
         row = await self._repository.add_version(
@@ -119,6 +122,7 @@ class DocumentHistoryService:
                 "source": UPLOAD_SOURCE,
                 "change_note": change_note,
                 "extracted_text": text,
+                "text_source": text_source,
                 "tender_document_id": stored.id,
             },
         )

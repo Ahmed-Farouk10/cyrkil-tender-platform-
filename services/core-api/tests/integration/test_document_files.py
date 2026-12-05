@@ -15,6 +15,7 @@ from app.db.session import AsyncSessionLocal
 from app.modules.items import router as items_router
 from app.seed.trial_seed import TENANT_CYRKIL_ID, TENDER_SEED_ID, USER_CLAIRE_ID
 from tests.integration.test_tender_monitoring import baseline, client  # noqa: F401
+from tests.ocr_builder import scanned_png
 from tests.pdf_builder import blank_pdf, pdf_with_text
 
 
@@ -75,7 +76,27 @@ async def test_the_row_records_its_key_type_and_size(client: AsyncClient, local_
 
 
 @pytest.mark.asyncio
-async def test_a_scanned_pdf_is_refused_with_the_scanned_message(client: AsyncClient, local_files: LocalDocumentStore) -> None:
+async def test_a_scanned_png_is_read_by_ocr_and_marked_as_ocr(client: AsyncClient, local_files: LocalDocumentStore) -> None:
+    data = scanned_png("Item 1: Submersible sewage pump, 12 units.")
+    response = await client.post(
+        f"/api/v1/tenders/{TENDER_SEED_ID}/documents",
+        params={"filename": "scan.png"},
+        content=data,
+        headers=_headers(),
+    )
+    assert response.status_code == 200, response.text
+    uploaded = response.json()
+    assert uploaded["text_source"] == "OCR"
+    assert "pump" in uploaded["pages"]["1"].lower()
+    async with AsyncSessionLocal() as session:
+        await set_tenant_context(session, TENANT_CYRKIL_ID)
+        row = await session.get(TenderDocument, UUID(uploaded["document_id"]))
+        assert row is not None and row.text_source == "OCR"
+    assert len(_files_on_disk(local_files)) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_blank_scanned_pdf_has_nothing_to_read_and_is_not_stored(client: AsyncClient, local_files: LocalDocumentStore) -> None:
     response = await client.post(
         f"/api/v1/tenders/{TENDER_SEED_ID}/documents",
         params={"filename": "scan.pdf"},
@@ -83,10 +104,7 @@ async def test_a_scanned_pdf_is_refused_with_the_scanned_message(client: AsyncCl
         headers=_headers(),
     )
     assert response.status_code == 422
-    assert response.json()["detail"] == {
-        "code": "SCANNED_PDF",
-        "message": "scanned PDF, no text layer: not supported",
-    }
+    assert response.json()["detail"]["code"] == "EMPTY_DOCUMENT"
     assert _files_on_disk(local_files) == [], "a refused file must not be stored"
 
 
