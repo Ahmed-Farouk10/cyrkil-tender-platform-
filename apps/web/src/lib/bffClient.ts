@@ -1397,3 +1397,13 @@ export async function reviewSectorField(
 export async function getSectorFieldSource(tenderId: string, fieldId: string): Promise<SectorFieldSource> {
   return requestBff(`${sectorFieldsPath(tenderId)}/${encodeURIComponent(fieldId)}/source`);
 }
+
+export function getNetwork(query: string): Promise<import("./network").NetworkGraph> {
+  return requestBff(`/api/bff/network${query ? `?${query}` : ""}`);
+}
+export function getCountryCounts(): Promise<import("./network").CountryCounts> {
+  return requestBff("/api/bff/network/countries");
+}
+export function getNetworkNode(id: string, query: string): Promise<import("./network").NetworkDetail> {
+  return requestBff(`/api/bff/network/nodes/${encodeURIComponent(id)}${query ? `?${query}` : ""}`);
+}

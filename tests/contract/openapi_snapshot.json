@@ -66,6 +66,24 @@
         "422"
       ]
     },
+    "/api/v1/network": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/network/countries": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/network/nodes/{node_id}": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/organisations": {
       "get": [
         "200",
@@ -1763,6 +1781,26 @@
         "source"
       ]
     },
+    "CountryCount": {
+      "required": [
+        "country",
+        "open_tenders"
+      ],
+      "properties": [
+        "country",
+        "open_tenders"
+      ]
+    },
+    "CountryCountsResponse": {
+      "required": [
+        "countries",
+        "record_count"
+      ],
+      "properties": [
+        "countries",
+        "record_count"
+      ]
+    },
     "CountryDemand": {
       "required": [
         "country",
@@ -2901,6 +2939,105 @@
       "properties": [
         "month",
         "tender_count"
+      ]
+    },
+    "NetworkDetail": {
+      "required": [
+        "metrics",
+        "node",
+        "records",
+        "truncated"
+      ],
+      "properties": [
+        "metrics",
+        "node",
+        "records",
+        "truncated"
+      ]
+    },
+    "NetworkEdge": {
+      "required": [
+        "count",
+        "id",
+        "kind",
+        "source",
+        "target"
+      ],
+      "properties": [
+        "count",
+        "id",
+        "kind",
+        "source",
+        "target"
+      ]
+    },
+    "NetworkMetric": {
+      "required": [
+        "kind",
+        "source_ids",
+        "value"
+      ],
+      "properties": [
+        "currency",
+        "kind",
+        "label",
+        "source_ids",
+        "value"
+      ]
+    },
+    "NetworkNode": {
+      "required": [
+        "count",
+        "id",
+        "kind",
+        "label"
+      ],
+      "properties": [
+        "count",
+        "id",
+        "kind",
+        "label"
+      ]
+    },
+    "NetworkRecord": {
+      "required": [
+        "id",
+        "kind",
+        "label"
+      ],
+      "properties": [
+        "buyer",
+        "certificates",
+        "country",
+        "coverage",
+        "cpv",
+        "currency",
+        "date",
+        "id",
+        "kind",
+        "label",
+        "missing",
+        "party_id",
+        "party_name",
+        "sanctions",
+        "tender_id",
+        "value",
+        "winner"
+      ]
+    },
+    "NetworkResponse": {
+      "required": [
+        "edges",
+        "nodes",
+        "record_count",
+        "truncated"
+      ],
+      "properties": [
+        "edges",
+        "nodes",
+        "period",
+        "record_count",
+        "truncated"
       ]
     },
     "ObservedAward": {

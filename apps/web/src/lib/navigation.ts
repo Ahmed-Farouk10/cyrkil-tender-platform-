@@ -9,6 +9,7 @@ export const WORKSPACE_VIEWS = [
   "governance",
   "market",
   "companies",
+  "network",
   "ai-quality",
   "countries",
 ] as const;

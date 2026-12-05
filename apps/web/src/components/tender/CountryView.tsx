@@ -2,6 +2,8 @@
 
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+const CountryCoverageMap = dynamic(() => import("@/components/charts/CountryCoverageMap").then((m) => m.CountryCoverageMap));
 import {
   Button,
   DataTable,
@@ -16,7 +18,8 @@ import {
   type Column,
 } from "@/components/ui";
 import { formatReadableDate } from "@/lib/format";
-import { getSourceStatus, listWorkspaceTenders, searchLivePortals, type SourceStatusItem } from "@/lib/bffClient";
+import { getCountryCounts, getSourceStatus, listWorkspaceTenders, searchLivePortals, type SourceStatusItem } from "@/lib/bffClient";
+import type { CountryCounts } from "@/lib/network";
 import { useI18n } from "@/lib/i18n";
 import { useRegionNames } from "@/lib/useRegionNames";
 import {
@@ -71,10 +74,16 @@ const KIND: Record<SourceKind, Text> = {
 
 /** All countries with their coverage level; choosing one opens its page. */
 function CountryPicker({ onSelect }: { onSelect: (code: string) => void }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const fr = locale === "fr";
   const name = useRegionNames(locale);
   const [filter, setFilter] = useState("");
+  const [records, setRecords] = useState<CountryCounts | null>(null);
+  useEffect(() => {
+    let active = true;
+    getCountryCounts().then((response) => { if (active) setRecords(response); }).catch(() => { if (active) setRecords(null); });
+    return () => { active = false; };
+  }, []);
   const rows = useMemo(() => {
     const needle = filter.trim().toLowerCase();
     return COUNTRY_CODES.map((code) => ({ code, name: name(code), level: coverageLevel(code) }))
@@ -83,6 +92,7 @@ function CountryPicker({ onSelect }: { onSelect: (code: string) => void }) {
   }, [filter, locale, name]);
   const columns: Column<(typeof rows)[number]>[] = [
     { key: "name", header: fr ? "Pays" : "Country", cell: (r) => <span className="font-medium text-foreground">{r.name}</span> },
+    { key: "open", header: t("map.open"), numeric: true, cell: (r) => records === null ? t("map.notRecorded") : records.countries.find((record) => record.country === r.code)?.open_tenders ?? 0 },
     {
       key: "level",
       header: fr ? "Couverture" : "Coverage",
@@ -99,6 +109,8 @@ function CountryPicker({ onSelect }: { onSelect: (code: string) => void }) {
     },
   ];
   return (
+    <div className="space-y-6">
+    <Panel title={t("map.coverage")}><CountryCoverageMap records={records} onSelect={onSelect} /></Panel>
     <Panel flush title={fr ? "Tous les pays" : "All countries"}>
       <div className="border-b border-border px-4 pb-4 sm:px-6">
         <Field label={fr ? "Filtrer les pays" : "Filter countries"} id="country-filter">
@@ -115,6 +127,7 @@ function CountryPicker({ onSelect }: { onSelect: (code: string) => void }) {
         maxHeight="32rem"
       />
     </Panel>
+    </div>
   );
 }
 

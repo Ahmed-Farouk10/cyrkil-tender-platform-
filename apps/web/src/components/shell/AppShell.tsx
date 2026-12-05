@@ -10,6 +10,7 @@ import {
   FileSearch,
   Gauge,
   Globe,
+  Network,
   List,
   LogOut,
   Menu,
@@ -35,7 +36,7 @@ import type { DemoActor, Locale, TenderSummaryItem } from "@/lib/types";
 const NAV_GROUPS: Array<{ heading: string; items: Array<[WorkspaceTab, typeof List]> }> = [
   { heading: "nav.find", items: [["tenders", List], ["search", Search], ["countries", Globe]] },
   { heading: "nav.current", items: [["workspace", FileSearch], ["sourcing", Scale], ["governance", ShieldCheck]] },
-  { heading: "nav.research", items: [["market", BarChart3], ["companies", Building2], ["ai-quality", Gauge]] },
+  { heading: "nav.research", items: [["market", BarChart3], ["companies", Building2], ["network", Network], ["ai-quality", Gauge]] },
 ];
 
 const HELP_STEPS: Array<{ tab: WorkspaceTab; key: string }> = [
@@ -185,9 +186,9 @@ function UserMenu({
         >
           {initials || "?"}
         </span>
-        <span className="sr-only">{actor ? `${t("header.actorLabel")} ` : t("header.account")}</span>
+        <span className="sr-only">{actor ? `${t("header.actorLabel")} ${actor.name} (${role})` : t("header.account")}</span>
         {actor ? (
-          <span className="max-w-72 truncate max-xl:sr-only">
+          <span aria-hidden="true" className="hidden max-w-72 truncate xl:inline">
             {actor.name} <span className="font-normal text-muted">({role})</span>
           </span>
         ) : null}

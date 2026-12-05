@@ -1,6 +1,8 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+const NetworkView = dynamic(() => import("@/components/charts/NetworkView").then((m) => m.NetworkView));
 import { useRouter, useSearchParams } from "next/navigation";
 import { AiQualityView } from "@/components/ai/AiQualityView";
 import { CompaniesView } from "@/components/company/CompaniesView";
@@ -197,6 +199,8 @@ function Home() {
           refreshKey={refreshKey}
           onDataChanged={handleDataChanged}
         />
+      ) : view === "network" ? (
+        <NetworkView />
       ) : view === "companies" ? (
         <CompaniesView focus={params.get("company")} />
       ) : view === "market" ? (
