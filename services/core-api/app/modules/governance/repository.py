@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -98,6 +98,7 @@ class GovernanceRepository:
         approved_tender_version_id: UUID | None,
         clear_missing_items: bool,
         assigned_reviewer_id: UUID | None = None,
+        submitted_by_id: UUID | None = None,
     ) -> int:
         """Execute optimistic-locked UPDATE on bid_sections; return affected rowcount."""
         values: dict[str, Any] = {
@@ -106,6 +107,8 @@ class GovernanceRepository:
         }
         if assigned_reviewer_id is not None:
             values["assigned_reviewer_id"] = assigned_reviewer_id
+        if submitted_by_id is not None:
+            values["submitted_by_id"] = submitted_by_id
         if target_status == "APPROVED":
             values["approved_tender_version_id"] = approved_tender_version_id
             if clear_missing_items:
@@ -157,3 +160,18 @@ class GovernanceRepository:
             )
         )
         return list((await session.execute(stmt)).all())
+
+    async def count_approvals_by_others(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        version_id: UUID,
+        exporter_id: UUID,
+    ) -> int:
+        """Approvals of this tender version by anyone but the exporter (four-eyes on export)."""
+        stmt = select(func.count()).select_from(ApprovalRecord).where(
+            ApprovalRecord.tenant_id == tenant_id,
+            ApprovalRecord.tender_version_id == version_id,
+            ApprovalRecord.reviewer_id != exporter_id,
+        )
+        return int((await session.execute(stmt)).scalar_one())

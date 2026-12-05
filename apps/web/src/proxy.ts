@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAuthConfigured, resolveRequestActor } from "@/lib/authSession";
+import { isAuthConfigured, sessionSigningMissing } from "@/lib/authSession";
+import { currentRequestActor } from "@/lib/coreApi";
 import { isScheduleRequest, SCHEDULE_PATHS } from "@/lib/scheduleAuth";
 
 // Per-user cookie sessions for browsers + admin HTTP Basic Auth for API/Playwright clients.
@@ -38,8 +39,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
+  if (sessionSigningMissing()) {
+    return new NextResponse("Sign-in is misconfigured: SESSION_SECRET is not set.", { status: 503 });
+  }
+
   const isAuthed =
-    (await resolveRequestActor({
+    (await currentRequestActor({
       cookie: (name) => request.cookies.get(name)?.value,
       authorization: request.headers.get("authorization"),
     })) !== null;

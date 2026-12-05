@@ -67,6 +67,13 @@ def verify_password(password: str, stored_hash: str | None) -> bool:
 _DUMMY_HASH = hash_password("unused-dummy-password")
 
 
+class SessionVersionResponse(BaseModel):
+    """The current session version of a user; a session is valid only while it matches."""
+
+    user_id: UUID
+    session_version: int
+
+
 class CreateUserRequest(BaseModel):
     """Payload to create a new tenant user account."""
 
@@ -178,6 +185,47 @@ class UserService:
             for row in rows
         ]
         return UserListResponse(total=len(items), users=items)
+
+    async def get_session_version(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        user_id: UUID,
+    ) -> SessionVersionResponse:
+        user = await self._repository.get_user_by_id(session, tenant_id, user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found.")
+        return SessionVersionResponse(user_id=user.id, session_version=user.session_version)
+
+    async def revoke_sessions(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        actor_id: UUID,
+        user_id: UUID,
+    ) -> SessionVersionResponse:
+        """End all sessions of a user (AUTHORIZED_SIGNATORY only), recorded in the audit chain."""
+        actor = await self._repository.get_user_by_id(session, tenant_id, actor_id)
+        if actor is None or actor.role != "AUTHORIZED_SIGNATORY":
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "ROLE_NOT_PERMITTED", "required_roles": ["AUTHORIZED_SIGNATORY"]},
+            )
+        version = await self._repository.bump_session_version(session, tenant_id, user_id)
+        if version is None:
+            raise HTTPException(status_code=404, detail="User not found.")
+        await self._audit.append_audit_event(
+            session=session,
+            tenant_id=tenant_id,
+            tender_id=None,
+            actor_id=actor_id,
+            action="SESSIONS_REVOKED",
+            entity_type="USER",
+            entity_id=user_id,
+            payload={"session_version": version},
+        )
+        await session.commit()
+        return SessionVersionResponse(user_id=user_id, session_version=version)
 
     async def create_user(
         self,

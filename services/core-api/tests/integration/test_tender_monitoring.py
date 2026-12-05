@@ -291,7 +291,7 @@ async def test_list_and_detail_expose_notice_lifecycle_and_award(client: AsyncCl
     assert detail["award_notice_url"] == "https://ted.europa.eu/en/notice/-/detail/2-2026"
 
     other_tenant = {**headers, "X-Tenant-ID": str(uuid4())}
-    assert (await client.get(f"/api/v1/tenders/{tender_id}", headers=other_tenant)).status_code == 404
+    assert (await client.get(f"/api/v1/tenders/{tender_id}", headers=other_tenant)).status_code == 403
 
 
 @pytest.mark.asyncio

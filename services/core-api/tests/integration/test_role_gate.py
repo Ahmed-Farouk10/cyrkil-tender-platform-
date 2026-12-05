@@ -61,7 +61,7 @@ def test_approval_requires_stored_role_and_ignores_role_header() -> None:
             "actor_role": "TECHNICAL_BID_LEAD",
         }
         unknown = _transition(client, uuid4(), SECTION_FIN_ID, "APPROVED", 1)
-        assert unknown.status_code == 403 and unknown.json()["detail"]["actor_role"] is None
+        assert unknown.status_code == 403 and unknown.json()["detail"]["code"] == "UNKNOWN_ACTOR"
 
         # Anyone may submit for review.
         submitted = _transition(client, USER_KARIM_ID, SECTION_ADMIN_ID, "IN_REVIEW", 1)
@@ -84,7 +84,7 @@ def test_approval_requires_stored_role_and_ignores_role_header() -> None:
         by_signatory = _transition(client, USER_JEANLUC_ID, SECTION_SUPPLIER_ID, "APPROVED", 2)
         assert by_signatory.status_code == 200, by_signatory.text
 
-    assert REGISTRY.get_sample_value("cyrkil_role_denials_total") == denials + 4
+    assert REGISTRY.get_sample_value("cyrkil_role_denials_total") == denials + 3  # the unknown actor is refused earlier
 
 
 def test_export_is_signatory_only_and_stale_export_still_409() -> None:
@@ -98,11 +98,12 @@ def test_export_is_signatory_only_and_stale_export_still_409() -> None:
         assert stale.json()["detail"]["code"] == "STALE_VERSION_APPROVAL_BLOCKED"
         assert _export(client, USER_CLAIRE_ID, draft=True).status_code == 200
 
-        for section, version in ((SECTION_FIN_ID, 1), (SECTION_ADMIN_ID, 1)):
+        # Four-eyes on export: the commercial lead approves the financial section, the signatory the admin file.
+        for approver, section, version in ((USER_KARIM_ID, SECTION_FIN_ID, 1), (USER_JEANLUC_ID, SECTION_ADMIN_ID, 1)):
             if section == SECTION_ADMIN_ID:
                 assert _transition(client, USER_CLAIRE_ID, section, "IN_REVIEW", version).status_code == 200
                 version += 1
-            ok = _transition(client, USER_JEANLUC_ID, section, "APPROVED", version, clear_missing_items=True)
+            ok = _transition(client, approver, section, "APPROVED", version, clear_missing_items=True)
             assert ok.status_code == 200, ok.text
         exported = _export(client, USER_JEANLUC_ID, key="role-exp-replay")
         assert exported.status_code == 200, exported.text

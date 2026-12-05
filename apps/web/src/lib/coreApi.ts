@@ -1,8 +1,8 @@
 import { cookies, headers as requestHeaders } from "next/headers";
 import { NextResponse } from "next/server";
-import { resolveRequestActor } from "@/lib/authSession";
-import { DEFAULT_TENANT_ID } from "@/lib/demoConfig";
-import type { DemoActor } from "@/lib/types";
+import { resolveRequestActor, SESSION_COOKIE_NAME, verifySessionToken } from "./authSession";
+import { DEFAULT_TENANT_ID } from "./demoConfig";
+import type { DemoActor } from "./types";
 
 // Covers a suspended database waking (~7 s) plus a cold start.
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -56,10 +56,57 @@ export function getAiWorkerBaseUrl(): string {
   return (process.env.AI_WORKER_URL || "http://127.0.0.1:8001").replace(/\/+$/, "");
 }
 
+const SESSION_VERSION_TTL_MS = 30_000;
+const sessionVersions = new Map<string, { version: number; at: number }>();
+
+/**
+ * The user's current session version in core-api (cached 30 s). Null when the lookup fails:
+ * a session we cannot confirm is treated as revoked.
+ */
+export async function fetchSessionVersion(userId: string): Promise<number | null> {
+  const cached = sessionVersions.get(userId);
+  if (cached && Date.now() - cached.at < SESSION_VERSION_TTL_MS) return cached.version;
+  const bffSecret = process.env.CYRKIL_BFF_SECRET;
+  try {
+    const res = await fetch(`${await getCoreApiBaseUrl()}/api/v1/users/${encodeURIComponent(userId)}/session-version`, {
+      headers: {
+        Accept: "application/json",
+        "X-Tenant-ID": DEFAULT_TENANT_ID,
+        "X-Request-ID": crypto.randomUUID(),
+        ...(bffSecret ? { "X-CYRKIL-BFF-SECRET": bffSecret } : {}),
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(25_000),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { session_version: number };
+    sessionVersions.set(userId, { version: body.session_version, at: Date.now() });
+    return body.session_version;
+  } catch {
+    return null;
+  }
+}
+
+/** Who the request is, or null when nobody or when its cookie session was revoked since it was issued. */
+export async function currentRequestActor(request: {
+  cookie: (name: string) => string | undefined;
+  authorization: string | null;
+}): Promise<DemoActor | null> {
+  const actor = await resolveRequestActor(request);
+  const session = await verifySessionToken(request.cookie(SESSION_COOKIE_NAME));
+  if (!session) return actor; // basic auth, auth off, or no session cookie
+  return (await fetchSessionVersion(session.id)) === session.sv ? actor : null;
+}
+
+/** Test seam: drop a cached session version so the next check asks core-api again. */
+export function clearSessionVersionCache(userId: string): void {
+  sessionVersions.delete(userId);
+}
+
 /** The user of the current request, from the verified session only. */
 export async function getSessionActor(): Promise<DemoActor | null> {
   const cookieStore = await cookies();
-  return resolveRequestActor({
+  return currentRequestActor({
     cookie: (name) => cookieStore.get(name)?.value,
     authorization: (await requestHeaders()).get("authorization"),
   });

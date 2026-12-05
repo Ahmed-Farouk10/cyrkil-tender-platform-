@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     cloudflare_r2_access_key_id: str = ""
     cloudflare_r2_secret_access_key: str = ""
     document_store_dir: str = "var/documents"
+    # Every route except the health probes needs cyrkil_bff_secret. Unset is allowed only outside production.
+    cyrkil_env: str = "development"
+    cyrkil_bff_secret: str = ""
+    vercel_env: str = ""
 
 
 settings = Settings()

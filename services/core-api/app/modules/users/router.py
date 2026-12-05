@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db_session
 from app.modules.users.service import (
     CreateUserRequest,
+    SessionVersionResponse,
     CreateUserResponse,
     UserListResponse,
     UserService,
@@ -47,6 +48,29 @@ async def create_user(
         actor_id=x_actor_id,
         idempotency_key=idempotency_key,
         payload=payload,
+    )
+
+
+@router.get("/{user_id}/session-version", response_model=SessionVersionResponse)
+async def get_session_version(
+    user_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> SessionVersionResponse:
+    """Current session version for the web sign-in check (every request of a signed-in user)."""
+    return await _service.get_session_version(session=session, tenant_id=x_tenant_id, user_id=user_id)
+
+
+@router.post("/{user_id}/revoke-sessions", response_model=SessionVersionResponse)
+async def revoke_sessions(
+    user_id: UUID,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    session: AsyncSession = Depends(get_db_session),
+) -> SessionVersionResponse:
+    """End every session of a user at once (AUTHORIZED_SIGNATORY only)."""
+    return await _service.revoke_sessions(
+        session=session, tenant_id=x_tenant_id, actor_id=x_actor_id, user_id=user_id
     )
 
 

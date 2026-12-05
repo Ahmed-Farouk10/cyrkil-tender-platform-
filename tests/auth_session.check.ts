@@ -10,9 +10,11 @@ import {
   matchEnvCredentials,
   resolveRequestActor,
   SESSION_COOKIE_NAME,
+  sessionSigningMissing,
   takeLoginAttempt,
   verifySessionToken,
 } from "../apps/web/src/lib/authSession";
+import { clearSessionVersionCache, currentRequestActor } from "../apps/web/src/lib/coreApi";
 import { DEMO_ACTORS } from "../apps/web/src/lib/demoConfig";
 
 const ENV = ["SESSION_SECRET", "CYRKIL_BFF_SECRET", "BASIC_AUTH_USER", "BASIC_AUTH_PASSWORD", "DEMO_USER_PASSWORDS", "VERCEL"];
@@ -25,11 +27,12 @@ const resolve = (cookies: Record<string, string> = {}, authorization: string | n
   resolveRequestActor({ cookie: (name) => cookies[name], authorization });
 const session = (key: "ahmed" | "karim" | "admin", ttl?: number) => {
   const a = DEMO_ACTORS[key];
-  return createSessionToken({ id: a.id, username: a.key, name: a.name, role: a.role }, ttl);
+  return createSessionToken({ id: a.id, username: a.key, name: a.name, role: a.role, sv: 1 }, ttl);
 };
 
 const PASSWORDS = { ahmed: "check-ahmed", karim: "check-karim", admin: "check-admin" };
 const FULL = {
+  SESSION_SECRET: "check-session-key",
   BASIC_AUTH_USER: "check-basic",
   BASIC_AUTH_PASSWORD: "check-basic-pw",
   DEMO_USER_PASSWORDS: JSON.stringify(PASSWORDS),
@@ -73,7 +76,46 @@ async function main(): Promise<void> {
   assert.equal(await verifySessionToken(await session("karim", -1)), null, "expired");
   assert.equal(await verifySessionToken("v1.9999999999.abc"), null, "old shared-login tokens are dead");
   withEnv({ ...FULL, DEMO_USER_PASSWORDS: JSON.stringify({ ...PASSWORDS, karim: "rotated" }) });
-  assert.equal(await verifySessionToken(karim), null, "a password change ends sessions");
+  assert.ok(await verifySessionToken(karim), "a password change does not sign anyone out");
+  withEnv({ ...FULL, SESSION_SECRET: "rotated-signing-key" });
+  assert.equal(await verifySessionToken(karim), null, "rotating SESSION_SECRET ends sessions");
+
+  // The signing key is SESSION_SECRET only, and a missing key refuses to serve.
+  withEnv({ SESSION_SECRET: "only-this" });
+  assert.equal(getSessionSecret(), "only-this");
+  withEnv({ BASIC_AUTH_USER: "check-basic", BASIC_AUTH_PASSWORD: "check-basic-pw", DEMO_USER_PASSWORDS: JSON.stringify(PASSWORDS), CYRKIL_BFF_SECRET: "bff" });
+  assert.equal(getSessionSecret(), null, "passwords and the BFF secret never sign sessions");
+  assert.equal(sessionSigningMissing(), true, "auth on, no SESSION_SECRET: refuse, do not guess");
+  withEnv({ ...FULL, SESSION_SECRET: "s" });
+  assert.equal(sessionSigningMissing(), false);
+  withEnv({});
+  assert.equal(sessionSigningMissing(), false, "auth off is not a misconfiguration");
+
+  // Per-user revocation: a session counts only while its version matches core-api.
+  withEnv({ ...FULL, SESSION_SECRET: "s" });
+  const realFetch = globalThis.fetch;
+  let currentVersion: number | null = 1;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (!url.endsWith(`/api/v1/users/${DEMO_ACTORS.karim.id}/session-version`) || currentVersion === null) {
+      return new Response("{}", { status: 404 });
+    }
+    return new Response(JSON.stringify({ session_version: currentVersion }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const cookie = await session("karim");
+    const cookies = { [SESSION_COOKIE_NAME]: cookie };
+    assert.equal((await currentRequestActor({ cookie: (n) => cookies[n], authorization: null }))?.id, DEMO_ACTORS.karim.id);
+    currentVersion = 2;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    clearSessionVersionCache(DEMO_ACTORS.karim.id);
+    assert.equal(await currentRequestActor({ cookie: (n) => cookies[n], authorization: null }), null, "revoked");
+    currentVersion = null;
+    clearSessionVersionCache(DEMO_ACTORS.karim.id);
+    assert.equal(await currentRequestActor({ cookie: (n) => cookies[n], authorization: null }), null, "unknown user or lookup failed: denied");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 
   // Fail closed
   withEnv({ DEMO_USER_PASSWORDS: JSON.stringify({ karim: "check-karim" }) });

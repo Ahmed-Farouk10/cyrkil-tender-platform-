@@ -36,6 +36,9 @@ services:
       AI_WORKER_URL: http://ai-worker:8001
       OUTBOX_WEBHOOK_URL: ${OUTBOX_WEBHOOK_URL:-}
       OUTBOX_DISPATCH_TOKEN: ${OUTBOX_DISPATCH_TOKEN:-}
+      # The BFF's shared secret; empty is allowed only outside production (CYRKIL_ENV).
+      CYRKIL_BFF_SECRET: ${CYRKIL_BFF_SECRET:-}
+      CYRKIL_ENV: ${CYRKIL_ENV:-development}
     ports:
       - "8000:8000"
 
@@ -98,6 +101,7 @@ services:
       BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
       DEMO_USER_PASSWORDS: ${DEMO_USER_PASSWORDS:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
+      CYRKIL_BFF_SECRET: ${CYRKIL_BFF_SECRET:-}
     ports:
       - "3000:3000"
 

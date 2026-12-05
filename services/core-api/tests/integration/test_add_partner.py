@@ -133,9 +133,9 @@ async def test_client_cannot_clear_sanctions_and_other_tenant_sees_nothing() -> 
             assert bad.status_code == 422
 
             other = uuid4()
-            assert (await client.get(f"{url}/score", headers=_headers(other))).status_code == 404
+            assert (await client.get(f"{url}/score", headers=_headers(other))).status_code == 403
             intrude = await client.post(url, headers=_headers(other, f"par-{uuid4()}"), json=_payload())
-            assert intrude.status_code == 404
+            assert intrude.status_code == 403
 
             async with AsyncSessionLocal() as session:
                 await set_tenant_context(session, other)

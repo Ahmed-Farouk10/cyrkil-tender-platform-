@@ -186,6 +186,12 @@ class GovernanceService:
             await self._require_role(
                 session, tenant_id, actor_id, list(dict.fromkeys([approver, SIGNATORY_ROLE]))
             )
+        # The person who sent a section for review may not approve it, whatever their role.
+        if payload.target_status == "APPROVED" and section.submitted_by_id == actor_id:
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "SEGREGATION_OF_DUTIES", "message": "The submitter cannot approve their own section."},
+            )
         if cached is not None:
             return cached["status_code"], cached["body"]
 
@@ -224,6 +230,7 @@ class GovernanceService:
             approved_tender_version_id=approved_ver_id,
             clear_missing_items=payload.clear_missing_items,
             assigned_reviewer_id=reviewer_id,
+            submitted_by_id=actor_id if payload.target_status == "IN_REVIEW" else None,
         )
         # A version that moved after our read would clear items we never recorded.
         if rowcount == 0 or read_version != payload.expected_version:
@@ -468,6 +475,18 @@ class GovernanceService:
                     "blocking_sections": blocking_sections,
                     "missing_documents": missing_documents,
                     "non_compliant_suppliers": non_compliant_suppliers,
+                },
+            )
+
+        # Four-eyes on the final export: the exporting signatory cannot be the only approver of this version.
+        if not payload.draft_preview and await self._repository.count_approvals_by_others(
+            session, tenant_id, current_ver.id, actor_id
+        ) == 0:
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "SEGREGATION_OF_DUTIES",
+                    "message": "At least one section must be approved by a person other than the exporter.",
                 },
             )
 
