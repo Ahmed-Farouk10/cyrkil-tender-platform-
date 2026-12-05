@@ -15,9 +15,10 @@ from uuid import UUID
 import httpx
 
 from app.config import Settings
-from app.core.sigv4 import EMPTY_PAYLOAD_SHA256, sign_request
+from app.core.sigv4 import EMPTY_PAYLOAD_SHA256, presign_url, sign_request
 
 _TIMEOUT_SECONDS = 20.0
+PRESIGNED_PUT_SECONDS = 600
 
 
 class DocumentStoreError(Exception):
@@ -123,6 +124,21 @@ class R2DocumentStore:
             raise DocumentStoreError("R2 did not answer the upload") from exc
         if response.status_code >= 300:
             raise DocumentStoreError(f"R2 refused the upload with status {response.status_code}")
+
+    def presign_put(self, key: str, content_type: str, content_length: int, now: datetime | None = None) -> str:
+        """A URL a browser can PUT the object to, for PRESIGNED_PUT_SECONDS. The content type and exact length are
+        signed, so R2 refuses any other body."""
+        return presign_url(
+            "PUT",
+            self._url(key),
+            headers={"content-type": content_type, "content-length": str(content_length)},
+            access_key=self._access_key,
+            secret_key=self._secret_key,
+            region="auto",
+            service="s3",
+            now=now or datetime.now(UTC),
+            expires_seconds=PRESIGNED_PUT_SECONDS,
+        )
 
     async def get(self, key: str) -> bytes | None:
         url = self._url(key)

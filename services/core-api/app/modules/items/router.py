@@ -11,12 +11,16 @@ from app.modules.items.documents import MAX_UPLOAD_BYTES, reject
 from app.modules.items.service import (
     ConfirmItemRequest,
     DocumentUploadResponse,
+    FromStorageRequest,
     HsProposalRequest,
     ItemDTO,
     ItemService,
     StoreItemsRequest,
     StoreItemsResponse,
     TenderItemsResponse,
+    UploadCapability,
+    UploadUrlRequest,
+    UploadUrlResponse,
 )
 
 router = APIRouter(prefix="/api/v1/tenders", tags=["items"])
@@ -51,6 +55,40 @@ async def upload_document(
             raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.")
     return await _service.upload_document(
         session, x_tenant_id, x_actor_id, tender_id, idempotency_key, filename, bytes(data)
+    )
+
+
+@router.get("/{tender_id}/documents/upload-capability", response_model=UploadCapability)
+async def upload_capability(tender_id: UUID) -> UploadCapability:
+    """The largest file this server takes directly, and the largest it takes through storage (null when none)."""
+    return _service.upload_capability()
+
+
+@router.post("/{tender_id}/documents/upload-url", response_model=UploadUrlResponse)
+async def issue_upload_url(
+    tender_id: UUID,
+    payload: UploadUrlRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> UploadUrlResponse:
+    """A signed URL the browser PUTs the file to, straight into storage. The file never passes through this API."""
+    return await _service.issue_upload_url(session, x_tenant_id, x_actor_id, tender_id, idempotency_key, payload)
+
+
+@router.post("/{tender_id}/documents/from-storage", response_model=DocumentUploadResponse)
+async def upload_from_storage(
+    tender_id: UUID,
+    payload: FromStorageRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> DocumentUploadResponse:
+    """Check and read a file the browser put in storage with upload-url, then store it as a tender document."""
+    return await _service.upload_from_storage(
+        session, x_tenant_id, x_actor_id, tender_id, idempotency_key, payload
     )
 
 

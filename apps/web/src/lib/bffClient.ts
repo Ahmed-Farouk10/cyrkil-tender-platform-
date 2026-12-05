@@ -234,6 +234,57 @@ export async function uploadTenderDocument(tenderId: string, file: File): Promis
   return requestBff<DocumentUploadResult>(`${tenderPath(tenderId)}/documents`, { method: "POST", body });
 }
 
+/** How large a file may be, and whether large files go to storage (storage_max_bytes is null when they cannot). */
+export interface UploadCapability {
+  direct_max_bytes: number;
+  storage_max_bytes: number | null;
+}
+
+/** A signed PUT for one file. The Content-Type and the exact size are part of the signature. */
+export interface UploadTicket {
+  upload_url: string;
+  key: string;
+  method: "PUT";
+  content_type: string;
+  content_length: number;
+  expires_in: number;
+}
+
+export interface StoredUploadRequest {
+  key: string;
+  filename: string;
+  sha256: string;
+}
+
+export async function getUploadCapability(tenderId: string): Promise<UploadCapability> {
+  return requestBff<UploadCapability>(`${tenderPath(tenderId)}/documents/upload-capability`);
+}
+
+export async function requestUploadUrl(
+  tenderId: string,
+  filename: string,
+  sizeBytes: number,
+  idempotencyKey: string
+): Promise<UploadTicket> {
+  return requestBff<UploadTicket>(`${tenderPath(tenderId)}/documents/upload-url`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify({ filename, size_bytes: sizeBytes }),
+  });
+}
+
+export async function uploadFromStorage(
+  tenderId: string,
+  payload: StoredUploadRequest,
+  idempotencyKey: string
+): Promise<DocumentUploadResult> {
+  return requestBff<DocumentUploadResult>(`${tenderPath(tenderId)}/documents/from-storage`, {
+    method: "POST",
+    headers: idempotent(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function proposeItemHsCode(tenderId: string, itemId: string): Promise<TenderItem> {
   return requestBff<TenderItem>(`${tenderPath(tenderId)}/items/${encodeURIComponent(itemId)}/match`, {
     method: "POST",
@@ -873,6 +924,18 @@ export async function uploadDocumentVersion(
   return requestBff<DocumentVersionItem>(
     `${tenderPath(tenderId)}/documents/${encodeURIComponent(documentId)}/versions`,
     { method: "POST", headers: idempotent(idempotencyKey), body }
+  );
+}
+
+export async function uploadVersionFromStorage(
+  tenderId: string,
+  documentId: string,
+  payload: StoredUploadRequest & { change_note: string },
+  idempotencyKey: string
+): Promise<DocumentVersionItem> {
+  return requestBff<DocumentVersionItem>(
+    `${tenderPath(tenderId)}/documents/${encodeURIComponent(documentId)}/versions/from-storage`,
+    { method: "POST", headers: idempotent(idempotencyKey), body: JSON.stringify(payload) }
   );
 }
 

@@ -26,6 +26,13 @@ class AddVersionRequest(BaseModel):
         return stripped
 
 
+class StorageVersionRequest(BaseModel):
+    key: str = Field(..., min_length=1, max_length=300)
+    filename: str = Field(..., min_length=1, max_length=300)
+    sha256: str = Field(..., pattern=r"^[0-9a-f]{64}$")
+    change_note: str = Field(..., min_length=1, max_length=2000)
+
+
 class VersionItem(BaseModel):
     id: UUID
     document_name: str

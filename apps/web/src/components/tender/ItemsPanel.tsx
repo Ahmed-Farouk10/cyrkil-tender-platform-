@@ -8,9 +8,11 @@ import {
   confirmTenderItem,
   getTenderItems,
   proposeItemHsCode,
-  uploadTenderDocument,
 } from "@/lib/bffClient";
+import { uploadTenderFile } from "@/lib/storageUpload";
 import { ProvenanceLabel } from "@/components/tender/ProvenanceLabel";
+import { UploadProgress } from "@/components/tender/UploadProgress";
+import { useUploadLimitMb } from "@/components/tender/useUploadLimit";
 import { formatQty } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { CitedValue, DeliveryPlace, HsSource, Locale, TenderItem, TenderItemsResponse } from "@/lib/types";
@@ -19,8 +21,6 @@ import type { CitedValue, DeliveryPlace, HsSource, Locale, TenderItem, TenderIte
 function hsProvenanceStatus(source: HsSource): "VERIFIED" | "NEEDS_REVIEW" {
   return source === "CONFIRMED" || source === "OFFICIAL_NOTICE" ? "VERIFIED" : "NEEDS_REVIEW";
 }
-
-const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export function formatDeliveryPlaces(places: DeliveryPlace[] | null | undefined, locale: Locale): string | null {
   const regions = new Intl.DisplayNames([locale], { type: "region" });
@@ -55,6 +55,10 @@ function actionErrorMessage(code: string | undefined, fr: boolean): string {
       return fr
         ? "La lecture a dépassé 60 secondes. Essayez un fichier plus court."
         : "Reading took longer than 60 seconds. Try a shorter file.";
+    case "DOCUMENT_TOO_LARGE":
+      return fr
+        ? "Le fichier est trop volumineux pour ce serveur."
+        : "The file is too large for this server.";
     case "OCR_UNAVAILABLE":
       return fr
         ? "La lecture automatique n'est pas disponible. Réessayez plus tard."
@@ -96,6 +100,8 @@ export function ItemsPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [progress, setProgress] = useState<number | null>(null);
+  const limitMb = useUploadLimitMb(tenderId);
 
   const load = useCallback(async () => {
     try {
@@ -141,12 +147,8 @@ export function ItemsPanel({
     event.preventDefault();
     if (!file) return;
     setNotice(null);
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(fr ? "Le fichier dépasse 4 Mo." : "The file is larger than 4 MB.");
-      return;
-    }
     void run("upload", async () => {
-      const result = await uploadTenderDocument(tenderId, file);
+      const result = await uploadTenderFile(tenderId, file, setProgress).finally(() => setProgress(null));
       const count = result.items_created;
       setNotice(
         count === 0
@@ -325,8 +327,8 @@ export function ItemsPanel({
           label={fr ? "Ajouter un document du dossier" : "Add a tender document"}
           hint={
             fr
-              ? "PDF, PDF numérisé, DOCX, TXT, PNG ou JPG, 4 Mo au plus."
-              : "PDF, scanned PDF, DOCX, TXT, PNG or JPG, up to 4 MB."
+              ? `PDF, PDF numérisé, DOCX, TXT, PNG ou JPG, ${limitMb} Mo au plus.`
+              : `PDF, scanned PDF, DOCX, TXT, PNG or JPG, up to ${limitMb} MB.`
           }
         >
           <Input
@@ -342,6 +344,14 @@ export function ItemsPanel({
           <Upload className="h-4 w-4" aria-hidden="true" />
           {fr ? "Téléverser et lire" : "Upload and read"}
         </Button>
+        {busy === "upload" && progress !== null ? (
+          <div className="sm:basis-full">
+            <UploadProgress
+              fraction={progress}
+              label={fr ? "Envoi du fichier" : "Sending the file"}
+            />
+          </div>
+        ) : null}
       </form>
       {notice ? (
         <p role="status" data-testid="items-notice" className="border-t border-border px-4 py-3 text-sm text-secondary sm:px-6">

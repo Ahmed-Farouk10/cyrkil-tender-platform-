@@ -18,7 +18,8 @@ from fastapi import HTTPException
 from PIL import Image
 from pypdf import PdfReader
 
-MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024  # direct upload through the Vercel function
+MAX_STORAGE_UPLOAD_BYTES = 50 * 1024 * 1024  # uploaded straight to R2, then read here
 MAX_TEXT_CHARS = 100_000
 MAX_PDF_PAGES = 500
 MAX_OCR_PAGES = 20
@@ -187,13 +188,13 @@ def _image_text(data: bytes, extension: str, started: float) -> str:
     return _ocr_lines(picture)
 
 
-def extract_document(filename: str, data: bytes) -> Extraction:
+def extract_document(filename: str, data: bytes, max_bytes: int = MAX_UPLOAD_BYTES) -> Extraction:
     """Document text with pages separated by form feeds; only explicit page breaks count as pages.
 
     Slow when the document is a scan: call it from a worker thread, not the event loop.
     """
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.")
+    if len(data) > max_bytes:
+        raise reject(413, "DOCUMENT_TOO_LARGE", f"The file is larger than {max_bytes // (1024 * 1024)} MB.")
     started = time.monotonic()
     extension = extension_of(filename)
     source = TEXT_SOURCE

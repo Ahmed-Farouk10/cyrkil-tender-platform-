@@ -10,6 +10,7 @@ from app.db.session import get_db_session
 from app.modules.document_history.service import DocumentHistoryService
 from app.modules.items.documents import MAX_UPLOAD_BYTES, reject
 from app.modules.document_history.schemas import (
+    StorageVersionRequest,
     AddVersionRequest,
     AssignReviewerRequest,
     AssignReviewerResponse,
@@ -68,6 +69,22 @@ async def add_document_version_from_upload(
         filename,
         bytes(data),
         unquote(x_change_note),
+    )
+
+
+@router.post("/api/v1/tenders/{tender_id}/documents/{document_id}/versions/from-storage", response_model=VersionItem)
+async def add_document_version_from_storage(
+    tender_id: UUID,
+    document_id: UUID,
+    payload: StorageVersionRequest,
+    x_tenant_id: UUID = Header(..., alias="X-Tenant-ID"),
+    x_actor_id: UUID = Header(..., alias="X-Actor-ID"),
+    idempotency_key: str = Header(..., min_length=1, alias="Idempotency-Key"),
+    session: AsyncSession = Depends(get_db_session),
+) -> VersionItem:
+    """Record a file the browser put in storage with upload-url as the next version of a document."""
+    return await _service.add_version_from_storage(
+        session, x_tenant_id, x_actor_id, tender_id, document_id, idempotency_key, payload
     )
 
 

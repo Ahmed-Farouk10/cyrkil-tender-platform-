@@ -11,8 +11,10 @@ import {
   listDocumentVersions,
   listTenantUsers,
   makeDocumentVersionCurrent,
-  uploadDocumentVersion,
 } from "@/lib/bffClient";
+import { uploadVersionFile } from "@/lib/storageUpload";
+import { UploadProgress } from "@/components/tender/UploadProgress";
+import { useUploadLimitMb } from "@/components/tender/useUploadLimit";
 import { formatReadableDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel } from "@/lib/labels";
@@ -45,6 +47,9 @@ function uploadLimitText(err: unknown, fr: boolean): string | null {
   }
   if (code === "OCR_TIMEOUT") {
     return fr ? "La lecture a dépassé 60 secondes. Essayez un fichier plus court." : "Reading took longer than 60 seconds. Try a shorter file.";
+  }
+  if (code === "DOCUMENT_TOO_LARGE") {
+    return fr ? "Le fichier est trop volumineux pour ce serveur." : "The file is too large for this server.";
   }
   return null;
 }
@@ -86,6 +91,8 @@ export function DocumentHistoryPanel({
   const [uploadFor, setUploadFor] = useState<DocumentVersionItem | null>(null);
   const [upload, setUpload] = useState<{ file: File | null; note: string }>({ file: null, note: "" });
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const limitMb = useUploadLimitMb(tenderId);
 
   const load = useCallback(async () => {
     try {
@@ -152,7 +159,9 @@ export function DocumentHistoryPanel({
     setBusy(true);
     setUploadError(null);
     try {
-      await uploadDocumentVersion(tenderId, uploadFor.id, upload.file, note, crypto.randomUUID());
+      await uploadVersionFile(tenderId, uploadFor.id, upload.file, note, setUploadProgress).finally(() =>
+        setUploadProgress(null)
+      );
       setUploadFor(null);
       setUpload({ file: null, note: "" });
       await load();
@@ -427,7 +436,7 @@ export function DocumentHistoryPanel({
         }
       >
         <div className="space-y-4">
-          <Field label={fr ? "Fichier (PDF, PDF numérisé, DOCX, TXT, PNG ou JPG, 4 Mo au plus)" : "File (PDF, scanned PDF, DOCX, TXT, PNG or JPG, up to 4 MB)"}>
+          <Field label={fr ? `Fichier (PDF, PDF numérisé, DOCX, TXT, PNG ou JPG, ${limitMb} Mo au plus)` : `File (PDF, scanned PDF, DOCX, TXT, PNG or JPG, up to ${limitMb} MB)`}>
             <Input
               data-testid="upload-version-file"
               type="file"
@@ -435,6 +444,9 @@ export function DocumentHistoryPanel({
               onChange={(e) => setUpload({ ...upload, file: e.target.files?.[0] ?? null })}
             />
           </Field>
+          {busy && uploadProgress !== null ? (
+            <UploadProgress fraction={uploadProgress} label={fr ? "Envoi du fichier" : "Sending the file"} />
+          ) : null}
           <Field label={fr ? "Modification" : "Change note"} hint={fr ? "Ce qui change, en 500 caractères au plus." : "What changed, up to 500 characters."}>
             <Textarea
               data-testid="upload-version-note"
