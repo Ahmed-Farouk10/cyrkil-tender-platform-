@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { layoutGraph, type NetworkGraph } from "../apps/web/src/lib/network";
+const graph: NetworkGraph = { nodes: [{ id: "a", label: "Buyer", kind: "BUYER", count: 2 }, { id: "b", label: "Tender", kind: "TENDER", count: 1 }], edges: [{ id: "e", source: "b", target: "a", count: 1, kind: "BOUGHT_BY" }], record_count: 2, truncated: false };
+const before = JSON.stringify(graph);
+const nodes = layoutGraph(graph);
+assert.equal(JSON.stringify(graph), before);
+assert.ok(nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y)));
+assert.deepEqual(layoutGraph(graph), nodes);
+assert.equal(layoutGraph({ ...graph, nodes: [] }).length, 0);
+const large = { ...graph, nodes: Array.from({ length: 400 }, (_, i) => ({ ...graph.nodes[0], id: String(i) })), edges: [] };
+assert.equal(layoutGraph(large).length, 300);
+console.log("network_graph.check: ok");

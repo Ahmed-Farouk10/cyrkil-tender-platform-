@@ -10,6 +10,7 @@ import {
   FileSearch,
   Gauge,
   Globe,
+  Network,
   List,
   LogOut,
   Menu,
@@ -35,7 +36,7 @@ import type { DemoActor, Locale, TenderSummaryItem } from "@/lib/types";
 const NAV_GROUPS: Array<{ heading: string; items: Array<[WorkspaceTab, typeof List]> }> = [
   { heading: "nav.find", items: [["tenders", List], ["search", Search], ["countries", Globe]] },
   { heading: "nav.current", items: [["workspace", FileSearch], ["sourcing", Scale], ["governance", ShieldCheck]] },
-  { heading: "nav.research", items: [["market", BarChart3], ["companies", Building2], ["ai-quality", Gauge]] },
+  { heading: "nav.research", items: [["market", BarChart3], ["companies", Building2], ["network", Network], ["ai-quality", Gauge]] },
 ];
 
 const HELP_STEPS: Array<{ tab: WorkspaceTab; key: string }> = [
