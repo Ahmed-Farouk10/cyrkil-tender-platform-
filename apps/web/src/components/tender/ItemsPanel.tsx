@@ -53,8 +53,8 @@ function actionErrorMessage(code: string | undefined, fr: boolean): string {
         : "More than 20 pages have no text: split the document.";
     case "OCR_TIMEOUT":
       return fr
-        ? "La lecture a dépassé 60 secondes. Essayez un fichier plus court."
-        : "Reading took longer than 60 seconds. Try a shorter file.";
+        ? "La lecture a dépassé 4 minutes. Essayez un fichier plus court."
+        : "Reading took longer than 4 minutes. Try a shorter file.";
     case "DOCUMENT_TOO_LARGE":
       return fr
         ? "Le fichier est trop volumineux pour ce serveur."
