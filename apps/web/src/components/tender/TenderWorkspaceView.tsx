@@ -108,7 +108,12 @@ export function TenderWorkspaceView({
   }, [alreadyListed, load, tenderId]);
 
   const retry = (
-    <Button variant={data ? "secondary" : "primary"} size={data ? "sm" : "md"} loading={loading} onClick={() => void load()}>
+    <Button
+      variant={data ? "secondary" : "primary"}
+      size={data ? "sm" : "md"}
+      loading={loading}
+      onClick={() => void load()}
+    >
       {fr ? "Réessayer" : "Retry"}
     </Button>
   );
@@ -152,9 +157,7 @@ export function TenderWorkspaceView({
     sanctions.clear_count + sanctions.needs_review_count + sanctions.flagged_count + sanctions.blocked_count;
   const unpublishedTime =
     !dl.closing_time_published || dl.warnings.some((w) => w.toUpperCase().includes("UNPUBLISHED_TIME"));
-  const missing = readiness.bid_sections.flatMap((section) =>
-    section.missing_items.map((item) => ({ item, section }))
-  );
+  const missing = readiness.bid_sections.flatMap((section) => section.missing_items.map((item) => ({ item, section })));
   const next = NEXT_STEPS[nextStep(readiness)];
   const sourceUrl = tender.official_source_url?.startsWith("https://") ? tender.official_source_url : null;
   const archived = Boolean(tender.archived_at);
@@ -195,7 +198,8 @@ export function TenderWorkspaceView({
       term: fr ? "Lieu de livraison" : "Delivery place",
       value: (
         <span data-testid="delivery-place">
-          {formatDeliveryPlaces(tender.delivery_place, locale) ?? (fr ? "Non publié par la source" : "Not published by the source")}
+          {formatDeliveryPlaces(tender.delivery_place, locale) ??
+            (fr ? "Non publié par la source" : "Not published by the source")}
         </span>
       ),
     },
@@ -229,7 +233,13 @@ export function TenderWorkspaceView({
             {readiness.is_simulated_seed ? <StatusBadge code="SIMULATED_TRIAL_SEED" /> : null}
             <span>Version {readiness.current_version_number}</span>
             <CheckedLine iso={tender.last_checked_at} />
-            <a href={ocdsExportPath(tenderId)} download data-testid="ocds-download" title={t("ocds.hint")} className="text-accent-text hover:underline">
+            <a
+              href={ocdsExportPath(tenderId)}
+              download
+              data-testid="ocds-download"
+              title={t("ocds.hint")}
+              className="text-accent-text hover:underline"
+            >
               {t("ocds.download")}
             </a>
           </>
@@ -253,9 +263,14 @@ export function TenderWorkspaceView({
       />
 
       {errorStatus !== null ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-critical/30 bg-critical/10 px-4 py-3 text-sm text-critical">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-critical/30 bg-critical/10 px-4 py-3 text-sm text-critical"
+        >
           <span>
-            {fr ? "Actualisation impossible ; valeurs précédentes affichées. " : "Could not refresh; showing the earlier values. "}
+            {fr
+              ? "Actualisation impossible ; valeurs précédentes affichées. "
+              : "Could not refresh; showing the earlier values. "}
             {errorText}
           </span>
           {retry}
@@ -263,7 +278,10 @@ export function TenderWorkspaceView({
       ) : null}
 
       {archived ? (
-        <div data-testid="tender-archived" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-caution/30 bg-caution/10 px-4 py-3 text-sm text-caution">
+        <div
+          data-testid="tender-archived"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-caution/30 bg-caution/10 px-4 py-3 text-sm text-caution"
+        >
           <div className="flex min-w-0 basis-64 grow items-start gap-3">
             <Archive className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
@@ -287,7 +305,11 @@ export function TenderWorkspaceView({
       ) : null}
 
       {alreadyListed && !archived ? (
-        <div role="status" data-testid="already-imported" className="flex items-start gap-3 rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm text-foreground">
+        <div
+          role="status"
+          data-testid="already-imported"
+          className="flex items-start gap-3 rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm text-foreground"
+        >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
           <span>
             {fr
@@ -298,7 +320,10 @@ export function TenderWorkspaceView({
       ) : null}
 
       {closed ? (
-        <div data-testid="bidding-closed" className="flex items-start gap-3 rounded-lg border border-caution/30 bg-caution/10 px-4 py-3 text-sm text-caution">
+        <div
+          data-testid="bidding-closed"
+          className="flex items-start gap-3 rounded-lg border border-caution/30 bg-caution/10 px-4 py-3 text-sm text-caution"
+        >
           <Ban className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <p className="font-semibold">{fr ? "Les offres sont closes" : "Bidding is closed"}</p>
@@ -311,82 +336,93 @@ export function TenderWorkspaceView({
 
       {tender.notice_status === "AWARDED" ? <AwardPanel tender={tender} /> : null}
 
-      <Panel title={t("readiness.title")}>
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {facts.map((fact) => (
-            <div key={fact.term} className="min-w-0">
-              <dt className="text-xs text-muted">{fact.term}</dt>
-              <dd className="mt-1 text-sm font-medium text-foreground tabular-nums">{fact.value}</dd>
-              {fact.note ? <dd className="mt-1 text-xs text-muted [overflow-wrap:anywhere]">{fact.note}</dd> : null}
-            </div>
-          ))}
-        </dl>
-        {unpublishedTime && !closed ? (
-          <div role="alert" className="mt-4 flex flex-wrap items-start gap-2 border-t border-border pt-4 text-sm text-secondary">
-            <StatusBadge code="UNPUBLISHED_TIME" />
-            <p className="min-w-0 basis-64 grow">
-              {fr
-                ? "L'avis ne donne pas l'heure exacte de clôture. Vérifiez-la auprès de l'acheteur avant de soumettre."
-                : "The notice gives no exact closing time. Confirm it with the buyer before submitting."}
-            </p>
-          </div>
-        ) : null}
-      </Panel>
-
-      {missing.length > 0 ? (
-        <Panel flush title={fr ? "Éléments manquants" : "Missing documents"}>
-          <ul className="divide-y divide-border">
-            {missing.map(({ item, section }) => (
-              <li key={`${section.id}-${item}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
-                <div className="min-w-0 basis-64 grow">
-                  <p className="text-sm text-foreground [overflow-wrap:anywhere]">{item}</p>
-                  <p className="text-xs text-muted">{codeLabel(section.section_key, locale)}</p>
-                </div>
-                {onNavigateTab ? (
-                  <Button variant="ghost" size="sm" onClick={() => onNavigateTab("governance")}>
-                    {fr ? "Voir la validation" : "Go to sign-off"}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
-
       <Tabs
         label={fr ? "Sections de l'appel d'offres" : "Tender sections"}
         value={section}
         onChange={openSection}
-        items={SECTIONS.map((id) => ({ id, label: SECTION_LABELS[id][fr ? "fr" : "en"], testId: `workspace-tab-${id}` }))}
+        items={SECTIONS.map((id) => ({
+          id,
+          label: SECTION_LABELS[id][fr ? "fr" : "en"],
+          testId: `workspace-tab-${id}`,
+        }))}
       >
         {section === "overview" ? (
           <div className="space-y-6">
-            {closed || archived ? null : <RemindersPanel tenderId={tenderId} refreshKey={refreshKey} />}
-          <PipelineStepper readiness={readiness} />
-
-          {readiness.is_simulated_seed ? (
-            <AddendumDiffPanel
-              tenderId={tenderId}
-              currentVersionNumber={readiness.current_version_number}
-              refreshKey={refreshKey}
-              userTimezone={userTimezone}
-              onIngestSuccess={onDataChanged}
-            />
-          ) : (
-            <Panel title={t("addenda.title")}>
-              <p className="max-w-[70ch] text-sm text-secondary">
-                {fr
-                  ? "Un changement trouvé lors d'une nouvelle vérification crée une nouvelle version. Confirmez toujours les détails sur l'avis officiel."
-                  : "A change found when the tender is re-checked is recorded as a new version. Always confirm details on the official notice."}
-              </p>
-              {sourceUrl ? (
-                <p className="mt-2 text-sm">
-                  <ExternalTextLink href={sourceUrl}>{fr ? "Avis officiel" : "Official notice"}</ExternalTextLink>
-                </p>
+            <Panel title={t("readiness.title")}>
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {facts.map((fact) => (
+                  <div key={fact.term} className="min-w-0">
+                    <dt className="text-xs text-muted">{fact.term}</dt>
+                    <dd className="mt-1 text-sm font-medium text-foreground tabular-nums">{fact.value}</dd>
+                    {fact.note ? (
+                      <dd className="mt-1 text-xs text-muted [overflow-wrap:anywhere]">{fact.note}</dd>
+                    ) : null}
+                  </div>
+                ))}
+              </dl>
+              {unpublishedTime && !closed ? (
+                <div
+                  role="alert"
+                  className="mt-4 flex flex-wrap items-start gap-2 border-t border-border pt-4 text-sm text-secondary"
+                >
+                  <StatusBadge code="UNPUBLISHED_TIME" />
+                  <p className="min-w-0 basis-64 grow">
+                    {fr
+                      ? "L'avis ne donne pas l'heure exacte de clôture. Vérifiez-la auprès de l'acheteur avant de soumettre."
+                      : "The notice gives no exact closing time. Confirm it with the buyer before submitting."}
+                  </p>
+                </div>
               ) : null}
             </Panel>
-          )}
+
+            {missing.length > 0 ? (
+              <Panel flush title={fr ? "Éléments manquants" : "Missing documents"}>
+                <ul className="divide-y divide-border">
+                  {missing.map(({ item, section }) => (
+                    <li
+                      key={`${section.id}-${item}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6"
+                    >
+                      <div className="min-w-0 basis-64 grow">
+                        <p className="text-sm text-foreground [overflow-wrap:anywhere]">{item}</p>
+                        <p className="text-xs text-muted">{codeLabel(section.section_key, locale)}</p>
+                      </div>
+                      {onNavigateTab ? (
+                        <Button variant="ghost" size="sm" onClick={() => onNavigateTab("governance")}>
+                          {fr ? "Voir la validation" : "Go to sign-off"}
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            ) : null}
+            {closed || archived ? null : <RemindersPanel tenderId={tenderId} refreshKey={refreshKey} />}
+            <PipelineStepper readiness={readiness} />
+
+            {readiness.is_simulated_seed ? (
+              <AddendumDiffPanel
+                tenderId={tenderId}
+                currentVersionNumber={readiness.current_version_number}
+                refreshKey={refreshKey}
+                userTimezone={userTimezone}
+                onIngestSuccess={onDataChanged}
+              />
+            ) : (
+              <Panel title={t("addenda.title")}>
+                <p className="max-w-[70ch] text-sm text-secondary">
+                  {fr
+                    ? "Un changement trouvé lors d'une nouvelle vérification crée une nouvelle version. Confirmez toujours les détails sur l'avis officiel."
+                    : "A change found when the tender is re-checked is recorded as a new version. Always confirm details on the official notice."}
+                </p>
+                {sourceUrl ? (
+                  <p className="mt-2 text-sm">
+                    <ExternalTextLink href={sourceUrl}>{fr ? "Avis officiel" : "Official notice"}</ExternalTextLink>
+                  </p>
+                ) : null}
+              </Panel>
+            )}
           </div>
         ) : null}
         {section === "items" ? (
