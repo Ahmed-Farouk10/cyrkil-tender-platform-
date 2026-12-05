@@ -36,7 +36,7 @@ def _contract_view(spec: dict) -> dict:
 
 
 def test_core_api_openapi_matches_snapshot() -> None:
-    spec = httpx.get(f"{CORE_API_URL}/openapi.json", timeout=10).json()
+    spec = httpx.get(f"{CORE_API_URL}/openapi.json", headers=core_headers(USER_CLAIRE_ID), timeout=10).json()
     view = _contract_view(spec)
     if os.environ.get("UPDATE_OPENAPI_SNAPSHOT") == "1":
         SNAPSHOT.write_text(json.dumps(view, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
