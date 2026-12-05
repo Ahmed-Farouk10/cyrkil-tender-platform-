@@ -1,4 +1,4 @@
-"""PDF text extraction: pages keep their order, scanned PDFs are refused, and malformed input is never guessed at."""
+"""PDF text extraction: pages keep their order, a page with no text is left to OCR, and malformed input is never guessed at."""
 
 import pytest
 from fastapi import HTTPException
@@ -22,10 +22,10 @@ def test_each_page_of_a_text_pdf_keeps_its_own_page_number() -> None:
     assert "gate valve" in pages[2]
 
 
-def test_a_pdf_without_a_text_layer_is_refused_with_the_scanned_message() -> None:
+def test_a_blank_pdf_with_no_text_and_nothing_to_read_is_refused_as_empty() -> None:
     error = _rejected(lambda: extract_text("scan.pdf", blank_pdf(2)))
     assert error.status_code == 422
-    assert error.detail == {"code": "SCANNED_PDF", "message": "scanned PDF, no text layer: not supported"}
+    assert error.detail["code"] == "EMPTY_DOCUMENT"
 
 
 def test_bytes_named_pdf_but_not_pdf_are_unreadable() -> None:

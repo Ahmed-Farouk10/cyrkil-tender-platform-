@@ -17,6 +17,8 @@ dependencies = [
     "prometheus-client>=0.21.0",
     "pypdf>=5.1.0",
     "typst==0.15.2",
+    "pypdfium2==5.15.2",
+    "rapidocr-onnxruntime==1.4.4",
 ]
 
 [project.optional-dependencies]

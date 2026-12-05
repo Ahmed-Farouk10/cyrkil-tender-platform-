@@ -25,13 +25,28 @@ import type {
 
 /** Short digest for the table; the full value is in the cell's title. */
 const shortHash = (sha: string) => sha.slice(0, 12);
-const UPLOAD_ACCEPT = ".pdf,.docx,.txt";
+const UPLOAD_ACCEPT = ".pdf,.docx,.txt,.png,.jpg,.jpeg";
 
 function errorText(err: unknown, fr: boolean): string {
   if (err instanceof BffHttpError && err.status === 403) {
     return fr ? "Action non autorisée pour votre compte." : "Your account cannot do this.";
   }
   return fr ? "Enregistrement impossible. Réessayez." : "Could not save. Try again.";
+}
+
+/** Upload limits the user can act on, in words; any other error keeps the API's message. */
+function uploadLimitText(err: unknown, fr: boolean): string | null {
+  const code = err instanceof BffHttpError ? (err.detail as { code?: string } | null)?.code : undefined;
+  if (code === "DOCUMENT_TOO_MANY_PAGES") {
+    return fr ? "Plus de 20 pages sans texte : découpez le document." : "More than 20 pages have no text: split the document.";
+  }
+  if (code === "OCR_UNAVAILABLE") {
+    return fr ? "La lecture automatique n'est pas disponible. Réessayez plus tard." : "Automatic reading is not available. Try again later.";
+  }
+  if (code === "OCR_TIMEOUT") {
+    return fr ? "La lecture a dépassé 60 secondes. Essayez un fichier plus court." : "Reading took longer than 60 seconds. Try a shorter file.";
+  }
+  return null;
 }
 
 /** The message the API gave, when it gave one in words; otherwise the fallback. */
@@ -127,7 +142,7 @@ export function DocumentHistoryPanel({
     if (!uploadFor) return;
     const note = upload.note.trim();
     if (!upload.file) {
-      setUploadError(fr ? "Choisissez un fichier PDF, DOCX ou TXT." : "Choose a PDF, DOCX or TXT file.");
+      setUploadError(fr ? "Choisissez un fichier PDF, DOCX, TXT, PNG ou JPG." : "Choose a PDF, DOCX, TXT, PNG or JPG file.");
       return;
     }
     if (!note) {
@@ -143,7 +158,7 @@ export function DocumentHistoryPanel({
       await load();
       onDataChanged();
     } catch (err: unknown) {
-      setUploadError(apiMessage(err, errorText(err, fr)));
+      setUploadError(uploadLimitText(err, fr) ?? apiMessage(err, errorText(err, fr)));
     } finally {
       setBusy(false);
     }
@@ -252,6 +267,13 @@ export function DocumentHistoryPanel({
                         <td className="py-2 pr-3 text-xs tabular-nums">{formatReadableDate(version.recorded_at, { locale })}</td>
                         <td className="py-2 pr-3 text-xs [overflow-wrap:anywhere]">
                           {version.source === "UPLOAD" ? codeLabel("UPLOAD", locale) : version.source}
+                          {version.text_source === "OCR" ? (
+                            <StatusBadge
+                              code="OCR"
+                              tone="caution"
+                              label={fr ? "Lu par OCR, à vérifier sur l'original" : "Read by OCR, check against the original"}
+                            />
+                          ) : null}
                           {version.file_document_id ? (
                             <span className="block">
                               <ExternalTextLink href={`/api/bff/tenders/${encodeURIComponent(tenderId)}/documents/${encodeURIComponent(version.file_document_id)}/file`}>
@@ -405,7 +427,7 @@ export function DocumentHistoryPanel({
         }
       >
         <div className="space-y-4">
-          <Field label={fr ? "Fichier (PDF avec texte, DOCX ou TXT, 4 Mo max.)" : "File (PDF with text, DOCX or TXT, 4 MB max.)"}>
+          <Field label={fr ? "Fichier (PDF, PDF numérisé, DOCX, TXT, PNG ou JPG, 4 Mo au plus)" : "File (PDF, scanned PDF, DOCX, TXT, PNG or JPG, up to 4 MB)"}>
             <Input
               data-testid="upload-version-file"
               type="file"

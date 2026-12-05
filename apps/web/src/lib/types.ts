@@ -1092,7 +1092,7 @@ export interface TenderItemsResponse {
   tender_version_id: string;
   version_number: number;
   delivery_place: DeliveryPlace[] | null;
-  documents: Array<{ id: string; filename: string; sha256: string; document_version_id: string }>;
+  documents: Array<{ id: string; filename: string; sha256: string; document_version_id: string; text_source: "TEXT" | "OCR" }>;
   items: TenderItem[];
 }
 
@@ -1488,6 +1488,8 @@ export interface DocumentVersionItem {
   source: string;
   change_note: string;
   has_text: boolean;
+  /** OCR when the text was read from a scan or image: check it against the original. */
+  text_source: "TEXT" | "OCR";
   is_current: boolean;
   recorded_at: string;
   /** The uploaded file this version came from; null for a version recorded without a file. */

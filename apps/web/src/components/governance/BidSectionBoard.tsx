@@ -344,7 +344,7 @@ export function BidSectionBoard({
                               <span>{locale === "fr" ? "Téléverser une preuve" : "Upload evidence"}</span>
                               <input
                                 type="file"
-                                accept=".pdf,.docx,.txt"
+                                accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
                                 disabled={uploadingId === sec.id || isBusy}
                                 data-testid={`evidence-file-${sec.section_key}`}
                                 className="text-sm"

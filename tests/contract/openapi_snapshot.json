@@ -2108,7 +2108,8 @@
         "document_version_id",
         "filename",
         "id",
-        "sha256"
+        "sha256",
+        "text_source"
       ]
     },
     "DocumentItem": {
@@ -2170,7 +2171,8 @@
         "filename",
         "items_extracted",
         "pages",
-        "sha256"
+        "sha256",
+        "text_source"
       ]
     },
     "DraftResponse": {
@@ -4779,6 +4781,7 @@
         "recorded_at",
         "sha256",
         "source",
+        "text_source",
         "version_number"
       ]
     },

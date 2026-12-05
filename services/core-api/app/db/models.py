@@ -143,6 +143,8 @@ class TenderDocument(Base):
     storage_uri: Mapped[str] = mapped_column(Text, nullable=False)
     # Text of a user-uploaded document, pages separated by form feeds; citations are checked against it.
     extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # TEXT, or OCR when the text was read from a scan or image; everything read from OCR text stays NEEDS_REVIEW.
+    text_source: Mapped[str] = mapped_column(Text, nullable=False, default="TEXT", server_default="TEXT")
     # Where the original file is kept (see app/core/document_store.py). Null on rows uploaded before files were kept.
     storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     content_type: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -692,6 +694,7 @@ class DocumentVersion(Base):
     source: Mapped[str] = mapped_column(Text, nullable=False)
     change_note: Mapped[str] = mapped_column(Text, nullable=False)
     extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    text_source: Mapped[str] = mapped_column(Text, nullable=False, default="TEXT", server_default="TEXT")
     # The uploaded file this version was recorded from, when it came from an upload.
     tender_document_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("tender_documents.id"), nullable=True

@@ -188,7 +188,8 @@ jobs:
           for svc in core-api ai-worker mcp-tender-server analytics-duckdb; do
             echo "== $svc"
             (cd services/$svc && uv export --no-hashes --no-emit-project --format requirements-txt > /tmp/req-$svc.txt)
-            uvx pip-audit --strict -r /tmp/req-$svc.txt
+            # Pinned to the project's Python: the runner's default (3.14) has no rapidocr-onnxruntime wheel.
+            uvx --python 3.12 pip-audit --strict -r /tmp/req-$svc.txt
           done
 
   # Trivy filesystem scan (vulnerabilities, secrets, misconfiguration). Report only at first: the job
