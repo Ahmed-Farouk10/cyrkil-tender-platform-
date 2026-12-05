@@ -17,7 +17,7 @@ import { RemindersPanel } from "@/components/tender/RemindersPanel";
 import { ShippingRequirementsPanel } from "@/components/tender/ShippingRequirementsPanel";
 import { reimportedTenders } from "@/components/tender/reimported";
 import { RemoveTenderDialog } from "@/components/tender/RemoveTenderDialog";
-import { Button, EmptyState, PageHeader, Panel, Skeleton, StatusBadge } from "@/components/ui";
+import { Button, EmptyState, PageHeader, Panel, Skeleton, StatusBadge, Tabs } from "@/components/ui";
 import { BffHttpError, getBidReadiness, getTender, ocdsExportPath, restoreTender } from "@/lib/bffClient";
 import { formatBuyerDeadline, formatUserDeadline } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -60,6 +60,14 @@ export function TenderWorkspaceView({
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [alreadyListed] = useState(() => reimportedTenders.has(tenderId));
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  // The open section lives in ?wtab= so a link or a reload lands on the same tab.
+  const [section, setSection] = useState<WorkspaceSection>(() => readSection());
+  const openSection = (next: WorkspaceSection) => {
+    setSection(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("wtab", next);
+    window.history.replaceState(null, "", url);
+  };
   const [restoring, setRestoring] = useState(false);
   const [restoreFailed, setRestoreFailed] = useState(false);
 
@@ -346,55 +354,72 @@ export function TenderWorkspaceView({
         </Panel>
       ) : null}
 
-      {closed || archived ? null : <RemindersPanel tenderId={tenderId} refreshKey={refreshKey} />}
+      <Tabs
+        label={fr ? "Sections de l'appel d'offres" : "Tender sections"}
+        value={section}
+        onChange={openSection}
+        items={SECTIONS.map((id) => ({ id, label: SECTION_LABELS[id][fr ? "fr" : "en"], testId: `workspace-tab-${id}` }))}
+      >
+        {section === "overview" ? (
+          <div className="space-y-6">
+            {closed || archived ? null : <RemindersPanel tenderId={tenderId} refreshKey={refreshKey} />}
+          <PipelineStepper readiness={readiness} />
 
-      <ItemsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
-      <SectorFieldsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
-
-      {archived ? null : (
-        <>
-          <DocumentQaPanel tenderId={tenderId} />
-          <ClauseExtractionPanel tenderId={tenderId} />
-          <DocumentAiToolsPanel tenderId={tenderId} />
-          <DocumentHistoryPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
-          <BidFilePanel tenderId={tenderId} refreshKey={refreshKey} />
-          <ShippingRequirementsPanel tenderId={tenderId} refreshKey={refreshKey} />
-        </>
-      )}
-
-      {archived ? null : (
-        <ExecutiveBriefPanel
-          tenderId={tenderId}
-          buyerCountry={tender.buyer_country}
-          refreshKey={refreshKey}
-          onDataChanged={onDataChanged}
-        />
-      )}
-
-      <PipelineStepper readiness={readiness} />
-
-      {readiness.is_simulated_seed ? (
-        <AddendumDiffPanel
-          tenderId={tenderId}
-          currentVersionNumber={readiness.current_version_number}
-          refreshKey={refreshKey}
-          userTimezone={userTimezone}
-          onIngestSuccess={onDataChanged}
-        />
-      ) : (
-        <Panel title={t("addenda.title")}>
-          <p className="max-w-[70ch] text-sm text-secondary">
-            {fr
-              ? "Un changement trouvé lors d'une nouvelle vérification crée une nouvelle version. Confirmez toujours les détails sur l'avis officiel."
-              : "A change found when the tender is re-checked is recorded as a new version. Always confirm details on the official notice."}
-          </p>
-          {sourceUrl ? (
-            <p className="mt-2 text-sm">
-              <ExternalTextLink href={sourceUrl}>{fr ? "Avis officiel" : "Official notice"}</ExternalTextLink>
-            </p>
-          ) : null}
-        </Panel>
-      )}
+          {readiness.is_simulated_seed ? (
+            <AddendumDiffPanel
+              tenderId={tenderId}
+              currentVersionNumber={readiness.current_version_number}
+              refreshKey={refreshKey}
+              userTimezone={userTimezone}
+              onIngestSuccess={onDataChanged}
+            />
+          ) : (
+            <Panel title={t("addenda.title")}>
+              <p className="max-w-[70ch] text-sm text-secondary">
+                {fr
+                  ? "Un changement trouvé lors d'une nouvelle vérification crée une nouvelle version. Confirmez toujours les détails sur l'avis officiel."
+                  : "A change found when the tender is re-checked is recorded as a new version. Always confirm details on the official notice."}
+              </p>
+              {sourceUrl ? (
+                <p className="mt-2 text-sm">
+                  <ExternalTextLink href={sourceUrl}>{fr ? "Avis officiel" : "Official notice"}</ExternalTextLink>
+                </p>
+              ) : null}
+            </Panel>
+          )}
+          </div>
+        ) : null}
+        {section === "items" ? (
+          <div className="space-y-6">
+            <ItemsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
+            <SectorFieldsPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
+          </div>
+        ) : null}
+        {section === "documents" ? (
+          <div className="space-y-6">
+            <DocumentHistoryPanel tenderId={tenderId} refreshKey={refreshKey} onDataChanged={onDataChanged} />
+            {archived ? null : (
+              <>
+                <DocumentQaPanel tenderId={tenderId} />
+                <ClauseExtractionPanel tenderId={tenderId} />
+                <DocumentAiToolsPanel tenderId={tenderId} />
+              </>
+            )}
+          </div>
+        ) : null}
+        {section === "shipping" ? <ShippingRequirementsPanel tenderId={tenderId} refreshKey={refreshKey} /> : null}
+        {section === "bid" ? <BidFilePanel tenderId={tenderId} refreshKey={refreshKey} /> : null}
+        {section === "brief" ? (
+          archived ? null : (
+            <ExecutiveBriefPanel
+              tenderId={tenderId}
+              buyerCountry={tender.buyer_country}
+              refreshKey={refreshKey}
+              onDataChanged={onDataChanged}
+            />
+          )
+        ) : null}
+      </Tabs>
 
       {/* At the foot of the page, far from the primary action in the header. */}
       {archived ? null : (
@@ -419,4 +444,21 @@ export function TenderWorkspaceView({
       ) : null}
     </div>
   );
+}
+
+const SECTIONS = ["overview", "items", "documents", "shipping", "bid", "brief"] as const;
+type WorkspaceSection = (typeof SECTIONS)[number];
+const SECTION_LABELS: Record<WorkspaceSection, { en: string; fr: string }> = {
+  overview: { en: "Overview", fr: "Vue d'ensemble" },
+  items: { en: "Items & figures", fr: "Articles et chiffres" },
+  documents: { en: "Documents & AI", fr: "Documents et IA" },
+  shipping: { en: "Suppliers & shipping", fr: "Fournisseurs et transport" },
+  bid: { en: "Bid file", fr: "Dossier d'offre" },
+  brief: { en: "Executive brief", fr: "Note de synthèse" },
+};
+
+function readSection(): WorkspaceSection {
+  if (typeof window === "undefined") return "overview";
+  const value = new URLSearchParams(window.location.search).get("wtab");
+  return SECTIONS.find((id) => id === value) ?? "overview";
 }
