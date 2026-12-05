@@ -195,8 +195,9 @@ export function ExecutiveBriefPanel({ tenderId, buyerCountry, refreshKey, onData
   const quadrantItems = (quadrant: ExecBriefQuadrant) => {
     const bullets = visibleBullets
       .filter((b) => b.quadrant === quadrant)
-      .map((b) => (
-        <li key={b.id} className="space-y-1.5 text-sm" data-testid={`swot-point-${b.code}`}>
+      // shortcut: open-item points share code and cited version, so their id repeats; hiding one hides all of them.
+      .map((b, index) => (
+        <li key={`${b.id}-${index}`} className="space-y-1.5 text-sm" data-testid={`swot-point-${b.code}`}>
           <p className="text-foreground">{bulletText(b)}</p>
           <div className="flex flex-wrap items-center gap-2">
             <CitationChip label={b.citation.label} kind={t(`brief.kind.${b.citation.kind}`)} page={b.citation.page} quote={b.citation.quote} />
