@@ -1,14 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { buildCoreApiHeaders, getAiWorkerBaseUrl, getCoreApiBaseUrl, proxyCoreApiJson } from "@/lib/coreApi";
-import { indexDocumentForQa } from "@/lib/documentIndex";
+import { type NextRequest, NextResponse } from "next/server";
+import { buildCoreApiHeaders, getCoreApiBaseUrl } from "@/lib/coreApi";
+import { fail, intakeStoredDocument } from "@/lib/documentIntake";
 
 export const dynamic = "force-dynamic";
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
-const AI_TIMEOUT_MS = 30_000;
-
-const fail = (status: number, code: string, message: string) =>
-  NextResponse.json({ detail: { code, message } }, { status });
 
 /** Stores the user's tender document in core-api, has the AI worker read items, and stores those with citations. */
 export async function POST(
@@ -39,38 +35,5 @@ export async function POST(
   }
   const doc = await uploaded.json().catch(() => null);
   if (!uploaded.ok) return NextResponse.json(doc ?? {}, { status: uploaded.status });
-
-  const summary = {
-    document_id: doc.document_id,
-    filename: doc.filename,
-    sha256: doc.sha256,
-    text_source: doc.text_source,
-    indexing: await indexDocumentForQa(tenderId, doc.document_id),
-  };
-  if (doc.items_extracted > 0) {
-    return NextResponse.json({ ...summary, items_created: doc.items_extracted, already_extracted: true, provider: null });
-  }
-
-  const read = await proxyCoreApiJson("/extract/items", {
-    method: "POST",
-    baseUrl: getAiWorkerBaseUrl(),
-    timeoutMs: AI_TIMEOUT_MS,
-    body: { document_version_id: doc.document_version_id, source_pages: doc.pages },
-  });
-  if (!read.ok) return fail(502, "AI_UNAVAILABLE", "The document is saved, but its items could not be read.");
-  const extraction = await read.json();
-
-  const stored = await proxyCoreApiJson(`${base}/${encodeURIComponent(doc.document_id)}/items`, {
-    method: "POST",
-    body: { items: extraction.items, provider: extraction.provider },
-    timeoutMs: 20_000,
-  });
-  if (!stored.ok) return stored;
-  const result = await stored.json();
-  return NextResponse.json({
-    ...summary,
-    items_created: result.items_created,
-    already_extracted: result.already_extracted,
-    provider: extraction.provider,
-  });
+  return intakeStoredDocument(tenderId, base, doc);
 }
