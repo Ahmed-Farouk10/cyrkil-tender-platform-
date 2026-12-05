@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
+const SupplyRouteMap = dynamic(() => import("@/components/charts/SupplyRouteMap").then((m) => m.SupplyRouteMap));
 import { ExternalTextLink } from "@/components/tender/NoticeFacts";
 import { ProvenanceLabel } from "@/components/tender/ProvenanceLabel";
 import { Button, Dialog, EmptyState, Field, Input, Panel, Select, Skeleton, StatusBadge } from "@/components/ui";
@@ -612,6 +614,7 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
   const [reqLabel, setReqLabel] = useState("");
   const [reqUrl, setReqUrl] = useState("");
   const [routing, setRouting] = useState<SupplyOptionItem | null>(null);
+  const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -703,6 +706,7 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
               </div>
             </div>
             <p className="text-xs text-muted" data-testid="duty-scope">{supply.duty_scope}</p>
+            {options.length > 0 ? <SupplyRouteMap options={options} selected={selectedRoute} onSelect={setSelectedRoute} /> : null}
             {options.length === 0 ? (
               <EmptyState title={fr ? "Aucune option" : "No supply options yet"} />
             ) : (
@@ -724,7 +728,7 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
                       <tr key={row.option.id} data-testid="supply-option-row">
                         <td className="py-2 pr-3 text-right tabular-nums">{row.rank ?? "—"}</td>
                         <td className="py-2 pr-3 [overflow-wrap:anywhere]">
-                          {row.option.label}
+                          <Button variant="ghost" size="sm" aria-pressed={selectedRoute === row.option.id} onClick={() => setSelectedRoute(row.option.id)}>{row.option.label}</Button>
                           <span className="block text-xs text-muted">{row.option.origin_country} · {row.option.currency}</span>
                           {row.option.quote_ref ? (
                             <span className="block font-mono text-xs text-muted">{`${fr ? "Réf. offre" : "Quote ref"} ${row.option.quote_ref}`}</span>
