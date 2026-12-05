@@ -69,9 +69,10 @@ export function ExecutiveBriefPanel({ tenderId, buyerCountry, refreshKey, onData
   // Confirmed signals' countries, read from the early-signal feed. Null until read, so the brief is not loaded with a
   // context still being built. If the feed fails this becomes an empty list, which can flip an approved brief to
   // NEEDS_REAPPROVAL until the feed answers again.
-  const [signalCountries, setSignalCountries] = useState<ExecBriefContext["signal_countries"] | null>(null);
+  // Start with no signal countries so the brief loads at once; the World Bank feed can take ~30 s and only adds bullets.
+  const [signalCountries, setSignalCountries] = useState<ExecBriefContext["signal_countries"]>([]);
   const context = useMemo<ExecBriefContext | null>(
-    () => (signalCountries === null ? null : { registry: registryContext(buyerCountry), signal_countries: signalCountries }),
+    () => ({ registry: registryContext(buyerCountry), signal_countries: signalCountries }),
     [buyerCountry, signalCountries]
   );
   const [loadFailed, setLoadFailed] = useState(false);
