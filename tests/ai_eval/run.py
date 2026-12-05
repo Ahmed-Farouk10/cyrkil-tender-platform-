@@ -217,6 +217,10 @@ def evaluate(
         "embedding": embedding_status,
         "best_score": best,
         "retrieved_pages": [fixture["by_id"][cid]["page"] for cid in fused],
+        "retrieved_spans": [
+            {"page": fixture["by_id"][cid]["page"], "text": fixture["by_id"][cid]["text"]}
+            for cid in fused
+        ],
         "answered_by": None,
         "error": None,
         "kept": 0,
@@ -274,6 +278,8 @@ def evaluate(
         "kept": len(verification.kept),
         "dropped": verification.dropped,
         "shown": shown,
+        # The Documents panel suppresses claims when the final status is abstained.
+        "ui_shown": shown if composed.status != "ABSTAINED" else [],
         # Re-checking what is shown must reject nothing: the verifier already ran on it.
         "shown_verify_failures": verify_claims(verification.kept, retrieved).dropped,
     }

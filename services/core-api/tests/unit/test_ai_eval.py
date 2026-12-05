@@ -100,6 +100,23 @@ def test_aggregate_abstention_precision_recall_and_retrieval_recall() -> None:
     assert result["retrieval_recall"]["3"] == 1.0
 
 
+def test_exact_span_recall_distinguishes_page_from_evidence() -> None:
+    row = _row(retrieved_spans=[
+        {"page": 2, "text": "A different passage on the same page"},
+        {"page": 2, "text": "Maximum value: 900,000 Euro"},
+    ])
+    result = metrics.aggregate([row])
+    assert result["retrieval_recall"]["1"] == 1.0
+    assert result["exact_span_recall"] == {"1": 0.0, "3": 1.0, "8": 1.0}
+
+
+def test_ui_visibility_is_separate_from_historical_claim_count() -> None:
+    row = _row(answerable=False, expected=None, status="ABSTAINED", ui_shown=[])
+    result = metrics.aggregate([row])
+    assert result["hallucination"]["shown_claims"] == 1
+    assert result["ui_visibility"]["shown_claims"] == 0
+
+
 def test_gold_labels_are_well_formed_and_the_unanswerable_share_is_at_least_thirty_percent() -> None:
     gold = [json.loads(line) for line in (EVAL / "gold.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     assert gold[0] == {"_header": "Gold labels written from the documents; reviewed by the owner on 2026-12-04."}

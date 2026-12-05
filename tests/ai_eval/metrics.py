@@ -112,4 +112,25 @@ def aggregate(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             )
             for k in K_VALUES
         },
+        "exact_span_recall": {
+            str(k): _rate(
+                sum(
+                    1 for row, _ in answerable
+                    if any(
+                        span["page"] == row["expected"]["page"]
+                        and _normal(row["expected"]["quote_contains"]) in _normal(span["text"])
+                        for span in row.get("retrieved_spans", [])[:k]
+                    )
+                ),
+                len(answerable),
+            )
+            for k in K_VALUES
+        },
+        "ui_visibility": {
+            "shown_claims": sum(len(row.get("ui_shown", [])) for row, _ in scored),
+            "unanswerable_shown_claims": sum(len(row.get("ui_shown", [])) for row, _ in unanswerable),
+            "abstentions_with_shown_claims": sum(
+                bool(row.get("ui_shown", [])) for row, _ in scored if row["status"] == ABSTAINED
+            ),
+        },
     }
