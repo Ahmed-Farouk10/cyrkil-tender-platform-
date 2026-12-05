@@ -257,6 +257,9 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 | `SESSION_SECRET` | **Sensitive** session signing key, the only one (`openssl rand -hex 32`); required when sign-in is on, otherwise the app answers `503`. Changing it ends every session |
 | `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | API/test login, acts as the signatory `admin`; use a new strong password (`503` on Vercel if no sign-in variable is set) |
 | `AI_PROVIDER` | `offline_fixture` (HS matching returns `NEEDS_REVIEW`; translation returns `NOT_TRANSLATED_OFFLINE_FIXTURE`) |
+| `AI_FALLBACK_PROVIDER` | Optional provider name or ordered comma-separated list, for example `groq,gemini` with `AI_PROVIDER=cloudflare`. Cloudflare continues to produce embeddings. |
+| `GROQ_API_KEYS` | Sensitive, comma-separated Groq API keys. The worker skips keys on cooldown after HTTP 401 or 429 and honors `Retry-After` when supplied. |
+| `GROQ_MODEL` | Defaults to `openai/gpt-oss-120b`, the [Groq-recommended replacement](https://console.groq.com/docs/deprecations) for Llama 3.3 70B on free and developer tiers. |
 | `SAM_GOV_API_KEY` | Optional; required for `SAM_GOV` live portal search/import (otherwise `SAM_GOV` shows as unavailable; `TED_EU`, `BOAMP_FR`, `WORLD_BANK` need no key) |
 | `OUTBOX_WEBHOOK_URL` | Slack incoming webhook (or compatible); unset = delivery disabled |
 | `OUTBOX_DISPATCH_TOKEN` | random string, 32+ chars (web -> core-api dispatch) |
