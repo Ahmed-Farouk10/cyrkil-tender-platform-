@@ -136,7 +136,7 @@ class SupplierRepository:
         lei_or_reg_number: str | None,
         sanctions_screening_status: str,
         cert_codes: list[str],
-        cert_expires_at: date,
+        cert_expires_at: date | None,
     ) -> tuple[Supplier, SupplierEvaluation, list[str]] | None:
         """Create a Supplier, SupplierCertificate rows, and SupplierEvaluation on the active version."""
         await set_tenant_context(session, tenant_id)
@@ -208,22 +208,31 @@ class SupplierRepository:
                 days=active_version.bid_validity_days
             )
 
-        gap_reasons: list[str] = []
+        # hard: a gap that makes the supplier NON_COMPLIANT. review: declared but unverified, so NEEDS_REVIEW.
+        hard: list[str] = []
+        review: list[str] = []
         if sanctions_screening_status in ("FLAGGED", "BLOCKED"):
-            gap_reasons.append(f"Sanctions screening status is {sanctions_screening_status}.")
+            hard.append(f"Sanctions screening status is {sanctions_screening_status}.")
 
         required_certs = [str(c) for c in (boq_item.required_certs_json or [])]
-        # Typed certificates are unverified, so (as on addendum re-evaluation) none satisfies a requirement.
+        # Typed certificates are unverified, so none satisfies a requirement; a declared one needs review.
         for req in required_certs:
-            note = " (declared, not yet verified)" if req in cleaned_codes else ""
-            gap_reasons.append(f"Missing required certificate: {req}{note}.")
+            if req in cleaned_codes:
+                review.append(f"Missing required certificate: {req} (declared, not yet verified).")
+            else:
+                hard.append(f"Missing required certificate: {req}.")
+        for code in cleaned_codes:
+            if code not in required_certs:
+                review.append(f"Declared certificate {code} is not yet verified.")
 
         if cleaned_codes and validity_end_date is not None and cert_expires_at < validity_end_date:
-            gap_reasons.append(
+            hard.append(
                 f"Certificates expire ({cert_expires_at}) before bid validity end ({validity_end_date})."
             )
 
-        compliance_status = "NON_COMPLIANT" if gap_reasons else "COMPLIANT"
+        gap_reasons = hard + review
+        # A supplier's own declaration is never COMPLIANT (SEC-07).
+        compliance_status = "NON_COMPLIANT" if hard else "NEEDS_REVIEW" if review else "COMPLIANT"
 
         evaluation = SupplierEvaluation(
             id=uuid4(),
