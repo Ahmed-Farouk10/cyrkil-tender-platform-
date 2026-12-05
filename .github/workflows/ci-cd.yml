@@ -142,6 +142,21 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test
+      # OWASP ZAP baseline against the running e2e stack. Report only at first: findings are uploaded
+      # and the step never fails the job; move to a blocking gate once the baseline is triaged.
+      - name: OWASP ZAP baseline (report only)
+        continue-on-error: true
+        run: |
+          mkdir -p zap-out && chmod 777 zap-out
+          docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:2.16.1 \
+            zap-baseline.py -t http://127.0.0.1:3000/login -r zap-baseline.html -w zap-baseline.md -I
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline
+          path: zap-out
+          retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -175,6 +190,18 @@ jobs:
             (cd services/$svc && uv export --no-hashes --no-emit-project --format requirements-txt > /tmp/req-$svc.txt)
             uvx pip-audit --strict -r /tmp/req-$svc.txt
           done
+
+  # Trivy filesystem scan (vulnerabilities, secrets, misconfiguration). Report only at first: the job
+  # never fails the workflow; set --exit-code 1 and drop continue-on-error once findings are triaged.
+  trivy-fs:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem scan (report only)
+        run: |
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.58.1 fs \
+            --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 0 /repo
 
   # ---------------------------------------------------------------------------------------------
   # Future Work — Phase 2 Cloud Deployment. Never runs on push/PR: requires a manual
