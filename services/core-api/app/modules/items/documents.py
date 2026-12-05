@@ -4,6 +4,7 @@ Pages with no text layer, and images, are read by OCR (RapidOCR, ONNX models shi
 no LLM). OCR text is marked as such so everything read from it stays NEEDS_REVIEW.
 """
 
+import logging
 import threading
 import time
 import zipfile
@@ -115,10 +116,13 @@ def _ocr_lines(image: Image.Image) -> str:
     with _ocr_lock:
         if _ocr_engine is None:
             try:
-                from rapidocr_onnxruntime import RapidOCR  # heavy import: only when a scan arrives
+                from rapidocr_onnxruntime import (
+                    RapidOCR,  # heavy import: only when a scan arrives
+                )
 
                 _ocr_engine = RapidOCR()
             except Exception as exc:  # a missing system library is the server's fault, not the file's
+                logging.getLogger("cyrkil.ocr").exception("ocr_engine_unavailable")
                 raise reject(503, "OCR_UNAVAILABLE", "The OCR reader is not available on this server.") from exc
         result, _ = _ocr_engine(image.convert("RGB"))
     return "\n".join(str(line[1]).strip() for line in result or [] if str(line[1]).strip())

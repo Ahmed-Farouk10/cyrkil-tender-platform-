@@ -19,6 +19,8 @@ dependencies = [
     "typst==0.15.2",
     "pypdfium2==5.15.2",
     "rapidocr-onnxruntime==1.4.4",
+    # Headless OpenCV: Vercel has no libGL, which the full opencv-python needs.
+    "opencv-python-headless>=4.8",
 ]
 
 [project.optional-dependencies]
@@ -33,3 +35,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
+
+[tool.uv]
+# rapidocr pulls opencv-python (needs libGL); opencv-python-headless provides the same cv2 module without it.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
