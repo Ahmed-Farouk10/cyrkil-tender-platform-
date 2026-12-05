@@ -14,7 +14,7 @@ _URL = f"/api/v1/tenders/{TENDER_SEED_ID}/suppliers"
 
 def _supplier(**overrides: object) -> dict[str, object]:
     body: dict[str, object] = {
-        "legal_name": f"Declared Pumps {uuid4().hex[:6]}",
+        "legal_name": f"TEST-Declared Pumps {uuid4().hex[:6]}",
         "supplier_role": "FACTORY",
         "origin_country": "DE",
         "sanctions_screening_status": "CLEAR",
