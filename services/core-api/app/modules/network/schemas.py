@@ -1,4 +1,5 @@
 """Read-only relationships and the stored records behind every figure."""
+
 from typing import Literal
 from pydantic import BaseModel, Field
 
@@ -59,3 +60,13 @@ class NetworkDetail(BaseModel):
     metrics: list[NetworkMetric]
     records: list[NetworkRecord]
     truncated: bool
+
+
+class CountryCount(BaseModel):
+    country: str
+    open_tenders: int
+
+
+class CountryCountsResponse(BaseModel):
+    countries: list[CountryCount]
+    record_count: int

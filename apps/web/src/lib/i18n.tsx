@@ -13,6 +13,8 @@ import type { Locale } from "@/lib/types";
 
 const MESSAGES: Record<Locale, Record<string, string>> = {
   en: {
+    "map.record": "record",
+    "route.hint": "Select an option to highlight its recorded route. Locations without coordinates are listed below.",
     "nav.network": "Network",
     "network.title": "Network",
     "network.description": "Explore relationships in recorded tenders and awards. Names are grouped as recorded; legal identities are not inferred.",
@@ -775,6 +777,8 @@ const MESSAGES: Record<Locale, Record<string, string>> = {
     "brief.code.THREAT_LEAD_TIME_EXCEEDS_CLOSING": "Door-to-door lead time for {option} is {lead_days} days; {days_left} days remain to closing.",
   },
   fr: {
+    "map.record": "enregistrement",
+    "route.hint": "Sélectionnez une option pour mettre son trajet en évidence. Les lieux sans coordonnées sont listés ci-dessous.",
     "nav.network": "Réseau",
     "network.title": "Réseau",
     "network.description": "Explorez les liens entre les appels d’offres et les attributions enregistrés. Les noms sont regroupés tels quels ; les identités juridiques ne sont pas déduites.",

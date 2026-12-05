@@ -2,12 +2,12 @@
 import { WorldMap } from "./WorldMap";
 import { useI18n } from "@/lib/i18n";
 import { coverageLevel, sourcesForCountry } from "@/lib/sourceRegistry";
-import type { TenderSummaryItem } from "@/lib/types";
-export function CountryCoverageMap({ records, onSelect }: { records: TenderSummaryItem[] | null; onSelect: (code: string) => void }) {
+import type { CountryCounts } from "@/lib/network";
+export function CountryCoverageMap({ records, onSelect }: { records: CountryCounts | null; onSelect: (code: string) => void }) {
   const { t } = useI18n();
-  const count = (code: string) => records === null ? t("map.notRecorded") : String(records.filter((r) => r.buyer_country === code && r.notice_status === "OPEN").length);
+  const count = (code: string) => records === null ? t("map.notRecorded") : String(records.countries.find((r) => r.country === code)?.open_tenders ?? 0);
   return <div className="space-y-3">
-    <WorldMap scope={`${t("map.scope")}, ${t("map.allDates")}, ${records === null ? t("map.notRecorded") : records.length} ${t("map.records")}`}
+    <WorldMap scope={`${t("map.scope")}, ${t("map.allDates")}, ${records === null ? t("map.notRecorded") : records.record_count} ${t(records?.record_count === 1 ? "map.record" : "map.records")}`}
       onSelect={onSelect} colour={(code) => ({ NATIONAL: "var(--color-success)", PARTIAL: "var(--color-caution)", NONE: "var(--color-border-strong)" })[coverageLevel(code)]}
       describe={(code) => `${t(`map.${coverageLevel(code)}`)} · ${sourcesForCountry(code).filter((s) => s.portal).map((s) => s.name).join(", ") || t("map.noSources")} · ${t("map.open")}: ${count(code)}`} />
     <ul className="flex flex-wrap gap-4 text-sm" aria-label={t("map.legend")}>

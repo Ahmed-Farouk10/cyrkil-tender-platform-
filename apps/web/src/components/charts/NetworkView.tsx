@@ -1,5 +1,5 @@
 "use client";
-import dynamic from "next/dynamic";
+import { RelationshipGraph } from "./RelationshipGraph";
 import { useEffect, useState } from "react";
 import { Button, DataTable, Dialog, Drawer, EmptyState, Field, Input, PageHeader, Panel, Select, Skeleton, StatusBadge } from "@/components/ui";
 import { getNetwork, getNetworkNode } from "@/lib/bffClient";
@@ -8,7 +8,6 @@ import { useRegionNames } from "@/lib/useRegionNames";
 import { COUNTRY_CODES } from "@/lib/sourceRegistry";
 import { formatMoney } from "@/lib/format";
 import type { NetworkDetail, NetworkGraph, NetworkNode, NetworkRecord } from "@/lib/network";
-const RelationshipGraph = dynamic(() => import("./RelationshipGraph").then((m) => m.RelationshipGraph), { ssr: false });
 
 function Records({ records }: { records: NetworkRecord[] }) {
   const { locale, t } = useI18n();
@@ -46,7 +45,7 @@ export function NetworkView() {
     if (node) getNetworkNode(node.id, query).then((value) => { if (active) setDetail(value); }).catch(() => { if (active) setDetailFailed(true); });
     return () => { active = false; };
   }, [node, query]);
-  const scope = `${t("map.scope")}, ${t("map.allDates")}, ${graph?.record_count ?? t("map.notRecorded")} ${t("map.records")}`;
+  const scope = `${t("map.scope")}, ${t("map.allDates")}, ${graph?.record_count ?? t("map.notRecorded")} ${t(graph?.record_count === 1 ? "map.record" : "map.records")}`;
   return <div className="space-y-6" data-testid="network-view">
     <PageHeader title={t("network.title")} description={t("network.description")} />
     <Panel><form className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); const p = new URLSearchParams(); for (const [k, v] of Object.entries(filters)) if (v.trim()) p.set(k, v.trim()); setQuery(p.toString()); setAttempt((n) => n + 1); }}>

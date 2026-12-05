@@ -11,14 +11,14 @@ export function SupplyRouteMap({ options, selected, onSelect }: { options: Ranke
   const { locale, t } = useI18n();
   const rows = options.flatMap((o) => o.option.route_legs.map((leg) => ({ ...leg, option: o.option.label, id: `${o.option.id}-${leg.seq}`, a: portPoint(leg.from_point), b: portPoint(leg.to_point) })));
   return <div className="space-y-3" data-testid="supply-route-map">
-    <WorldMap scope={`${t("map.scope")}, ${t("map.allDates")}, ${options.length} ${t("map.records")}`}>
-      {options.flatMap((row, index) => row.option.route_legs.map((leg) => {
+    <WorldMap scope={`${t("map.scope")}, ${t("map.allDates")}, 1 ${t("map.record")}`} hint={t("route.hint")} focusPoints={rows.flatMap((r) => r.a && r.b ? [r.a, r.b] : [])}>
+      {(unit) => options.flatMap((row, index) => row.option.route_legs.map((leg) => {
         const a = portPoint(leg.from_point), b = portPoint(leg.to_point); if (!a || !b) return null;
         const active = selected === null || selected === row.option.id;
         const position = projection(a);
         return <g key={`${row.option.id}-${leg.seq}`} opacity={active ? 1 : 0.25}>
           <path d={path({ type: "LineString", coordinates: [a, b] }) ?? ""} fill="none" stroke={colours[index % colours.length]} strokeWidth={selected === row.option.id ? 4 : 2} vectorEffect="non-scaling-stroke"><title>{`${row.option.label}: ${leg.from_point} → ${leg.to_point}, ${t(`route.${leg.mode}`)}, ${leg.transit_days} ${t("route.days")}`}</title></path>
-          {position ? <text x={position[0]} y={position[1] - 5} fill="var(--color-foreground)" fontSize={12}>{`${t(`route.${leg.mode}`)} · ${leg.transit_days} ${t("route.days")}`}</text> : null}
+          {position ? <text x={position[0]} y={position[1] - 8 * unit} fill="var(--color-foreground)" fontSize={12 * unit}>{`${t(`route.${leg.mode}`)} · ${leg.transit_days} ${t("route.days")}`}</text> : null}
         </g>;
       }))}
     </WorldMap>

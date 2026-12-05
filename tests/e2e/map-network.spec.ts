@@ -34,5 +34,6 @@ test("network buyer node opens its sourced panel", async ({ page }) => {
   await expect(page.getByTestId("network-detail")).toContainText(node.label);
   await page.getByRole("button", { name: /Source records.*1/ }).click();
   await expect(page.getByTestId("network-source-records")).toContainText(record.label);
+  expect(m.notFound).toEqual([]);
   expectClean(m);
 });
