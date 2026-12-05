@@ -13,12 +13,14 @@ test("seed items, upload a document, review the citations and confirm an item", 
   const drawer = page.getByTestId("item-drawer");
 
   await test.step("the seed tender shows its item", async () => {
-    await page.goto(`/?view=workspace&tender=${SEED_TENDER_ID}&wtab=items`);
+    // The delivery place is part of the readiness facts on the Overview tab.
+    await page.goto(`/?view=workspace&tender=${SEED_TENDER_ID}&wtab=overview`);
+    await expect(page.getByTestId("delivery-place")).toBeVisible();
+    await page.getByTestId("workspace-tab-items").click();
     const seed = panel.getByTestId("item-row-SEED");
     await expect(seed).toContainText("LOT1-ITEM-01");
     await expect(seed).toContainText("45");
     await expect(seed).toContainText("ISO 9001:2015");
-    await expect(page.getByTestId("delivery-place")).toBeVisible();
   });
 
   await test.step("a TXT document yields items waiting for review", async () => {
