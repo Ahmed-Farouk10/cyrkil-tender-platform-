@@ -122,7 +122,8 @@ export function DataTable<T>({
     </table>
   );
 
-  if (!maxHeight) return table;
+  // Wide tables scroll inside their panel instead of spilling past its edge.
+  if (!maxHeight) return <div className="relative max-w-full overflow-x-auto">{table}</div>;
   return (
     <div
       role="region"
