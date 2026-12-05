@@ -39,7 +39,8 @@ def test_wrong_secret_is_401(secret_set: None) -> None:
 def test_right_secret_passes_the_gate(secret_set: None) -> None:
     with TestClient(app) as client:
         resp = client.get("/api/v1/tenders", headers={**FORGED_IDENTITY, SECRET_HEADER: SECRET})
-    assert resp.status_code not in (401, 403), resp.text
+    # Exactly 200: a 5xx from a broken handler must not count as "the gate let it through".
+    assert resp.status_code == 200, resp.text
 
 
 def test_metrics_needs_the_secret_and_health_stays_open(secret_set: None) -> None:

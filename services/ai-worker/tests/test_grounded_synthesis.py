@@ -1,4 +1,4 @@
-"""Unit tests for zero-hallucination grounded synthesis (/ask-grounded)."""
+"""Unit tests for grounded synthesis (/ask-grounded)."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 

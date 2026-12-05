@@ -886,7 +886,7 @@ class CloudflareWorkersAIProvider(LLMProvider):
             for n in request.notices[:8]
         )
         system_prompt = (
-            "You are a zero-hallucination public procurement analyst. "
+            "You are a public procurement analyst. Answer only from the quoted passages. "
             "Answer ONLY using the exact notices provided below. "
             "Format cleanly in plain text (NO markdown ** bold asterisks): "
             "Line 1: a concise 1-sentence executive summary of matching open tenders. "

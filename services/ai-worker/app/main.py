@@ -123,7 +123,7 @@ async def ask_grounded(
     payload: GroundedAskRequest,
     provider: LLMProvider = Depends(get_llm_provider),
 ) -> GroundedAskResponse:
-    """Answer a procurement question strictly from supplied live notices with zero hallucination."""
+    """Answer a procurement question strictly from supplied live notices; unsupported claims are dropped by the verifier."""
     if not payload.notices:
         answer, cited, rejected, status = verify_grounded_answer("", [])
         return GroundedAskResponse(

@@ -23,9 +23,9 @@ Status: **Live** means the route exists today. **Planned** means the phase named
 | Bid / no-bid | none | Nothing. The decision is a human act | An `AUTHORIZED_SIGNATORY` records BID or NO_BID; the record is append-only | Live (P8) |
 | Shipping, origin, requirement checks | none | Nothing. Rules are deterministic | Requirement status is set by a person from the official source | Live (P9) |
 
-## Zero-hallucination contract
+## Grounding contract
 
-Live from P15 and enforced before any AI answer is shown or stored. The grounded Q&A answer is shown only after
+Live from P15. The verifier runs before any AI answer is shown or stored. It is a measured control, not a guarantee. The grounded Q&A answer is shown only after
 `verify_claims` (`services/core-api/app/modules/document_qa/verifier.py`) has checked it.
 
 1. **Verifier.** `verify_claims` checks every claim against the retrieved source text, not against the model's own
@@ -50,7 +50,26 @@ Live from P15 and enforced before any AI answer is shown or stored. The grounded
 Each rule above has a unit test per drop rule, and an end-to-end test runs the offline fixture provider with a
 fabricated claim, which must be dropped.
 
+## Measured result
+
+Replay of `tests/ai_eval/` on the recorded run in `apps/web/src/content/ai-eval/results.json` (39 questions: 27
+answerable, 12 unanswerable; 6 fixture notices):
+
+- Claims shown: 26. Claims that failed verification: 0.
+- Unanswerable questions abstained on: 12 of 12.
+- Answer recall: 16 of 27 answerable questions passed (0.59).
+- Citation accuracy: 17 of 25 checked claims correct (0.68).
+
+These figures describe one replay on this fixture set. They do not show that the system never produces an unsupported
+statement.
+
 ## Known limits
+
+- The verifier checks that a quote is in the source and that its numbers, codes and capitalised names appear in it. It
+  cannot establish that lowercase wording, negation or scope follows from the quote. A lowercase label can pass the
+  token check (`unans-04` shows a case where it let an answer through; see `.claude/orchestration/RAG_REVIEW.md`).
+- Abstention is decided by the token and rank gates. A quote that matches the words of a question but not its entity,
+  lot or field is not rejected by the verifier.
 
 - The static scan does not see dynamic imports (`importlib`, `__import__`). Review covers those.
 - The scan checks the deterministic modules only. `app/main.py` and `app/core/ai_client.py` are intentionally outside it.
