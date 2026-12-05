@@ -101,7 +101,7 @@ async def test_upload_version_review_provenance_and_brief(client: AsyncClient) -
         assert await session.get(TenderSectorField, UUID(power["id"])) is None
 
     rival = {**headers(), "X-Tenant-ID": str(TENANT_RIVAL_ID)}
-    assert (await client.get(f"{SECTOR}/{power['id']}/source", headers=rival)).status_code == 404
+    assert (await client.get(f"{SECTOR}/{power['id']}/source", headers=rival)).status_code == 403
 
 
 @pytest.mark.asyncio

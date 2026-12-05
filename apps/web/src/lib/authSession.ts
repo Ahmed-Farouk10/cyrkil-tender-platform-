@@ -9,6 +9,8 @@ export interface SessionUserPayload {
   username: string;
   name: string;
   role: string;
+  /** Must equal the user's current session_version in core-api, else the session is revoked. */
+  sv: number;
 }
 
 // A Map, so a username such as "constructor" cannot hit an object prototype.
@@ -78,16 +80,16 @@ export function isAuthConfigured(): boolean {
 }
 
 /**
- * Session signing key. It needs a server-only secret: DEMO_USER_PASSWORDS alone is not enough,
- * since a lone user would know the whole key and could sign a session for anyone.
- * Every credential is mixed in, so changing any of them ends all sessions.
+ * Session signing key: SESSION_SECRET only. Passwords never sign sessions, and a missing key
+ * fails closed (see sessionSigningMissing), so rotating a password does not touch sessions.
  */
 export function getSessionSecret(): string | null {
-  const explicit = cleanEnv(process.env.SESSION_SECRET);
-  const bff = cleanEnv(process.env.CYRKIL_BFF_SECRET);
-  const basic = getConfiguredAuth();
-  if (!explicit && !bff && !basic) return null;
-  return JSON.stringify([explicit, bff, basic, cleanEnv(process.env.DEMO_USER_PASSWORDS)]);
+  return cleanEnv(process.env.SESSION_SECRET) ?? null;
+}
+
+/** Auth is on but no signing key is set: the app must refuse to serve, not sign with a guess. */
+export function sessionSigningMissing(): boolean {
+  return isAuthConfigured() && !getSessionSecret();
 }
 
 export function safeEqual(a: string, b: string): boolean {
@@ -205,7 +207,7 @@ export async function createSessionToken(
   const secret = getSessionSecret();
   if (!secret) throw new Error("No session signing secret is configured");
   const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
-  const payload = `v2.${exp}.${toBase64Url(JSON.stringify(user))}`;
+  const payload = `v3.${exp}.${toBase64Url(JSON.stringify(user))}`;
   return `${payload}.${await signPayload(payload, secret)}`;
 }
 
@@ -214,7 +216,7 @@ export async function verifySessionToken(
 ): Promise<SessionUserPayload | null> {
   const parts = token?.split(".") ?? [];
   const secret = getSessionSecret();
-  if (!secret || parts.length !== 4 || parts[0] !== "v2") return null;
+  if (!secret || parts.length !== 4 || parts[0] !== "v3") return null;
 
   const exp = Number(parts[1]);
   if (!Number.isInteger(exp) || exp <= Math.floor(Date.now() / 1000)) return null;
@@ -224,19 +226,20 @@ export async function verifySessionToken(
 
   try {
     const parsed = JSON.parse(fromBase64Url(parts[2]) ?? "") as Partial<SessionUserPayload>;
-    const { id, username, name, role } = parsed;
+    const { id, username, name, role, sv } = parsed;
     return typeof id === "string" &&
       typeof username === "string" &&
       typeof name === "string" &&
-      typeof role === "string"
-      ? { id, username, name, role }
+      typeof role === "string" &&
+      Number.isInteger(sv)
+      ? { id, username, name, role, sv: sv as number }
       : null;
   } catch {
     return null;
   }
 }
 
-function toActor({ id, username, name, role }: SessionUserPayload): DemoActor {
+export function toActor({ id, username, name, role }: SessionUserPayload): DemoActor {
   const title = Object.values(DEMO_ACTORS).find((a) => a.role === role)?.title ?? role;
   return { key: username, id, name, role, title };
 }

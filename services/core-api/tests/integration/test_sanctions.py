@@ -52,7 +52,7 @@ async def test_linked_screening_and_signatory_review_are_idempotent_and_audited(
         assert screening["decision"] is None
         assert (await client.post(path, headers=headers)).json() == screening
         assert (await client.get(path, headers=headers)).json() == screening
-        assert (await client.get(path, headers={**headers, "X-Tenant-ID": str(uuid4())})).status_code == 404
+        assert (await client.get(path, headers={**headers, "X-Tenant-ID": str(uuid4())})).status_code == 403
 
         body = {"screening_id": screening["id"], "decision": "CONFIRMED_MATCH", "note": "Verified listing evidence."}
         rejected = await client.post(f"{path}/review", headers={**headers, "X-Actor-Role": "ADMIN"}, json=body)

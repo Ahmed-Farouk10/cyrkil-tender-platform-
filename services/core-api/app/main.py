@@ -3,14 +3,16 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 
 from app.core.ai_client import AiWorkerClient
+from app.core.identity import require_known_identity
 from app.core.logging import configure_logging
 from app.core.middleware import RateLimitMiddleware, RequestIdMiddleware, configure_cors
+from app.core.service_auth import BffSecretMiddleware
 from app.db.session import AsyncSessionLocal, engine
 from app.modules.alerts.router import router as alerts_router
 from app.modules.analytics.router import router as analytics_router
@@ -56,11 +58,17 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     """Build and configure the FastAPI application."""
-    application = FastAPI(title="CYRKIL Core API", version="0.1.0", lifespan=lifespan)
+    application = FastAPI(
+        title="CYRKIL Core API",
+        version="0.1.0",
+        lifespan=lifespan,
+        dependencies=[Depends(require_known_identity)],
+    )
 
     configure_cors(application)
     application.add_middleware(RateLimitMiddleware)
     application.add_middleware(RequestIdMiddleware)
+    application.add_middleware(BffSecretMiddleware)  # added last, so it runs first
 
     @application.get("/healthz")
     async def healthz() -> dict[str, str]:

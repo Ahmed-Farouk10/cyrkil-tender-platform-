@@ -11,7 +11,7 @@ import {
   takeLoginAttempt,
   type SessionUserPayload,
 } from "@/lib/authSession";
-import { getCoreApiBaseUrl } from "@/lib/coreApi";
+import { fetchSessionVersion, getCoreApiBaseUrl } from "@/lib/coreApi";
 import { DEFAULT_TENANT_ID, DEMO_ACTORS } from "@/lib/demoConfig";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ interface VerifiedUserPayload {
 async function verifyDbUser(
   username: string,
   password: string
-): Promise<SessionUserPayload | null | "unavailable"> {
+): Promise<Omit<SessionUserPayload, "sv"> | null | "unavailable"> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json",
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const envKey = matchEnvCredentials(username, password);
   const actor = envKey ? DEMO_ACTORS[envKey] : null;
-  const user: SessionUserPayload | null | "unavailable" = actor
+  const user: Omit<SessionUserPayload, "sv"> | null | "unavailable" = actor
     ? { id: actor.id, username: actor.key, name: actor.name, role: actor.role }
     : await verifyDbUser(username, password);
   if (user === "unavailable") {
@@ -101,10 +101,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!user) {
     return fail("Invalid username or password.", 401);
   }
+  const sv = await fetchSessionVersion(user.id);
+  if (sv === null) {
+    return fail("The database is starting. Try again in a few seconds.", 503);
+  }
   clearLoginAttempts(attemptKey);
 
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(SESSION_COOKIE_NAME, await createSessionToken(user), {
+  response.cookies.set(SESSION_COOKIE_NAME, await createSessionToken({ ...user, sv }), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

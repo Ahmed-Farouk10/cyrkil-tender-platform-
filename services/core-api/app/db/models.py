@@ -50,6 +50,8 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(Text, nullable=False)
     email: Mapped[str] = mapped_column(Text, nullable=False)
     role: Mapped[str] = mapped_column(Text, nullable=False)
+    # Bumped to end every session of this user at once (revocation).
+    session_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
 
 
 class Buyer(Base):
@@ -339,6 +341,7 @@ class BidSection(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, default="DRAFT")
     approved_tender_version_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     assigned_reviewer_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    submitted_by_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     missing_items_json: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 

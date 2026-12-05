@@ -103,7 +103,7 @@ async def test_other_tenant_and_unknown_actor_are_refused(client: AsyncClient) -
     tender_id = (await _import(client))["tender_id"]
     other_tenant = _headers(tenant=uuid4())
     assert (await client.put(_url(tender_id), headers=other_tenant, json={"lead_days": [2]})).status_code == 403
-    assert (await client.get(_url(tender_id), headers=other_tenant)).status_code == 404
+    assert (await client.get(_url(tender_id), headers=other_tenant)).status_code == 403
     assert (await client.put(_url(tender_id), headers=_headers(actor=uuid4()), json={"lead_days": [2]})).status_code == 403
     no_key = {k: v for k, v in _headers().items() if k != "Idempotency-Key"}
     assert (await client.put(_url(tender_id), headers=no_key, json={"lead_days": [2]})).status_code == 422

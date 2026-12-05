@@ -124,7 +124,7 @@ def test_session3_full_s1_to_s6_and_lane2_endpoints() -> None:
 
         adm_rev = client.post(
             f"/api/v1/tenders/{TENDER_SEED_ID}/bid-sections/{SECTION_ADMIN_ID}/transition",
-            headers=_headers(USER_JEANLUC_ID, f"s1-adm1-{uuid4()}"),
+            headers=_headers(USER_CLAIRE_ID, f"s1-adm1-{uuid4()}"),  # the submitter cannot approve it (below)
             json={
                 "target_status": "IN_REVIEW",
                 "expected_version": 1,

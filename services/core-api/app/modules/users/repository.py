@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User
@@ -31,6 +31,22 @@ class UserRepository:
         """Fetch a single user by UUID within the tenant."""
         await set_tenant_context(session, tenant_id)
         stmt = select(User).where(User.tenant_id == tenant_id, User.id == user_id)
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def bump_session_version(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        user_id: UUID,
+    ) -> int | None:
+        """End every session of the user: the new version no longer matches any cookie issued before."""
+        await set_tenant_context(session, tenant_id)
+        stmt = (
+            update(User)
+            .where(User.tenant_id == tenant_id, User.id == user_id)
+            .values(session_version=User.session_version + 1)
+            .returning(User.session_version)
+        )
         return (await session.execute(stmt)).scalar_one_or_none()
 
     async def get_user_by_username(

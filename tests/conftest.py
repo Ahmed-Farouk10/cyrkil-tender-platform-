@@ -36,6 +36,8 @@ PG_READONLY_DSN = os.environ.get(
 def core_headers(actor_id: object, idempotency_key: str | None = None, tenant_id: object = None) -> dict[str, str]:
     """Headers the BFF would inject; tests call core-api server-to-server like the BFF does."""
     headers = {"X-Tenant-ID": str(tenant_id or TENANT_CYRKIL_ID), "X-Actor-ID": str(actor_id)}
+    if os.environ.get("CYRKIL_BFF_SECRET"):
+        headers["X-CYRKIL-BFF-SECRET"] = os.environ["CYRKIL_BFF_SECRET"]
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
     return headers

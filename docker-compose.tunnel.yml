@@ -3,6 +3,12 @@
 # The public HTTPS URL is printed by cyrkil-tunnel:  docker logs cyrkil-tunnel 2>&1 | grep trycloudflare.com
 # cyrkil-tunnel-sync pushes that URL to Vercel Global Config whenever it changes (see RUNBOOK §8).
 services:
+  # Tunnel mode is production for this backend: core-api refuses requests without the secret.
+  core-api:
+    environment:
+      CYRKIL_ENV: production
+      CYRKIL_BFF_SECRET: ${CYRKIL_BFF_SECRET:?set CYRKIL_BFF_SECRET in .env}
+
   gateway:
     image: nginx:1.27-alpine
     container_name: cyrkil-gateway

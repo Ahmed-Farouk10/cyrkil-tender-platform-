@@ -254,7 +254,7 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 | `DATABASE_APP_URL` | pooled string as `cyrkil_app` (`...@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`) |
 | `ANALYTICS_PG_DSN` | `host=ep-xxx.eu-central-1.aws.neon.tech port=5432 dbname=neondb user=cyrkil_readonly password=<RO_PW> sslmode=require` (direct) |
 | `DEMO_USER_PASSWORDS` | **Sensitive** JSON, one strong password per demo user: `{"ahmed":"...","karim":"...","admin":"..."}` |
-| `SESSION_SECRET` | **Sensitive** session signing key (`openssl rand -hex 32`) |
+| `SESSION_SECRET` | **Sensitive** session signing key, the only one (`openssl rand -hex 32`); required when sign-in is on, otherwise the app answers `503`. Changing it ends every session |
 | `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | API/test login, acts as the signatory `admin`; use a new strong password (`503` on Vercel if no sign-in variable is set) |
 | `AI_PROVIDER` | `offline_fixture` (HS matching returns `NEEDS_REVIEW`; translation returns `NOT_TRANSLATED_OFFLINE_FIXTURE`) |
 | `SAM_GOV_API_KEY` | Optional; required for `SAM_GOV` live portal search/import (otherwise `SAM_GOV` shows as unavailable; `TED_EU`, `BOAMP_FR`, `WORLD_BANK` need no key) |
@@ -262,7 +262,7 @@ Demo replay against Neon: the same env vars, then `uv run python -m app.seed.res
 | `OUTBOX_DISPATCH_TOKEN` | random string, 32+ chars (web -> core-api dispatch) |
 | `CRON_SECRET` | a different random string; Vercel sends it on scheduled requests |
 
-   Do **not** set `CORE_API_URL`, `ANALYTICS_URL`, `AI_WORKER_URL` (bindings), `CYRKIL_BFF_SECRET` or `GLOBAL_CONFIG` (tunnel mode only), or any owner credentials.
+   Set `CYRKIL_BFF_SECRET` (same value) on **both** the `web` and `core-api` Vercel services: core-api refuses every request without it in production (`VERCEL_ENV=production`). Do **not** set `CORE_API_URL`, `ANALYTICS_URL`, `AI_WORKER_URL` (bindings), or `GLOBAL_CONFIG` (tunnel mode only), or any owner credentials.
 4. Deploy: `npx vercel@latest deploy --prod`
 
 ### 9.4 Verify

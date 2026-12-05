@@ -731,6 +731,18 @@
         "422"
       ]
     },
+    "/api/v1/users/{user_id}/revoke-sessions": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/users/{user_id}/session-version": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
     "/healthz": {
       "get": [
         "200"
@@ -3861,6 +3873,16 @@
       ],
       "properties": [
         "fields"
+      ]
+    },
+    "SessionVersionResponse": {
+      "required": [
+        "session_version",
+        "user_id"
+      ],
+      "properties": [
+        "session_version",
+        "user_id"
       ]
     },
     "SignOffItem": {

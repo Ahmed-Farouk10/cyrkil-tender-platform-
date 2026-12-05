@@ -97,7 +97,7 @@ async def test_another_tenant_cannot_download_the_file(client: AsyncClient, loca
         f"/api/v1/tenders/{TENDER_SEED_ID}/documents/{uploaded['document_id']}/file",
         headers={"X-Tenant-ID": str(uuid4())},
     )
-    assert response.status_code == 404
+    assert response.status_code == 403
 
 
 @pytest.mark.asyncio

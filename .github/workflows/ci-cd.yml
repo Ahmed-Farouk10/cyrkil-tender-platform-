@@ -106,6 +106,9 @@ jobs:
       BASIC_AUTH_USER: ci-basic
       BASIC_AUTH_PASSWORD: ci-only-basic
       DEMO_USER_PASSWORDS: '{"ahmed":"ci-only-ahmed","karim":"ci-only-karim","admin":"ci-only-admin"}'
+      # Shared by web and core-api in the e2e stack; the live integration suite sends it too.
+      CYRKIL_BFF_SECRET: ci-only-bff-secret
+      SESSION_SECRET: ci-only-session-secret
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
