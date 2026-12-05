@@ -44,7 +44,7 @@ export function WorldMap({ scope, describe, colour, onSelect, children, hint, fo
       <Button onClick={() => scale(1 / 1.5)} aria-label={t("map.zoomOut")}>−</Button>
       <Button onClick={() => setTransform(zoomIdentity)}>{t("map.reset")}</Button>
     </div>
-    <svg ref={svg} viewBox="0 0 960 500" className="w-full touch-none rounded-md border border-border bg-canvas"
+    <svg ref={svg} viewBox="0 0 960 500" className="w-full touch-none rounded-md border border-border bg-canvas [contain:paint]"
       aria-label={t("map.world")}
       onPointerDown={(e) => { if (e.button === 0) drag.current = { x: e.clientX, y: e.clientY, moved: false }; }}
       onPointerMove={(e) => {
