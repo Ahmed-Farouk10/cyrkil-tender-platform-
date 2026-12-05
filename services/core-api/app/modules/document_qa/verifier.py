@@ -17,7 +17,7 @@ from uuid import UUID
 
 # Best full-text rank among retrieved passages below which the documents are treated as silent on the question.
 MIN_RELEVANCE = 0.02
-ABSTAIN_TEXT = "I don't know: this is not in the tender documents I have."
+ABSTAIN_TEXT = "I don't know."
 
 _NUMBER = re.compile(r"\d+(?:[.,/:-]\d+)*")
 _CODE = re.compile(r"\b[A-Z]{2,}[A-Z0-9]*(?:[-/.][A-Z0-9]+)*\b")
@@ -127,13 +127,10 @@ def missing_names(question: str, passages: Sequence[str]) -> list[str]:
 def compose_answer(
     kept: Sequence[Claim], unanswered: Sequence[str], best_score: float, searched: str, *, missing: Sequence[str]
 ) -> Composed:
-    """The answer shown to the user. Abstains exactly, with what was searched, when nothing is grounded or when the
-    question names something the documents never mention."""
+    """Compose verified claims or fixed abstention text without copying model-written missing topics."""
     if missing:
-        return Composed(
-            status="ABSTAINED", text=f"{ABSTAIN_TEXT}\nNot found: {', '.join(missing)}.\nSearched: {searched}."
-        )
+        return Composed(status="ABSTAINED", text=ABSTAIN_TEXT)
     if best_score < MIN_RELEVANCE or not kept:
-        return Composed(status="ABSTAINED", text=f"{ABSTAIN_TEXT}\nSearched: {searched}.")
-    lines = [claim.text for claim in kept] + [f"Not found: {part}" for part in unanswered]
+        return Composed(status="ABSTAINED", text=ABSTAIN_TEXT)
+    lines = [claim.text for claim in kept]
     return Composed(status="PARTIAL" if unanswered else "ANSWERED", text="\n".join(lines))

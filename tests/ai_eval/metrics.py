@@ -133,4 +133,24 @@ def aggregate(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                 bool(row.get("ui_shown", [])) for row, _ in scored if row["status"] == ABSTAINED
             ),
         },
+        "final_response": {
+            "claims": sum(len(row.get("response_claims", [])) for row, _ in scored),
+            "unanswerable_claims": sum(len(row.get("response_claims", [])) for row, _ in unanswerable),
+            "abstentions_with_claims": sum(
+                bool(row.get("response_claims", [])) for row, _ in scored if row["status"] == ABSTAINED
+            ),
+            "abstentions_with_extra_text": sum(
+                row.get("answer") != "I don't know."
+                for row, _ in scored if row["status"] == ABSTAINED
+            ),
+            "unaccounted_lines": sum(
+                1 for row, _ in scored if row["status"] in ANSWERED_STATUSES
+                for line in row.get("answer", "").splitlines()
+                if line and line not in {claim["text"] for claim in row.get("response_claims", [])}
+            ),
+            "claims_missing_from_answer": sum(
+                claim["text"] not in row.get("answer", "").splitlines()
+                for row, _ in scored for claim in row.get("response_claims", [])
+            ),
+        },
     }

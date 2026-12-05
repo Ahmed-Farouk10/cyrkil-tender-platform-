@@ -110,7 +110,7 @@ def test_verification_counts_kept_and_dropped() -> None:
 def test_abstains_when_nothing_survives() -> None:
     composed = compose_answer([], [], best_score=0.5, searched="tender.pdf (version 1)", missing=[])
     assert composed.status == "ABSTAINED"
-    assert composed.text == f"{ABSTAIN_TEXT}\nSearched: tender.pdf (version 1)."
+    assert composed.text == ABSTAIN_TEXT
 
 
 def test_abstains_below_the_relevance_floor_even_with_a_claim() -> None:
@@ -119,11 +119,11 @@ def test_abstains_below_the_relevance_floor_even_with_a_claim() -> None:
     assert composed.status == "ABSTAINED"
 
 
-def test_partial_answer_lists_unanswered_parts_as_not_found() -> None:
+def test_partial_answer_omits_model_written_unanswered_text() -> None:
     claim = _claim("Delivery is due within 90 days.", "Delivery is due within 90 days")
     composed = compose_answer([claim], ["penalty rate"], best_score=0.5, searched="x", missing=[])
     assert composed.status == "PARTIAL"
-    assert composed.text.splitlines() == ["Delivery is due within 90 days.", "Not found: penalty rate"]
+    assert composed.text.splitlines() == ["Delivery is due within 90 days."]
 
 
 def test_full_answer_has_no_not_found_lines() -> None:
@@ -176,6 +176,32 @@ def test_typographic_apostrophes_match_straight_ones() -> None:
     assert verify_claims([claim], {CHUNK: passage}).dropped == 0
 
 
+@pytest.mark.xfail(strict=True, reason="Verifier does not check negation in model wording")
+def test_unsupported_negation_is_rejected() -> None:
+    passage = "the contract is not renewable"
+    claim = Claim(text="the contract is renewable", citations=(Citation(CHUNK, passage),))
+    assert verify_claims([claim], {CHUNK: passage}).dropped == 1
+
+
+@pytest.mark.xfail(strict=True, reason="Verifier cannot associate values with the correct lot and scope")
+def test_wrong_lot_and_near_03_annual_scope_are_rejected() -> None:
+    cases = [
+        ("lot 1: 1500 euros", "lot 1: 900 euros; lot 2: 1500 euros"),
+        ("montant maximal du lot 2 : 15 000 euros HT",
+         "Montant maximal annuel : 17 500 euros HT (lot 1), 15 000 euros HT (lot 2)"),
+    ]
+    dropped = [verify_claims([Claim(text, (Citation(CHUNK, quote),))], {CHUNK: quote}).dropped
+               for text, quote in cases]
+    assert dropped == [1, 1]
+
+
+@pytest.mark.xfail(strict=True, reason="Verifier does not assess lower-case labels against their cited field")
+def test_lowercase_penalty_label_is_not_supported_by_estimated_value() -> None:
+    passage = "the estimated value is 1500 euros"
+    claim = Claim(text="the late penalty is 1500 euros", citations=(Citation(CHUNK, passage),))
+    assert verify_claims([claim], {CHUNK: passage}).dropped == 1
+
+
 def test_a_question_about_a_name_no_passage_mentions_is_not_answered() -> None:
     passages = ["Date limite de réception des offres : 28/08/2026 à 15:00"]
     assert missing_names("Quelle est la date limite de réception des offres à Drancy ?", passages) == ["Drancy"]
@@ -185,4 +211,4 @@ def test_a_question_about_a_name_no_passage_mentions_is_not_answered() -> None:
         citations=(Citation(chunk_id=CHUNK, quote=passages[0]),),
     )
     composed = compose_answer([claim], [], best_score=0.5, searched="x", missing=["Drancy"])
-    assert composed.status == "ABSTAINED" and "Not found: Drancy" in composed.text
+    assert composed.status == "ABSTAINED" and composed.text == ABSTAIN_TEXT

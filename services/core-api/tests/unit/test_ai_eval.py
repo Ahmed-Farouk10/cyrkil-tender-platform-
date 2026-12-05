@@ -117,6 +117,14 @@ def test_ui_visibility_is_separate_from_historical_claim_count() -> None:
     assert result["ui_visibility"]["shown_claims"] == 0
 
 
+def test_final_response_counts_extra_abstention_and_unaccounted_answer_text() -> None:
+    abstained = _row(expected=None, status="ABSTAINED", answer="I don't know. Not found: fabricated", response_claims=[])
+    answered = _row(answer="The maximum is 900,000 Euro.\nNot found: invented", response_claims=_row()["shown"])
+    result = metrics.aggregate([abstained, answered])["final_response"]
+    assert result["abstentions_with_extra_text"] == 1
+    assert result["unaccounted_lines"] == 1
+
+
 def test_gold_labels_are_well_formed_and_the_unanswerable_share_is_at_least_thirty_percent() -> None:
     gold = [json.loads(line) for line in (EVAL / "gold.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     assert gold[0] == {"_header": "Gold labels written from the documents; reviewed by the owner on 2026-12-04."}
@@ -131,6 +139,12 @@ def test_gold_labels_are_well_formed_and_the_unanswerable_share_is_at_least_thir
     }
     assert all(item["expected"] is None for item in unanswerable)
     assert all(item["expected"]["page"] and item["expected"]["quote_contains"] for item in items if item["answerable"])
+
+
+def test_old_unbudgeted_live_runner_is_disabled(tmp_path) -> None:
+    run = _load_run()
+    with pytest.raises(SystemExit, match="Live recording is disabled"):
+        run.run("live", tmp_path / "out.json")
 
 
 def test_gold_quotes_appear_on_their_pages_of_the_real_text() -> None:
@@ -156,10 +170,10 @@ def test_ci_gate_replays_the_recorded_evaluation(tmp_path) -> None:
     assert hallucination["rate"] == 0
     for row in results["per_question"]:
         if not row["answerable"]:
-            assert row["status"] in ("ABSTAINED", "FAILED"), row["id"]
-            if row["status"] == "FAILED":
-                assert row["error"], row["id"]
-    # Reported, not thresholded: the abstention recall is in the results file and the test output.
+            assert row["status"] == "ABSTAINED", row["id"]
+            assert row["answer"] == "I don't know.", row["id"]
+            assert row["response_claims"] == [], row["id"]
+            assert row["ui_shown"] == [], row["id"]
     print("abstention recall:", results["metrics"]["abstention"]["recall"])
 
 

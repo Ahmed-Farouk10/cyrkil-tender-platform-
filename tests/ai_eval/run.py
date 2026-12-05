@@ -1,6 +1,6 @@
 """Document Q&A evaluation runner.
 
-  --live    embeds with and asks the ai-worker, stores the raw responses in recordings/ and writes the results.
+  --live    disabled: the former recorder does not enforce the required budget.
   --replay  reads recordings/ only (no network) and recomputes the same metrics.
 
 Chunking, the answer schema, verify_claims and compose_answer are the app's own. Retrieval follows
@@ -226,6 +226,8 @@ def evaluate(
         "kept": 0,
         "dropped": 0,
         "shown": [],
+        "response_claims": [],
+        "ui_shown": [],
         "shown_verify_failures": 0,
     }
     if not (sources and best >= MIN_RELEVANCE):
@@ -278,6 +280,7 @@ def evaluate(
         "kept": len(verification.kept),
         "dropped": verification.dropped,
         "shown": shown,
+        "response_claims": shown if composed.status != "ABSTAINED" else [],
         # The Documents panel suppresses claims when the final status is abstained.
         "ui_shown": shown if composed.status != "ABSTAINED" else [],
         # Re-checking what is shown must reject nothing: the verifier already ran on it.
@@ -297,6 +300,8 @@ def write_json(path: Path, data: Any, indent: int) -> None:
 
 
 def run(mode: str, out: Path) -> dict[str, Any]:
+    if mode != "replay":
+        raise SystemExit("Live recording is disabled; the budgeted recorder is not ready.")
     pins = load_pins()
     fixtures = load_fixtures(pins)
     gold = load_gold()
@@ -360,7 +365,7 @@ def run(mode: str, out: Path) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser = argparse.ArgumentParser(description="Run the document Q&A evaluation.")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--live", action="store_true", help="call the ai-worker and record its responses")
+    group.add_argument("--live", action="store_true", help="disabled until a budgeted recorder is available")
     group.add_argument("--replay", action="store_true", help="use the recordings only (no network)")
     parser.add_argument("--out", type=Path, default=RESULTS, help="where to write the results JSON")
     args = parser.parse_args(argv)

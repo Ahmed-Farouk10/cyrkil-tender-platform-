@@ -142,6 +142,17 @@ async def test_a_fabricated_claim_is_not_shown_and_the_answer_abstains(
 
 
 @pytest.mark.asyncio
+async def test_other_document_name_abstention_has_no_claims_or_model_text(client: AsyncClient) -> None:  # noqa: F811
+    await _upload_and_index(client)
+    body = await _ask(client, "What is the delivery deadline in Alexandria?")
+    assert body["status"] == "ABSTAINED"
+    assert body["answer"] == ABSTAIN_TEXT
+    assert body["claims"] == []
+    assert body["unanswered"] == []
+    assert body["verified_count"] == 0
+
+
+@pytest.mark.asyncio
 async def test_a_question_the_documents_do_not_answer_never_reaches_the_model(
     client: AsyncClient,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,

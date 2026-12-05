@@ -33,6 +33,7 @@ from app.modules.document_qa.schemas import (
     SourceOut,
 )
 from app.modules.document_qa.verifier import (
+    ABSTAIN_TEXT,
     MIN_RELEVANCE,
     Citation,
     Claim,
@@ -135,7 +136,10 @@ class DocumentQaService:
         await self._authorize(session, tenant_id, actor_id)
         cached = await self._cached(session, tenant_id, idempotency_key, endpoint, request_hash)
         if cached is not None:
-            return AskResponse.model_validate(cached)
+            result = AskResponse.model_validate(cached)
+            if result.status == "ABSTAINED":
+                return result.model_copy(update={"answer": ABSTAIN_TEXT, "claims": [], "unanswered": [], "verified_count": 0})
+            return result
 
         tender = await self._require_tender(session, tenant_id, tender_id)
         version_id = payload.tender_version_id or tender.current_version_id
@@ -184,7 +188,8 @@ class DocumentQaService:
             searched,
             missing=missing_names(payload.question, [candidate.text for candidate in sources]),
         )
-        kept_unanswered = unanswered if verification.kept else []
+        visible_claims = verification.kept if composed.status != "ABSTAINED" else []
+        kept_unanswered: list[str] = []
 
         answer_id = uuid4()
         result = AskResponse(
@@ -193,13 +198,13 @@ class DocumentQaService:
             answer=composed.text,
             claims=[
                 ClaimOut(text=c.text, citations=[CitationOut(chunk_id=ci.chunk_id, quote=ci.quote) for ci in c.citations])
-                for c in verification.kept
+                for c in visible_claims
             ],
             unanswered=kept_unanswered,
             sources=[_source(candidate) for candidate in sources],
             searched=searched,
             tender_version_id=version.id,
-            verified_count=len(verification.kept),
+            verified_count=len(visible_claims),
             dropped_count=verification.dropped,
             answered_by=answered_by,
             embedding_status=embedding_status,
