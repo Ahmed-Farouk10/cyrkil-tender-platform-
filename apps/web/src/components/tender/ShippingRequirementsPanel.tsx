@@ -710,9 +710,9 @@ export function ShippingRequirementsPanel({ tenderId, refreshKey }: { tenderId: 
             {options.length === 0 ? (
               <EmptyState title={fr ? "Aucune option" : "No supply options yet"} />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm" data-testid="supply-options-table">
-                  <caption className="sr-only">{fr ? "Options d'approvisionnement" : "Supply options"}</caption>
+              <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-labelledby="supply-ranking-caption">
+                <table className="w-full min-w-[48rem] text-sm" data-testid="supply-options-table">
+                  <caption id="supply-ranking-caption" className="sr-only">{fr ? "Options d'approvisionnement" : "Supply options"}</caption>
                   <thead className="text-left text-xs text-muted">
                     <tr>
                       <th scope="col" className="py-2 pr-3 text-right font-medium">{fr ? "Rang" : "Rank"}</th>

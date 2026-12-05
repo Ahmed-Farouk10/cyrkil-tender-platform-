@@ -18,7 +18,8 @@ import {
   type Column,
 } from "@/components/ui";
 import { formatReadableDate } from "@/lib/format";
-import { getSourceStatus, listWorkspaceTenders, searchLivePortals, type SourceStatusItem } from "@/lib/bffClient";
+import { getCountryCounts, getSourceStatus, listWorkspaceTenders, searchLivePortals, type SourceStatusItem } from "@/lib/bffClient";
+import type { CountryCounts } from "@/lib/network";
 import { useI18n } from "@/lib/i18n";
 import { useRegionNames } from "@/lib/useRegionNames";
 import {
@@ -77,10 +78,10 @@ function CountryPicker({ onSelect }: { onSelect: (code: string) => void }) {
   const fr = locale === "fr";
   const name = useRegionNames(locale);
   const [filter, setFilter] = useState("");
-  const [records, setRecords] = useState<TenderSummaryItem[] | null>(null);
+  const [records, setRecords] = useState<CountryCounts | null>(null);
   useEffect(() => {
     let active = true;
-    listWorkspaceTenders().then((response) => { if (active) setRecords(response.items.filter((r) => !r.is_simulated_seed && !r.archived_at)); }).catch(() => { if (active) setRecords(null); });
+    getCountryCounts().then((response) => { if (active) setRecords(response); }).catch(() => { if (active) setRecords(null); });
     return () => { active = false; };
   }, []);
   const rows = useMemo(() => {
@@ -90,8 +91,8 @@ function CountryPicker({ onSelect }: { onSelect: (code: string) => void }) {
       .sort((a, b) => a.name.localeCompare(b.name, locale));
   }, [filter, locale, name]);
   const columns: Column<(typeof rows)[number]>[] = [
-    { key: "open", header: t("map.open"), numeric: true, cell: (r) => records === null ? t("map.notRecorded") : records.filter((record) => record.buyer_country === r.code && record.notice_status === "OPEN").length },
     { key: "name", header: fr ? "Pays" : "Country", cell: (r) => <span className="font-medium text-foreground">{r.name}</span> },
+    { key: "open", header: t("map.open"), numeric: true, cell: (r) => records === null ? t("map.notRecorded") : records.countries.find((record) => record.country === r.code)?.open_tenders ?? 0 },
     {
       key: "level",
       header: fr ? "Couverture" : "Coverage",

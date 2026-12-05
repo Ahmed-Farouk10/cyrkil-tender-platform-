@@ -186,9 +186,9 @@ function UserMenu({
         >
           {initials || "?"}
         </span>
-        <span className="sr-only">{actor ? `${t("header.actorLabel")} ` : t("header.account")}</span>
+        <span className="sr-only">{actor ? `${t("header.actorLabel")} ${actor.name} (${role})` : t("header.account")}</span>
         {actor ? (
-          <span className="max-w-72 truncate max-xl:sr-only">
+          <span aria-hidden="true" className="hidden max-w-72 truncate xl:inline">
             {actor.name} <span className="font-normal text-muted">({role})</span>
           </span>
         ) : null}

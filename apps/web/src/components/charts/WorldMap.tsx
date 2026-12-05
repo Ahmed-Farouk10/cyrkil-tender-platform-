@@ -1,15 +1,16 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { zoomIdentity } from "d3-zoom";
 import { Button } from "@/components/ui";
-import { countries, countryCode, path } from "@/lib/geo/math";
+import { countries, countryCode, path, projection, type Point } from "@/lib/geo/math";
+import { useSvgWidth } from "./useSvgWidth";
 import { useI18n } from "@/lib/i18n";
 import { useRegionNames } from "@/lib/useRegionNames";
 
-export function WorldMap({ scope, describe, colour, onSelect, children }: {
+export function WorldMap({ scope, describe, colour, onSelect, children, hint, focusPoints }: {
   scope: string; describe?: (code: string) => string; colour?: (code: string) => string;
-  onSelect?: (code: string) => void; children?: ReactNode;
+  onSelect?: (code: string) => void; children?: ReactNode | ((unit: number) => ReactNode); hint?: string; focusPoints?: Point[];
 }) {
   const { locale, t } = useI18n();
   const name = useRegionNames(locale);
@@ -17,6 +18,15 @@ export function WorldMap({ scope, describe, colour, onSelect, children }: {
   const [tooltip, setTooltip] = useState<string | null>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
+  const width = useSvgWidth(svg, 960);
+  const focusKey = JSON.stringify(focusPoints ?? []);
+  useEffect(() => {
+    const points = (JSON.parse(focusKey) as Point[]).map((p) => projection(p)).filter((p): p is Point => p !== null);
+    if (!points.length) return;
+    const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+    const k = Math.min(8, 720 / Math.max(1, Math.max(...xs) - Math.min(...xs)), 320 / Math.max(1, Math.max(...ys) - Math.min(...ys)));
+    setTransform(zoomIdentity.translate(480 - (Math.min(...xs) + Math.max(...xs)) / 2 * k, 250 - (Math.min(...ys) + Math.max(...ys)) / 2 * k).scale(Math.max(1, k)));
+  }, [focusKey]);
   const scale = (factor: number) => setTransform((old) => {
     const k = Math.max(1, Math.min(8, old.k * factor));
     return zoomIdentity.translate(480 - (480 - old.x) * k / old.k, 250 - (250 - old.y) * k / old.k).scale(k);
@@ -49,16 +59,16 @@ export function WorldMap({ scope, describe, colour, onSelect, children }: {
             stroke="var(--color-surface)" strokeWidth={0.6 / transform.k} tabIndex={0} role={onSelect ? "button" : "img"}
             aria-label={`${label}. ${detail}`} aria-disabled={onSelect && !code ? true : undefined}
             data-testid={code ? `map-country-${code}` : undefined}
-            className="cursor-pointer focus:stroke-accent-text focus:outline-none" style={{ outlineOffset: 2 }}
+            className="cursor-pointer focus:stroke-accent-text focus:[stroke-width:3px]" style={{ outlineOffset: 2 }}
             onFocus={() => setTooltip(`${label} · ${detail}`)} onBlur={() => setTooltip(null)}
             onMouseEnter={() => setTooltip(`${label} · ${detail}`)} onMouseLeave={() => setTooltip(null)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); } }} onClick={select}>
             <title>{`${label} · ${detail}`}</title>
           </path>;
         })}
-        {children}
+        {typeof children === "function" ? children(960 / width / transform.k) : children}
       </g>
     </svg>
-    <p className="min-h-10 text-sm text-secondary" role="status">{tooltip ?? t("map.hint")}</p>
+    <p className="min-h-10 text-sm text-secondary" role="status">{tooltip ?? hint ?? t("map.hint")}</p>
   </div>;
 }
