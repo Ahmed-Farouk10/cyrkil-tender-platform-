@@ -57,7 +57,7 @@ async def add_document_version_from_upload(
     async for chunk in request.stream():
         data.extend(chunk)
         if len(data) > MAX_UPLOAD_BYTES:
-            raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.")
+            raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.")
     return await _service.add_version_from_upload(
         session,
         x_tenant_id,

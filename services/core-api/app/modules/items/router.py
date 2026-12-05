@@ -48,7 +48,7 @@ async def upload_document(
     async for chunk in request.stream():
         data.extend(chunk)
         if len(data) > MAX_UPLOAD_BYTES:
-            raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.")
+            raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.")
     return await _service.upload_document(
         session, x_tenant_id, x_actor_id, tender_id, idempotency_key, filename, bytes(data)
     )

@@ -405,7 +405,7 @@ export function DocumentHistoryPanel({
         }
       >
         <div className="space-y-4">
-          <Field label={fr ? "Fichier (PDF avec texte, DOCX ou TXT, 2 Mo max.)" : "File (PDF with text, DOCX or TXT, 2 MB max.)"}>
+          <Field label={fr ? "Fichier (PDF avec texte, DOCX ou TXT, 4 Mo max.)" : "File (PDF with text, DOCX or TXT, 4 MB max.)"}>
             <Input
               data-testid="upload-version-file"
               type="file"

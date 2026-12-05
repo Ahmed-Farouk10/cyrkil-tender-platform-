@@ -4,7 +4,7 @@ import { indexDocumentForQa } from "@/lib/documentIndex";
 
 export const dynamic = "force-dynamic";
 
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const AI_TIMEOUT_MS = 30_000;
 
 const fail = (status: number, code: string, message: string) =>
@@ -18,11 +18,11 @@ export async function POST(
   const { tenderId } = await context.params;
   // Checked before the body is buffered; the file check below covers a missing or wrong length.
   if (Number(request.headers.get("content-length") ?? 0) > MAX_UPLOAD_BYTES + 64 * 1024) {
-    return fail(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.");
+    return fail(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.");
   }
   const file = (await request.formData().catch(() => null))?.get("file");
   if (!(file instanceof File)) return fail(400, "FILE_REQUIRED", "Attach one file.");
-  if (file.size > MAX_UPLOAD_BYTES) return fail(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.");
+  if (file.size > MAX_UPLOAD_BYTES) return fail(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.");
 
   const base = `/api/v1/tenders/${encodeURIComponent(tenderId)}/documents`;
   let uploaded: Response;

@@ -8,7 +8,7 @@ from xml.parsers import expat
 from fastapi import HTTPException
 from pypdf import PdfReader
 
-MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 MAX_TEXT_CHARS = 100_000
 MAX_PDF_PAGES = 500
 _MAX_XML_BYTES = 20 * 1024 * 1024
@@ -103,7 +103,7 @@ def _pdf_text(data: bytes) -> str:
 def extract_text(filename: str, data: bytes) -> str:
     """Document text with pages separated by form feeds; only explicit page breaks count as pages."""
     if len(data) > MAX_UPLOAD_BYTES:
-        raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.")
+        raise reject(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.")
     extension = extension_of(filename)
     if extension == "pdf":
         text = _pdf_text(data)

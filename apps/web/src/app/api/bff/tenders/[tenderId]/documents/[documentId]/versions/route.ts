@@ -4,7 +4,7 @@ import { indexDocumentForQa } from "@/lib/documentIndex";
 
 export const dynamic = "force-dynamic";
 
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_CHANGE_NOTE_CHARS = 500;
 
 const fail = (status: number, code: string, message: string) =>
@@ -20,13 +20,13 @@ export async function POST(
 ): Promise<NextResponse> {
   const { tenderId, documentId } = await context.params;
   if (Number(request.headers.get("content-length") ?? 0) > MAX_UPLOAD_BYTES + 64 * 1024) {
-    return fail(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.");
+    return fail(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.");
   }
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   const note = String(form?.get("change_note") ?? "").trim();
   if (!(file instanceof File)) return fail(400, "FILE_REQUIRED", "Attach one file.");
-  if (file.size > MAX_UPLOAD_BYTES) return fail(413, "DOCUMENT_TOO_LARGE", "The file is larger than 2 MB.");
+  if (file.size > MAX_UPLOAD_BYTES) return fail(413, "DOCUMENT_TOO_LARGE", "The file is larger than 4 MB.");
   if (!note || note.length > MAX_CHANGE_NOTE_CHARS) {
     return fail(422, "CHANGE_NOTE_REQUIRED", "Describe the change in 1 to 500 characters.");
   }
