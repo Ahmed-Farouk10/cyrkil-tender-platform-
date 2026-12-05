@@ -12,6 +12,18 @@ _ZERO = Decimal("0.0000")
 IncotermType = Literal["EXW", "FOB", "CIF", "CIP", "DAP", "DDP"]
 PricingBasisType = Literal["INITIAL_ESTIMATE", "CONFIRMED_QUOTE"]
 
+# Legs the seller pays under each Incoterm. Their cost is already inside goods_value, so the buyer's total
+# must not add them again. Under DDP the duty is also inside the price. FOB has no origin leg in this model
+# (shortcut: origin charges are not modelled; add an origin leg when a quote needs one).
+_SELLER_PAID_LEGS: dict[str, tuple[str, ...]] = {
+    "EXW": (),
+    "FOB": (),
+    "CIF": ("export_freight", "marine_insurance"),
+    "CIP": ("export_freight", "marine_insurance"),
+    "DAP": ("export_freight", "marine_insurance", "inland_transport"),
+    "DDP": ("export_freight", "marine_insurance", "port_handling", "inland_transport"),
+}
+
 
 def _q4(value: Decimal) -> Decimal:
     """Quantize a Decimal to 4 decimal places using ROUND_HALF_UP."""
@@ -80,32 +92,29 @@ class LandedCostService:
         inland_transport = _q4(payload.inland_transport)
         bank_guarantee_fee = _q4(payload.bank_guarantee_fee)
 
+        legs = {
+            "export_freight": export_freight,
+            "marine_insurance": marine_insurance,
+            "port_handling": port_handling,
+            "inland_transport": inland_transport,
+        }
         normalized_legs: list[str] = []
-        if payload.incoterm in ("CIF", "CIP"):
-            if export_freight != _ZERO:
-                normalized_legs.append("export_freight")
-                export_freight = _ZERO
-            if marine_insurance != _ZERO:
-                normalized_legs.append("marine_insurance")
-                marine_insurance = _ZERO
-        elif payload.incoterm == "DDP":
-            for leg_name, leg_val in (
-                ("export_freight", export_freight),
-                ("marine_insurance", marine_insurance),
-                ("port_handling", port_handling),
-                ("inland_transport", inland_transport),
-            ):
-                if leg_val != _ZERO:
-                    normalized_legs.append(leg_name)
-            export_freight = _ZERO
-            marine_insurance = _ZERO
-            port_handling = _ZERO
-            inland_transport = _ZERO
+        for leg_name in _SELLER_PAID_LEGS[payload.incoterm]:
+            if legs[leg_name] != _ZERO:
+                normalized_legs.append(leg_name)
+                legs[leg_name] = _ZERO
+        export_freight = legs["export_freight"]
+        marine_insurance = legs["marine_insurance"]
+        port_handling = legs["port_handling"]
+        inland_transport = legs["inland_transport"]
 
-        if payload.duty_exempt:
+        # Customs value is CIF at the import border: goods plus the buyer-paid freight and insurance.
+        # Under DDP the seller pays the duty, which is already inside the price, so none is added here.
+        if payload.duty_exempt or payload.incoterm == "DDP":
             customs_duty = _ZERO
         else:
-            customs_duty = _q4(goods_value * payload.customs_duty_rate)
+            customs_value = goods_value + export_freight + marine_insurance
+            customs_duty = _q4(customs_value * payload.customs_duty_rate)
 
         total_landed_cost = _q4(
             goods_value

@@ -17,6 +17,7 @@ from app.seed.trial_seed import (
     USER_JEANLUC_ID,
     USER_KARIM_ID,
 )
+from tests.integration.evidence_helpers import clear_missing_items_for_export, install_local_store, upload_evidence
 from tests.integration.test_session3_e2e import _headers
 
 TENDER = f"/api/v1/tenders/{TENDER_SEED_ID}"
@@ -88,6 +89,7 @@ def test_approval_requires_stored_role_and_ignores_role_header() -> None:
 
 
 def test_export_is_signatory_only_and_stale_export_still_409() -> None:
+    clear_missing_items_for_export()
     with TestClient(app) as client:
         for actor in (USER_CLAIRE_ID, USER_KARIM_ID):
             denied = _export(client, actor)
@@ -103,17 +105,22 @@ def test_export_is_signatory_only_and_stale_export_still_409() -> None:
             if section == SECTION_ADMIN_ID:
                 assert _transition(client, USER_CLAIRE_ID, section, "IN_REVIEW", version).status_code == 200
                 version += 1
-            ok = _transition(client, approver, section, "APPROVED", version, clear_missing_items=True)
+            ok = _transition(client, approver, section, "APPROVED", version, clear_missing_items=False)
             assert ok.status_code == 200, ok.text
         exported = _export(client, USER_JEANLUC_ID, key="role-exp-replay")
         assert exported.status_code == 200, exported.text
         assert _export(client, USER_CLAIRE_ID, key="role-exp-replay").status_code == 403
 
 
-def test_cleared_items_are_recorded_in_the_hash_chain() -> None:
+def test_cleared_items_are_recorded_in_the_hash_chain(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    install_local_store(monkeypatch, tmp_path)
     with TestClient(app) as client:
+        evidence = upload_evidence(client)
         assert _transition(client, USER_CLAIRE_ID, SECTION_ADMIN_ID, "IN_REVIEW", 1).status_code == 200
-        approved = _transition(client, USER_JEANLUC_ID, SECTION_ADMIN_ID, "APPROVED", 2, clear_missing_items=True)
+        approved = _transition(
+            client, USER_JEANLUC_ID, SECTION_ADMIN_ID, "APPROVED", 2,
+            clear_missing_items=True, evidence_document_ids=[evidence],
+        )
         assert approved.status_code == 200, approved.text
 
         events = client.get(f"{TENDER}/audit-log", headers=_headers()).json()["events"]

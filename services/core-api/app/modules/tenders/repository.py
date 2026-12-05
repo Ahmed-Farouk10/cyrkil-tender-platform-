@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import hashlib
+import json
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -52,6 +53,12 @@ PLACEHOLDER_BUYER_NAMES = frozenset(
         "U.S. Federal Agency",
     )
 )
+
+
+def _notice_record_sha256(record: dict[str, Any]) -> str:
+    """SHA-256 of the canonical JSON of an imported notice: changes whenever any recorded field changes."""
+    canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -382,6 +389,26 @@ class TenderRepository:
     ) -> tuple[Tender, bool, int]:
         """Persist a live portal tender idempotently under tenant RLS."""
         await set_tenant_context(session, tenant_id)
+        notice_sha256 = _notice_record_sha256(
+            {
+                "external_ref": external_ref,
+                "source_portal": source_portal,
+                "title": title,
+                "description": description,
+                "buyer_name": buyer_name,
+                "buyer_country": buyer_country,
+                "sector_code": sector_code,
+                "hs_code": hs_code,
+                "closing_at_utc": closing_at_utc.isoformat() if closing_at_utc else None,
+                "buyer_timezone": buyer_timezone,
+                "closing_time_published": closing_time_published,
+                "timezone_published": timezone_published,
+                "official_source_url": official_source_url,
+                "clauses": clauses,
+                "items": [item.model_dump(mode="json") for item in items],
+                "delivery_place": [place.model_dump(mode="json") for place in delivery_place],
+            }
+        )
 
         existing_stmt = select(Tender).where(
             Tender.tenant_id == tenant_id,
@@ -443,8 +470,8 @@ class TenderRepository:
             tender_version_id=version_id,
             filename=f"{external_ref}_official_notice.html",
             doc_kind="OFFICIAL_NOTICE",
-            # shortcut: hash of source ref, not document bytes; replace when documents are downloaded
-            sha256_hash=hashlib.sha256(external_ref.encode("utf-8")).hexdigest(),
+            # Hash of the notice record as recorded, not of the buyer's original file, which is not stored.
+            sha256_hash=notice_sha256,
             is_restricted=False,
             storage_uri=official_source_url,
         )

@@ -6,7 +6,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.idempotency import IdempotencyService
@@ -100,6 +100,13 @@ class AddSupplierRequest(BaseModel):
     sanctions_screening_status: Literal["CLEAR", "NEEDS_REVIEW", "FLAGGED", "BLOCKED"] = "NEEDS_REVIEW"
     cert_codes: list[str] = Field(default_factory=list)
     cert_expires_at: date | None = None
+
+    @model_validator(mode="after")
+    def _declared_certificates_need_expiry(self) -> "AddSupplierRequest":
+        """A declared certificate needs its real expiry date; none is invented."""
+        if any(code.strip() for code in self.cert_codes) and self.cert_expires_at is None:
+            raise ValueError("cert_expires_at is required when certificates are declared")
+        return self
 
 
 class AddSupplierResponse(BaseModel):
@@ -257,7 +264,6 @@ class SupplierService:
         payload: AddSupplierRequest,
     ) -> AddSupplierResponse:
         """Qualify and add a supplier evaluation to the active tender version."""
-        expires_at = payload.cert_expires_at or (date.today() + timedelta(days=365))
         created = await self._repository.add_supplier_evaluation(
             session=session,
             tenant_id=tenant_id,
@@ -270,7 +276,7 @@ class SupplierService:
                 "NEEDS_REVIEW" if payload.sanctions_screening_status == "CLEAR" else payload.sanctions_screening_status
             ),
             cert_codes=payload.cert_codes,
-            cert_expires_at=expires_at,
+            cert_expires_at=payload.cert_expires_at,
         )
         if created is None:
             raise HTTPException(status_code=404, detail="Tender or active version not found.")

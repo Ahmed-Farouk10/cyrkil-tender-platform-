@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bff, expectClean, monitor, SEED_TENDER_ID, switchActor } from "./helpers";
+import { bff, expectClean, monitor, SEED_TENDER_ID, switchActor, uploadEvidence } from "./helpers";
 import resetTrial from "./reset-trial";
 
 // The v1 baseline has FINANCIAL_OFFER IN_REVIEW with one missing item; this spec approves it.
@@ -28,6 +28,7 @@ test("role-gated approval, missing-items confirm and signatory-only export", asy
   await test.step("Ahmed is refused with the required role named", async () => {
     await switchActor(page, "ahmed");
     await approve.click();
+    await uploadEvidence(page, "FINANCIAL_OFFER");
     const done = page.waitForResponse(bff("/bid-sections/", "POST"));
     await confirm.click();
     expect((await done).status()).toBe(403);
@@ -53,11 +54,13 @@ test("role-gated approval, missing-items confirm and signatory-only export", asy
     await approve.click();
     await expect(confirmPanel).toBeVisible();
     expect(transitions.length, "no POST before confirm").toBe(before);
+    await uploadEvidence(page, "FINANCIAL_OFFER");
     const done = page.waitForResponse(bff("/bid-sections/", "POST"));
     await confirm.click();
     const res = await done;
     expect(res.status()).toBe(200);
     expect(res.request().postDataJSON()).toMatchObject({ target_status: "APPROVED", clear_missing_items: true });
+    expect(res.request().postDataJSON().evidence_document_ids).toHaveLength(1);
     await expect(section.getByText("APPROVED", { exact: true })).toBeVisible();
   });
 

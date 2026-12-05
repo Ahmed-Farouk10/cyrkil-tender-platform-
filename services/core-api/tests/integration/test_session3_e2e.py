@@ -10,6 +10,7 @@ from app.core.ai_client import AiWorkerClient
 from app.core.resilience import CircuitBreaker, CircuitOpenError
 from app.main import app
 from app.seed.reset_trial import reset_trial_to_v1
+from tests.integration.evidence_helpers import clear_missing_items_for_export
 from app.seed.trial_seed import (
     CLAUSE_V1_CERT_ID,
     SECTION_ADMIN_ID,
@@ -42,6 +43,7 @@ def _headers(actor_id=USER_CLAIRE_ID, idempotency_key: str | None = None) -> dic
 
 
 def test_session3_full_s1_to_s6_and_lane2_endpoints() -> None:
+    clear_missing_items_for_export()
     with TestClient(app) as client:
         # Lane 2 pre-addendum checks: suppliers/compare, partners/score, costing, bid-readiness, enquiries
         cmp_v1 = client.get(
@@ -116,7 +118,7 @@ def test_session3_full_s1_to_s6_and_lane2_endpoints() -> None:
                 "target_status": "APPROVED",
                 "expected_version": 1,
                 "rationale": "Confirmed v1 pricing and bank guarantee fee.",
-                "clear_missing_items": True,
+                "clear_missing_items": False,
             },
         )
         assert fin_rev.status_code == 200, fin_rev.text
@@ -140,7 +142,7 @@ def test_session3_full_s1_to_s6_and_lane2_endpoints() -> None:
                 "target_status": "APPROVED",
                 "expected_version": 2,
                 "rationale": "Signed bid bond and PoA verified for v1.",
-                "clear_missing_items": True,
+                "clear_missing_items": False,
             },
         )
         assert adm_app.status_code == 200, adm_app.text
@@ -266,7 +268,7 @@ def test_session3_full_s1_to_s6_and_lane2_endpoints() -> None:
                         "target_status": "APPROVED",
                         "expected_version": sec["version"],
                         "rationale": "Re-approved on Addendum v2 with compliant supplier AquaCore Pumps S.p.A. (IEC 60034-30-1 IE4).",
-                        "clear_missing_items": True,
+                        "clear_missing_items": False,
                     },
                 )
                 assert reapp.status_code == 200, reapp.text

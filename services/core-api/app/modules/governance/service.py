@@ -7,14 +7,17 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
+from app.core.document_store import DocumentStore, DocumentStoreError, document_store_from_settings
 from app.core.idempotency import IdempotencyService
 from app.core.metrics import EXPORT_LOCK_BLOCKS, OPTIMISTIC_LOCK_CONFLICTS, ROLE_DENIALS
-from app.db.models import ApprovalRecord, OutboxEvent
+from app.db.models import ApprovalRecord, OutboxEvent, TenderDocument
 from app.db.rls import set_tenant_context
 from app.modules.audit.service import AuditService
+from app.modules.items.repository import UPLOAD_KIND
 from app.modules.governance.repository import GovernanceRepository
 
 ALLOWED_TRANSITIONS: dict[str, set[str]] = {
@@ -64,6 +67,8 @@ class TransitionSectionRequest(BaseModel):
     expected_version: int
     rationale: str
     clear_missing_items: bool = False
+    # Uploaded files whose content hash is verified; required to clear missing documents on approval.
+    evidence_document_ids: list[UUID] = Field(default_factory=list)
 
 
 class TransitionSectionResponse(BaseModel):
@@ -93,10 +98,59 @@ class GovernanceService:
         repository: GovernanceRepository | None = None,
         audit_service: AuditService | None = None,
         idempotency_service: IdempotencyService | None = None,
+        files: DocumentStore | None = None,
     ) -> None:
         self._repository = repository or GovernanceRepository()
         self._audit = audit_service or AuditService()
         self._idempotency = idempotency_service or IdempotencyService()
+        self._files = files or document_store_from_settings(settings)
+
+    async def _verified_evidence(
+        self,
+        session: AsyncSession,
+        tenant_id: UUID,
+        tender: Any,
+        document_ids: list[UUID],
+    ) -> list[dict[str, str]]:
+        """Uploaded files of the current version whose stored bytes still hash to the recorded sha256."""
+        if not document_ids:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "EVIDENCE_REQUIRED",
+                    "message": "Clearing missing documents needs an uploaded file whose content hash is verified.",
+                },
+            )
+        verified: list[dict[str, str]] = []
+        for document_id in document_ids:
+            document = await session.get(TenderDocument, document_id)
+            if (
+                document is None
+                or document.tenant_id != tenant_id
+                or document.tender_version_id != tender.current_version_id
+                or document.doc_kind != UPLOAD_KIND
+                or not document.storage_key
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "EVIDENCE_NOT_FOUND", "document_id": str(document_id)},
+                )
+            try:
+                data = await self._files.get(document.storage_key)
+            except DocumentStoreError as exc:
+                raise HTTPException(status_code=503, detail={"code": "DOCUMENT_STORE_UNAVAILABLE"}) from exc
+            if data is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "EVIDENCE_NOT_FOUND", "document_id": str(document_id)},
+                )
+            if hashlib.sha256(data).hexdigest() != document.sha256_hash:
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "EVIDENCE_HASH_MISMATCH", "document_id": str(document_id)},
+                )
+            verified.append({"document_id": str(document.id), "sha256": document.sha256_hash})
+        return verified
 
     async def _require_role(
         self,
@@ -208,6 +262,11 @@ class GovernanceService:
                 },
             )
 
+        # Clearing missing documents on approval needs verified evidence; nothing is cleared on trust.
+        evidence: list[dict[str, str]] = []
+        if payload.target_status == "APPROVED" and payload.clear_missing_items and section.missing_items_json:
+            evidence = await self._verified_evidence(session, tenant_id, tender, payload.evidence_document_ids)
+
         approved_ver_id = (
             tender.current_version_id if payload.target_status == "APPROVED" else None
         )
@@ -297,6 +356,7 @@ class GovernanceService:
         acknowledgement: dict[str, Any] = (
             {
                 "acknowledged_missing_items": acknowledged_items,
+                "evidence": evidence,
                 "acknowledged_by": str(actor_id),
                 "acknowledged_at": datetime.now(UTC).isoformat(),
             }

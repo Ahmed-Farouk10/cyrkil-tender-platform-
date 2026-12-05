@@ -1,6 +1,6 @@
 """Document Q&A evaluation: metric rules, gold-set integrity, and the CI gate that replays the recorded evaluation.
 
-The gate runs `tests/ai_eval/run.py --replay` (no network) and asserts zero hallucination and that every unanswerable
+The gate runs `tests/ai_eval/run.py --replay` (no network) and asserts zero shown claims that fail verification and that every unanswerable
 question abstained or was honestly marked FAILED. The abstention recall is reported, not thresholded.
 """
 

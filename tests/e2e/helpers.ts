@@ -51,3 +51,20 @@ export async function switchActor(page: Page, key: string): Promise<void> {
   await page.reload();
   await expect(user).toHaveAttribute("data-actor", key);
 }
+
+/**
+ * Uploads a small real text file as the evidence for a missing-items confirm, and waits for it to be listed.
+ * The server hashes the stored bytes before approval, so the file must be a real upload.
+ */
+export async function uploadEvidence(page: Page, sectionKey: string): Promise<void> {
+  const uploaded = page.waitForResponse((res) =>
+    res.request().method() === "POST" && res.url().includes("/documents") && res.status() === 200
+  );
+  await page.getByTestId(`evidence-file-${sectionKey}`).setInputFiles({
+    name: "freight-quote-exw.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Confirmed freight quote for EXW option. Valid to 2027-03-31.\n"),
+  });
+  expect((await uploaded).status()).toBe(200);
+  await expect(page.getByTestId(`evidence-list-${sectionKey}`)).toContainText("freight-quote-exw.txt");
+}

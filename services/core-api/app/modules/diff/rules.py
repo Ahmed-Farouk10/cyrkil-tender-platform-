@@ -31,24 +31,40 @@ def evaluate_supplier_certs(
     required_certs: list[str],
     min_valid_date: date,
 ) -> tuple[str, list[str]]:
-    """Deterministically evaluate supplier certificates against required certs and expiry."""
-    gaps: list[str] = []
+    """Evaluate supplier certificates against the required codes.
+
+    Only a VERIFIED, unexpired certificate satisfies a requirement. A declared but unverified one is
+    NEEDS_REVIEW (never COMPLIANT); a missing or expired one is NON_COMPLIANT.
+    """
+    hard: list[tuple[int, str]] = []
+    review: list[tuple[int, str]] = []
     by_code: dict[str, list[SupplierCertificate]] = {}
     for cert in certs:
-        if cert.verification_status == "VERIFIED":
-            by_code.setdefault(cert.cert_code, []).append(cert)
+        by_code.setdefault(cert.cert_code, []).append(cert)
 
-    for req_cert in required_certs:
+    for index, req_cert in enumerate(required_certs):
         matching = by_code.get(req_cert, [])
-        if not matching:
-            gaps.append(f"Missing required certificate: {req_cert}")
+        verified = [c for c in matching if c.verification_status == "VERIFIED"]
+        if any(c.expires_at >= min_valid_date for c in verified):
             continue
-        valid_matching = [c for c in matching if c.expires_at >= min_valid_date]
-        if not valid_matching:
-            latest_exp = max(c.expires_at for c in matching)
-            gaps.append(
-                f"Certificate {req_cert} expires {latest_exp.isoformat()} before required validity date {min_valid_date.isoformat()}"
+        if not matching:
+            hard.append((index, f"Missing required certificate: {req_cert}"))
+        elif not verified:
+            review.append((index, f"Certificate {req_cert} is declared but not yet verified"))
+        else:
+            latest_exp = max(c.expires_at for c in verified)
+            hard.append(
+                (
+                    index,
+                    f"Certificate {req_cert} expires {latest_exp.isoformat()} before required validity date {min_valid_date.isoformat()}",
+                )
             )
 
-    status = "NON_COMPLIANT" if gaps else "COMPLIANT"
+    gaps = [text for _, text in sorted(hard + review)]
+    if hard:
+        status = "NON_COMPLIANT"
+    elif review:
+        status = "NEEDS_REVIEW"
+    else:
+        status = "COMPLIANT"
     return status, gaps

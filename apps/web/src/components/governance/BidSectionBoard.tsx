@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, RefreshCw } from "lucide-react";
 import { Button, EmptyState, Field, Input, Panel, Skeleton, StatusBadge } from "@/components/ui";
-import { BffHttpError, listBidSections, transitionBidSection } from "@/lib/bffClient";
+import { BffHttpError, listBidSections, transitionBidSection, uploadTenderDocument } from "@/lib/bffClient";
 import { useI18n } from "@/lib/i18n";
 import { codeLabel, roleDeniedMessage } from "@/lib/labels";
-import type { BidSectionItem, DemoActor } from "@/lib/types";
+import type { BidSectionItem, DemoActor, DocumentUploadResult } from "@/lib/types";
 
 interface BidSectionBoardProps {
   tenderId: string;
@@ -36,6 +36,9 @@ export function BidSectionBoard({
   const [rationales, setRationales] = useState<Record<string, string>>({});
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [sectionError, setSectionError] = useState<{ id: string; text: string } | null>(null);
+  // Evidence chosen for the missing-items confirm, per section. The server checks each file's hash.
+  const [evidence, setEvidence] = useState<Record<string, DocumentUploadResult[]>>({});
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
 
   const loadSections = useCallback(async () => {
     setLoading(true);
@@ -57,7 +60,8 @@ export function BidSectionBoard({
   async function handleTransition(
     sec: BidSectionItem,
     targetStatus: "IN_REVIEW" | "APPROVED",
-    clearMissingItems: boolean
+    clearMissingItems: boolean,
+    evidenceIds: string[] = []
   ) {
     setBusyId(sec.id);
     setErrorBanner(null);
@@ -78,7 +82,9 @@ export function BidSectionBoard({
         expected_version: sec.version,
         rationale,
         clear_missing_items: clearMissingItems,
+        ...(clearMissingItems ? { evidence_document_ids: evidenceIds } : {}),
       });
+      setEvidence((prev) => ({ ...prev, [sec.id]: [] }));
       setActionToast(
         targetStatus === "APPROVED"
           ? `${locale === "fr" ? "Approuvé" : "Approved"}: ${codeLabel(sec.section_key, locale)} · ${actor?.name ?? "Reviewer"}`
@@ -105,6 +111,31 @@ export function BidSectionBoard({
       }
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleEvidenceFile(sec: BidSectionItem, file: File) {
+    setUploadingId(sec.id);
+    setSectionError(null);
+    try {
+      const uploaded = await uploadTenderDocument(tenderId, file);
+      setEvidence((prev) => {
+        const current = prev[sec.id] ?? [];
+        if (current.some((d) => d.document_id === uploaded.document_id)) return prev;
+        return { ...prev, [sec.id]: [...current, uploaded] };
+      });
+    } catch (err) {
+      setSectionError({
+        id: sec.id,
+        text:
+          err instanceof BffHttpError
+            ? err.message
+            : locale === "fr"
+              ? "Le téléversement a échoué."
+              : "The upload failed.",
+      });
+    } finally {
+      setUploadingId(null);
     }
   }
 
@@ -303,12 +334,67 @@ export function BidSectionBoard({
                               <li key={`${item}-${idx}`}>{item}</li>
                             ))}
                           </ul>
+                          <div className="space-y-2 rounded-md border border-caution/30 bg-background/60 p-3 text-foreground">
+                            <p className="text-sm">
+                              {locale === "fr"
+                                ? "Une approbation avec des éléments en suspens exige une preuve : téléversez le document qui justifie ces éléments. Son contenu est haché et vérifié avant l'approbation."
+                                : "Approving with outstanding items requires evidence: upload the document that proves them. Its content is hashed and checked before approval."}
+                            </p>
+                            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-accent-text">
+                              <span>{locale === "fr" ? "Téléverser une preuve" : "Upload evidence"}</span>
+                              <input
+                                type="file"
+                                accept=".pdf,.docx,.txt"
+                                disabled={uploadingId === sec.id || isBusy}
+                                data-testid={`evidence-file-${sec.section_key}`}
+                                className="text-sm"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  e.target.value = "";
+                                  if (file) void handleEvidenceFile(sec, file);
+                                }}
+                              />
+                            </label>
+                            {uploadingId === sec.id ? (
+                              <p className="text-xs text-muted">
+                                {locale === "fr" ? "Téléversement…" : "Uploading…"}
+                              </p>
+                            ) : null}
+                            {(evidence[sec.id] ?? []).length === 0 ? (
+                              <p className="text-xs text-muted" data-testid={`evidence-none-${sec.section_key}`}>
+                                {locale === "fr" ? "Aucune preuve choisie." : "No evidence chosen yet."}
+                              </p>
+                            ) : (
+                              <ul
+                                className="divide-y divide-border rounded-md border border-border"
+                                data-testid={`evidence-list-${sec.section_key}`}
+                              >
+                                {(evidence[sec.id] ?? []).map((doc) => (
+                                  <li
+                                    key={doc.document_id}
+                                    className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                                  >
+                                    <span className="truncate">{doc.filename}</span>
+                                    <span className="shrink-0 font-mono text-muted">{doc.sha256.slice(0, 12)}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
                           <div className="flex flex-wrap gap-2">
                             <Button
                               variant="primary"
                               loading={isBusy}
+                              disabled={(evidence[sec.id] ?? []).length === 0 || uploadingId === sec.id}
                               data-testid={`confirm-approve-${sec.section_key}`}
-                              onClick={() => void handleTransition(sec, "APPROVED", true)}
+                              onClick={() =>
+                                void handleTransition(
+                                  sec,
+                                  "APPROVED",
+                                  true,
+                                  (evidence[sec.id] ?? []).map((d) => d.document_id)
+                                )
+                              }
                             >
                               {locale === "fr"
                                 ? "Confirmer l'approbation"

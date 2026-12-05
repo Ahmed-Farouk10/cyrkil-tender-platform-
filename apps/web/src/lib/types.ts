@@ -285,6 +285,8 @@ export interface TransitionSectionRequest {
   expected_version: number;
   rationale: string;
   clear_missing_items?: boolean;
+  /** Uploaded documents of the current version that prove the cleared items. Required when clearing. */
+  evidence_document_ids?: string[];
 }
 
 export interface TransitionSectionResponse {
@@ -714,7 +716,7 @@ export interface AskGroundedResponse {
   applied_filters?: string;
   answer: string;
   grounding_status:
-    | "VERIFIED_ZERO_HALLUCINATION"
+    | "VERIFIED_AGAINST_QUOTES"
     | "DETERMINISTIC_FALLBACK"
     | "NO_MATCHING_NOTICES";
   cited_refs: string[];

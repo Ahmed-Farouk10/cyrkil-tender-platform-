@@ -22,6 +22,7 @@ from app.seed.trial_seed import (
     USER_JEANLUC_ID,
     USER_KARIM_ID,
 )
+from tests.integration.evidence_helpers import clear_missing_items_for_export
 from tests.integration.test_session3_e2e import _headers
 
 TENDER = f"/api/v1/tenders/{TENDER_SEED_ID}"
@@ -38,7 +39,7 @@ def _transition(client: TestClient, actor, section, target: str, version: int, k
     return client.post(
         f"{TENDER}/bid-sections/{section}/transition",
         headers=_headers(actor, key or f"sod-{uuid4()}"),
-        json={"target_status": target, "expected_version": version, "rationale": "sod test", "clear_missing_items": True},
+        json={"target_status": target, "expected_version": version, "rationale": "sod test", "clear_missing_items": False},
     )
 
 
@@ -80,6 +81,7 @@ def test_submitter_cannot_approve_their_own_section() -> None:
 
 
 def test_signatory_cannot_export_when_no_one_else_approved() -> None:
+    clear_missing_items_for_export()
     _drop_approvals_by_others_on_v1()
     with TestClient(app) as client:
         assert _transition(client, USER_JEANLUC_ID, SECTION_FIN_ID, "APPROVED", 1).status_code == 200
@@ -92,6 +94,7 @@ def test_signatory_cannot_export_when_no_one_else_approved() -> None:
 
 
 def test_signatory_may_export_once_another_person_approved() -> None:
+    clear_missing_items_for_export()
     with TestClient(app) as client:
         assert _transition(client, USER_KARIM_ID, SECTION_FIN_ID, "APPROVED", 1).status_code == 200
         assert _transition(client, USER_CLAIRE_ID, SECTION_ADMIN_ID, "IN_REVIEW", 1).status_code == 200

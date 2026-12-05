@@ -180,7 +180,7 @@ class GroundedNoticeInput(BaseModel):
 
 
 class GroundedAskRequest(BaseModel):
-    """Request payload for zero-hallucination procurement Q&A."""
+    """Request payload for grounded procurement Q&A (claims are checked against quotes)."""
 
     question: str = Field(..., min_length=2)
     notices: list[GroundedNoticeInput] = Field(default_factory=list)
@@ -193,7 +193,7 @@ class GroundedAskResponse(BaseModel):
     question: str
     answer: str
     grounding_status: Literal[
-        "VERIFIED_ZERO_HALLUCINATION",
+        "VERIFIED_AGAINST_QUOTES",
         "DETERMINISTIC_FALLBACK",
         "NO_MATCHING_NOTICES",
     ]

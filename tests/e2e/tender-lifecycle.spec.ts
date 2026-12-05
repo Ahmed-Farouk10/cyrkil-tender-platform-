@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bff, monitor, SEED_TENDER_ID, switchActor } from "./helpers";
+import { bff, monitor, SEED_TENDER_ID, switchActor, uploadEvidence } from "./helpers";
 
 /**
  * Permanent CYRKIL walkthrough (Gates G1–G7) against the live stack on http://127.0.0.1:3000.
@@ -31,7 +31,10 @@ async function approveSection(page: Page, key: string): Promise<void> {
     const hasMissingItems = (await section.getByText("No missing items").count()) === 0;
     const done = page.waitForResponse(bff(`/bid-sections/`, "POST"));
     await approve.click();
-    if (hasMissingItems) await page.getByTestId(`confirm-approve-${key}`).click();
+    if (hasMissingItems) {
+      await uploadEvidence(page, key);
+      await page.getByTestId(`confirm-approve-${key}`).click();
+    }
     expect((await done).status()).toBe(200);
   }
   await expect(section.getByText("APPROVED", { exact: true })).toBeVisible();
