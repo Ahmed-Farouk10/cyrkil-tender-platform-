@@ -1,12 +1,15 @@
-"""LLM provider abstractions and implementations (offline fixture, Ollama, Gemini)."""
+"""LLM provider interfaces, transports, and shared output parsing."""
 
 from abc import ABC, abstractmethod
 from contextvars import ContextVar
+from email.utils import parsedate_to_datetime
+from functools import lru_cache
 import hashlib
 import json
 import math
 import random
 import re
+from time import monotonic, time
 from typing import Any
 
 import httpx
@@ -224,7 +227,7 @@ def _passage_prompts(request: AnswerPassagesRequest) -> tuple[str, str]:
         "List in unanswered each part of the question the passages do not answer. " + DATA_RULE
     )
     user = (
-        f"Language: {request.response_lang}\nQuestion: {request.question}\n"
+        f"Language: {request.response_lang}\nQuestion: {fenced(request.question)}\n"
         f"Passages JSON: {fenced(json.dumps(passages))}"
     )
     return system, user
@@ -565,7 +568,108 @@ class OllamaProvider(LLMProvider):
         return _parse_bid_inputs(raw, self.name)
 
 
-class GeminiCloudProvider(LLMProvider):
+class JsonPromptProvider(LLMProvider):
+    """Shared prompts and schema parsing for providers returning JSON objects."""
+
+    @abstractmethod
+    async def _call_json(self, operation: str, payload: dict[str, Any], prompt: str) -> dict[str, Any]:
+        """Send a fenced prompt and return the parsed object."""
+
+    async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
+        prompt = (
+            "Extract tender clauses as JSON {'clauses': [...]} with fields "
+            "page_number, clause_ref, category, requirement_text, verbatim_quote, confidence. "
+            f"{DATA_RULE} Pages: {fenced(json.dumps(request.source_pages))}"
+        )
+        raw = await self._call_json("extract_clauses", request.model_dump(mode="json"), prompt)
+        clauses: list[ExtractedClause] = []
+        for item in raw.get("clauses", []):
+            clauses.append(
+                ExtractedClause(
+                    document_version_id=request.document_version_id,
+                    page_number=item["page_number"],
+                    clause_ref=item["clause_ref"],
+                    category=item["category"],
+                    requirement_text=item["requirement_text"],
+                    verbatim_quote=item["verbatim_quote"],
+                    confidence=float(item["confidence"]),
+                    verification_status="VERIFIED",
+                    ai_disclosure=AI_DISCLOSURE_TEXT,
+                )
+            )
+        return clauses
+
+    async def extract_items(self, request: ExtractItemsRequest) -> list[ExtractedItem]:
+        prompt = f"{_ITEMS_PROMPT} {DATA_RULE} Pages: {fenced(json.dumps(request.source_pages))}"
+        raw = await self._call_json("extract_items", request.model_dump(mode="json"), prompt)
+        return _parse_items(raw, request)
+
+    async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
+        prompt = (
+            "Return JSON with proposed_hs_code, proposed_cpv_code, rationale, confidence, matched_because "
+            "(list of exact phrases copied from the text that justify the codes) "
+            f"{DATA_RULE} For quote: {fenced(request.verbatim_quote)} Text: {fenced(request.source_text or '')}"
+        )
+        raw = await self._call_json("match_hs_code", request.model_dump(mode="json"), prompt)
+        return HsMatchResponse(
+            document_version_id=request.document_version_id,
+            page_number=request.page_number,
+            clause_ref=request.clause_ref,
+            verbatim_quote=request.verbatim_quote,
+            proposed_hs_code=raw["proposed_hs_code"],
+            proposed_cpv_code=raw["proposed_cpv_code"],
+            rationale=raw["rationale"],
+            matched_because=_phrases(raw),
+            confidence=float(raw["confidence"]),
+            verification_status="VERIFIED",
+            ai_disclosure=AI_DISCLOSURE_TEXT,
+        )
+
+    async def translate(self, request: TranslateRequest) -> TranslateResponse:
+        prompt = (
+            f"Translate from {request.source_lang} to {request.target_lang} preserving clause refs "
+            f"{fenced(json.dumps(request.clause_refs))}. Return JSON {{'translated_text': str, 'preserved_clause_refs': list}}. "
+            f"{DATA_RULE} Text: {fenced(request.text)}"
+        )
+        raw = await self._call_json("translate", request.model_dump(mode="json"), prompt)
+        return TranslateResponse(
+            source_lang=request.source_lang,
+            target_lang=request.target_lang,
+            translated_text=raw["translated_text"],
+            preserved_clause_refs=raw.get("preserved_clause_refs", request.clause_refs),
+            ai_disclosure=AI_DISCLOSURE_TEXT,
+        )
+
+    async def answer_grounded(self, request: GroundedAskRequest) -> str:
+        notices_text = "\n".join(
+            f"[{n.external_ref}] ({n.portal}, {n.country}) Title: {n.title} | Buyer: {n.buyer_name} | Deadline: {n.deadline or 'See notice'}"
+            for n in request.notices[:8]
+        )
+        prompt = (
+            f"Answer ONLY using these live notices in {request.response_lang}. Cite exact [external_ref] brackets. "
+            f'Return JSON {{"answer": str}}. {DATA_RULE} Question: {fenced(request.question)}\nNotices:\n{fenced(notices_text)}'
+        )
+        raw = await self._call_json(
+            "answer_grounded", request.model_dump(mode="json"), prompt
+        )
+        return str(raw.get("answer") or "")
+
+    async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
+        system, user = _passage_prompts(request)
+        raw = await self._call_json(
+            "answer_passages", request.model_dump(mode="json"), f"{system}\n{user}"
+        )
+        return _parse_passage_answer(raw, self.name)
+
+    async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
+        system, user = _bid_input_prompts(request)
+        raw = await self._call_json(
+            "extract_bid_inputs", request.model_dump(mode="json"), f"{system}\n{user}"
+        )
+        return _parse_bid_inputs(raw, self.name)
+
+
+class GeminiCloudProvider(JsonPromptProvider):
     """Gemini API provider with SHA-256 response cache and per-run call-count guard."""
 
     name = "gemini"
@@ -582,7 +686,7 @@ class GeminiCloudProvider(LLMProvider):
         serialized = json.dumps({"op": operation, "payload": payload}, sort_keys=True, default=str)
         return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
-    async def _call_gemini_json(self, operation: str, payload: dict[str, Any], prompt: str) -> dict[str, Any]:
+    async def _call_json(self, operation: str, payload: dict[str, Any], prompt: str) -> dict[str, Any]:
         key = self._cache_key(operation, payload)
         if key in self._cache:
             return self._cache[key]
@@ -615,98 +719,81 @@ class GeminiCloudProvider(LLMProvider):
         self._cache[key] = parsed
         return parsed
 
-    async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
-        prompt = (
-            "Extract tender clauses as JSON {'clauses': [...]} with fields "
-            "page_number, clause_ref, category, requirement_text, verbatim_quote, confidence. "
-            f"{DATA_RULE} Pages: {fenced(json.dumps(request.source_pages))}"
-        )
-        raw = await self._call_gemini_json("extract_clauses", request.model_dump(mode="json"), prompt)
-        clauses: list[ExtractedClause] = []
-        for item in raw.get("clauses", []):
-            clauses.append(
-                ExtractedClause(
-                    document_version_id=request.document_version_id,
-                    page_number=item["page_number"],
-                    clause_ref=item["clause_ref"],
-                    category=item["category"],
-                    requirement_text=item["requirement_text"],
-                    verbatim_quote=item["verbatim_quote"],
-                    confidence=float(item["confidence"]),
-                    verification_status="VERIFIED",
-                    ai_disclosure=AI_DISCLOSURE_TEXT,
-                )
-            )
-        return clauses
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-    async def extract_items(self, request: ExtractItemsRequest) -> list[ExtractedItem]:
-        prompt = f"{_ITEMS_PROMPT} {DATA_RULE} Pages: {fenced(json.dumps(request.source_pages))}"
-        raw = await self._call_gemini_json("extract_items", request.model_dump(mode="json"), prompt)
-        return _parse_items(raw, request)
 
-    async def match_hs_code(self, request: HsMatchRequest) -> HsMatchResponse:
-        prompt = (
-            "Return JSON with proposed_hs_code, proposed_cpv_code, rationale, confidence, matched_because "
-            "(list of exact phrases copied from the text that justify the codes) "
-            f"{DATA_RULE} For quote: {fenced(request.verbatim_quote)} Text: {fenced(request.source_text or '')}"
-        )
-        raw = await self._call_gemini_json("match_hs_code", request.model_dump(mode="json"), prompt)
-        return HsMatchResponse(
-            document_version_id=request.document_version_id,
-            page_number=request.page_number,
-            clause_ref=request.clause_ref,
-            verbatim_quote=request.verbatim_quote,
-            proposed_hs_code=raw["proposed_hs_code"],
-            proposed_cpv_code=raw["proposed_cpv_code"],
-            rationale=raw["rationale"],
-            matched_because=_phrases(raw),
-            confidence=float(raw["confidence"]),
-            verification_status="VERIFIED",
-            ai_disclosure=AI_DISCLOSURE_TEXT,
-        )
+def _retry_delay(header: str | None) -> float:
+    if header:
+        try:
+            if header.isdecimal():
+                return float(int(header))
+            return max(0.0, parsedate_to_datetime(header).timestamp() - time())
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return 60.0
 
-    async def translate(self, request: TranslateRequest) -> TranslateResponse:
-        prompt = (
-            f"Translate from {request.source_lang} to {request.target_lang} preserving clause refs "
-            f"{request.clause_refs}. Return JSON {{'translated_text': str, 'preserved_clause_refs': list}}. "
-            f"{DATA_RULE} Text: {fenced(request.text)}"
-        )
-        raw = await self._call_gemini_json("translate", request.model_dump(mode="json"), prompt)
-        return TranslateResponse(
-            source_lang=request.source_lang,
-            target_lang=request.target_lang,
-            translated_text=raw["translated_text"],
-            preserved_clause_refs=raw.get("preserved_clause_refs", request.clause_refs),
-            ai_disclosure=AI_DISCLOSURE_TEXT,
-        )
 
-    async def answer_grounded(self, request: GroundedAskRequest) -> str:
-        notices_text = "\n".join(
-            f"[{n.external_ref}] ({n.portal}, {n.country}) Title: {n.title} | Buyer: {n.buyer_name} | Deadline: {n.deadline or 'See notice'}"
-            for n in request.notices[:8]
-        )
-        prompt = (
-            f"Answer ONLY using these live notices in {request.response_lang}. Cite exact [external_ref] brackets. "
-            f'Return JSON {{"answer": str}}. {DATA_RULE} Question: {request.question}\nNotices:\n{fenced(notices_text)}'
-        )
-        raw = await self._call_gemini_json(
-            "answer_grounded", request.model_dump(mode="json"), prompt
-        )
-        return str(raw.get("answer") or "")
+def _groq_status_error(status: int) -> httpx.HTTPStatusError:
+    request = httpx.Request("POST", GROQ_CHAT_URL)
+    return httpx.HTTPStatusError(
+        f"Groq request failed with HTTP {status}",
+        request=request,
+        response=httpx.Response(status, request=request),
+    )
 
-    async def answer_passages(self, request: AnswerPassagesRequest) -> AnswerPassagesResponse:
-        system, user = _passage_prompts(request)
-        raw = await self._call_gemini_json(
-            "answer_passages", request.model_dump(mode="json"), f"{system}\n{user}"
-        )
-        return _parse_passage_answer(raw, self.name)
 
-    async def extract_bid_inputs(self, request: BidInputsRequest) -> BidInputsResponse:
-        system, user = _bid_input_prompts(request)
-        raw = await self._call_gemini_json(
-            "extract_bid_inputs", request.model_dump(mode="json"), f"{system}\n{user}"
-        )
-        return _parse_bid_inputs(raw, self.name)
+class GroqProvider(JsonPromptProvider):
+    """Groq JSON chat with independent key cooldowns per worker process."""
+
+    name = "groq"
+
+    def __init__(self, api_keys: tuple[str, ...], model: str) -> None:
+        self._keys = api_keys
+        self._model = model
+        self._retry_at = [0.0] * len(api_keys)
+
+    async def _call_json(self, operation: str, payload: dict[str, Any], prompt: str) -> dict[str, Any]:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            for index, key in enumerate(self._keys):
+                if monotonic() < self._retry_at[index]:
+                    continue
+                try:
+                    response = await client.post(
+                        GROQ_CHAT_URL,
+                        headers={"Authorization": f"Bearer {key}"},
+                        json={
+                            "model": self._model,
+                            "messages": [{"role": "user", "content": prompt}],
+                            "temperature": 0,
+                            "response_format": {"type": "json_object"},
+                        },
+                    )
+                except httpx.RequestError:
+                    raise httpx.TransportError("Groq request failed") from None
+                status = response.status_code
+                if status in (401, 429):
+                    retry_at = monotonic() + _retry_delay(response.headers.get("Retry-After"))
+                    self._retry_at[index] = max(self._retry_at[index], retry_at)
+                    continue
+                if not response.is_success:
+                    raise _groq_status_error(status)
+                try:
+                    content = response.json()["choices"][0]["message"]["content"]
+                    parsed = json.loads(content)
+                    if not isinstance(parsed, dict):
+                        raise ValueError
+                    serialized = json.dumps(parsed, ensure_ascii=False)
+                    if any(secret in serialized for secret in self._keys):
+                        raise ValueError
+                except (ValueError, KeyError, IndexError, TypeError):
+                    raise ValueError("Groq returned an invalid JSON object") from None
+                return parsed
+        raise _groq_status_error(429)
+
+
+@lru_cache(maxsize=1)
+def _groq_provider(api_keys: tuple[str, ...], model: str) -> GroqProvider:
+    return GroqProvider(api_keys, model)
 
 
 class CloudflareWorkersAIProvider(LLMProvider):
@@ -938,14 +1025,14 @@ class CloudflareWorkersAIProvider(LLMProvider):
 
 
 class FallbackProvider(LLMProvider):
-    """Primary provider, with a second one used only when the primary times out, fails, or returns unusable output.
+    """Try providers in order after retryable failures or unusable output.
 
     Auth and configuration errors are raised, not hidden: a wrong key should be seen, not silently answered by the fallback.
     """
 
-    def __init__(self, primary: LLMProvider, fallback: LLMProvider) -> None:
+    def __init__(self, primary: LLMProvider, fallback: LLMProvider, *additional: LLMProvider) -> None:
         self._primary = primary
-        self._fallback = fallback
+        self._providers = (primary, fallback, *additional)
         # Per request (asyncio task), not per instance: the provider is shared by concurrent requests.
         self._answered_by: ContextVar[str | None] = ContextVar(f"answered_by_{id(self)}", default=None)
 
@@ -954,18 +1041,20 @@ class FallbackProvider(LLMProvider):
         return self._answered_by.get() or self._primary.name
 
     async def _answer(self, operation: str, request: Any) -> Any:
-        try:
-            result = await getattr(self._primary, operation)(request)
-            self._answered_by.set(self._primary.name)
-            return result
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code != 429 and exc.response.status_code < 500:
-                raise
-        except (httpx.TransportError, ValueError, KeyError, IndexError):
-            # Transport errors include timeouts; ValueError covers invalid JSON and failed schema validation.
-            pass
-        result = await getattr(self._fallback, operation)(request)
-        self._answered_by.set(self._fallback.name)
+        for provider in self._providers[:-1]:
+            try:
+                result = await getattr(provider, operation)(request)
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code != 429 and exc.response.status_code < 500:
+                    raise
+            except (httpx.TransportError, ValueError, KeyError, IndexError):
+                pass
+            else:
+                self._answered_by.set(provider.name)
+                return result
+        provider = self._providers[-1]
+        result = await getattr(provider, operation)(request)
+        self._answered_by.set(provider.name)
         return result
 
     async def extract_clauses(self, request: ExtractClausesRequest) -> list[ExtractedClause]:
@@ -990,9 +1079,9 @@ class FallbackProvider(LLMProvider):
         return await self._answer("extract_bid_inputs", request)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
-        # One embedding model for every stored vector, whichever provider answers: Cloudflare's when it is in the pair.
+        # One embedding model for every stored vector, whichever provider answers: Cloudflare's when it is in the chain.
         # Never falls back: vectors from two models are not comparable, and the offline fixture's carry no meaning.
-        embedder = self._fallback if self._fallback.name == "cloudflare" else self._primary
+        embedder = next((p for p in self._providers if p.name == "cloudflare"), self._primary)
         return await embedder.embed(texts)
 
 
@@ -1007,6 +1096,8 @@ def _single_provider(worker_settings: AiWorkerSettings, name: str) -> LLMProvide
             model=worker_settings.gemini_model,
             max_calls_per_run=worker_settings.ai_worker_max_calls_per_run,
         )
+    if name == "groq":
+        return _groq_provider(worker_settings.groq_keys, worker_settings.groq_model)
     if name == "cloudflare":
         return CloudflareWorkersAIProvider(
             account_id=worker_settings.cloudflare_account_id,
@@ -1019,9 +1110,7 @@ def _single_provider(worker_settings: AiWorkerSettings, name: str) -> LLMProvide
 def get_provider(worker_settings: AiWorkerSettings) -> LLMProvider:
     """Instantiate the configured LLMProvider, wrapped with its fallback when one is configured."""
     primary = _single_provider(worker_settings, worker_settings.ai_provider)
-    fallback_name = worker_settings.ai_fallback_provider
-    if not fallback_name:
+    fallbacks = [_single_provider(worker_settings, name) for name in worker_settings.fallback_names]
+    if not fallbacks:
         return primary
-    if fallback_name == worker_settings.ai_provider:
-        raise ValueError("AI_FALLBACK_PROVIDER must differ from AI_PROVIDER")
-    return FallbackProvider(primary, _single_provider(worker_settings, fallback_name))
+    return FallbackProvider(primary, fallbacks[0], *fallbacks[1:])

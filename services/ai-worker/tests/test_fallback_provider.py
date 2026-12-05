@@ -106,9 +106,9 @@ def test_concurrent_requests_each_see_their_own_answering_provider() -> None:
                 raise httpx.ReadTimeout("slow")
             return self.answer
 
-    provider = FallbackProvider(_Slow("primary"), _Answers("fallback"))
-    provider._primary.name = "primary"  # type: ignore[attr-defined]
-    provider._fallback.name = "fallback"  # type: ignore[attr-defined]
+    primary, fallback = _Slow("primary"), _Answers("fallback")
+    primary.name, fallback.name = "primary", "fallback"
+    provider = FallbackProvider(primary, fallback)
 
     async def ask(request: str) -> str:
         await provider.extract_items(request)  # type: ignore[arg-type]
