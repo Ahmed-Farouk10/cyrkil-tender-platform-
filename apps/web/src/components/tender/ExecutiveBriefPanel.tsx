@@ -184,7 +184,9 @@ export function ExecutiveBriefPanel({ tenderId, buyerCountry, refreshKey, onData
     t(`brief.code.${bullet.code}`),
     bullet.code === "WEAKNESS_SUPPLIER_NOT_SCREENED"
       ? { ...bullet.params, status: t(`sanctions.status.${bullet.params.status}`) }
-      : bullet.params,
+      : bullet.code === "WEAKNESS_OPEN_ITEM"
+        ? { ...bullet.params, item: t(String(bullet.params.item)) }
+        : bullet.params,
   );
   const pdfUrl = (kind: "pdf" | "typ") => `${execBriefFileUrl(tenderId, kind, pdfLang, context)}&v=${previewVersion}`;
   const closed = brief.summary.closing_utc;
