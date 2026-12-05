@@ -489,6 +489,24 @@
         "422"
       ]
     },
+    "/api/v1/tenders/{tender_id}/documents/from-storage": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/documents/upload-capability": {
+      "get": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/documents/upload-url": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/api/v1/tenders/{tender_id}/documents/{document_id}/file": {
       "get": [
         "200",
@@ -508,6 +526,12 @@
       ]
     },
     "/api/v1/tenders/{tender_id}/documents/{document_id}/versions": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
+    "/api/v1/tenders/{tender_id}/documents/{document_id}/versions/from-storage": {
       "post": [
         "200",
         "422"
@@ -2406,6 +2430,18 @@
         "value"
       ]
     },
+    "FromStorageRequest": {
+      "required": [
+        "filename",
+        "key",
+        "sha256"
+      ],
+      "properties": [
+        "filename",
+        "key",
+        "sha256"
+      ]
+    },
     "GleifImportRequest": {
       "required": [
         "kind",
@@ -4176,6 +4212,20 @@
         "items"
       ]
     },
+    "StorageVersionRequest": {
+      "required": [
+        "change_note",
+        "filename",
+        "key",
+        "sha256"
+      ],
+      "properties": [
+        "change_note",
+        "filename",
+        "key",
+        "sha256"
+      ]
+    },
     "StoreItemsRequest": {
       "required": [
         "items",
@@ -4689,6 +4739,43 @@
       "properties": [
         "active",
         "label"
+      ]
+    },
+    "UploadCapability": {
+      "required": [
+        "direct_max_bytes",
+        "storage_max_bytes"
+      ],
+      "properties": [
+        "direct_max_bytes",
+        "storage_max_bytes"
+      ]
+    },
+    "UploadUrlRequest": {
+      "required": [
+        "filename",
+        "size_bytes"
+      ],
+      "properties": [
+        "filename",
+        "size_bytes"
+      ]
+    },
+    "UploadUrlResponse": {
+      "required": [
+        "content_length",
+        "content_type",
+        "expires_in",
+        "key",
+        "upload_url"
+      ],
+      "properties": [
+        "content_length",
+        "content_type",
+        "expires_in",
+        "key",
+        "method",
+        "upload_url"
       ]
     },
     "UserListResponse": {
