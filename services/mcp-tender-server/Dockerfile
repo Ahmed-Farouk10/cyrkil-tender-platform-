@@ -14,4 +14,8 @@ RUN pip install --no-cache-dir uv \
 # Serve MCP over HTTP inside compose; local agents keep using stdio via .mcp.json.
 ENV MCP_TRANSPORT=streamable-http
 EXPOSE 8002
+# Run as a non-root user (Trivy AVD-DS-0002).
+RUN useradd --create-home --uid 10001 app
+USER app
+
 CMD ["python", "-m", "mcp_tender_server.server"]
