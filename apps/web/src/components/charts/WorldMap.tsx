@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { zoomIdentity } from "d3-zoom";
 import { Button } from "@/components/ui";
 import { countries, countryCode, path, projection, type Point } from "@/lib/geo/math";
@@ -27,10 +27,16 @@ export function WorldMap({ scope, describe, colour, onSelect, children, hint, fo
     const k = Math.min(8, 720 / Math.max(1, Math.max(...xs) - Math.min(...xs)), 320 / Math.max(1, Math.max(...ys) - Math.min(...ys)));
     setTransform(zoomIdentity.translate(480 - (Math.min(...xs) + Math.max(...xs)) / 2 * k, 250 - (Math.min(...ys) + Math.max(...ys)) / 2 * k).scale(Math.max(1, k)));
   }, [focusKey]);
-  const scale = (factor: number) => setTransform((old) => {
+  const scale = useCallback((factor: number) => setTransform((old) => {
     const k = Math.max(1, Math.min(8, old.k * factor));
     return zoomIdentity.translate(480 - (480 - old.x) * k / old.k, 250 - (250 - old.y) * k / old.k).scale(k);
-  });
+  }), []);
+  useEffect(() => {
+    const element = svg.current; if (!element) return;
+    const wheel = (event: WheelEvent) => { event.preventDefault(); scale(event.deltaY < 0 ? 1.15 : 1 / 1.15); };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [scale]);
   return <div className="space-y-3" data-testid="world-map">
     <p className="text-xs text-muted">{scope}</p>
     <div className="flex flex-wrap gap-2">
@@ -39,7 +45,7 @@ export function WorldMap({ scope, describe, colour, onSelect, children, hint, fo
       <Button onClick={() => setTransform(zoomIdentity)}>{t("map.reset")}</Button>
     </div>
     <svg ref={svg} viewBox="0 0 960 500" className="w-full touch-none rounded-md border border-border bg-canvas"
-      aria-label={t("map.world")} onWheel={(e) => { e.preventDefault(); scale(e.deltaY < 0 ? 1.15 : 1 / 1.15); }}
+      aria-label={t("map.world")}
       onPointerDown={(e) => { if (e.button === 0) drag.current = { x: e.clientX, y: e.clientY, moved: false }; }}
       onPointerMove={(e) => {
         const last = drag.current; if (!last || !svg.current) return;

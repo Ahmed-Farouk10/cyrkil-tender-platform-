@@ -68,7 +68,7 @@ export function NetworkView() {
     <Drawer open={node !== null} onClose={() => setNode(null)} title={node?.label ?? t("network.title")} description={node ? t(`network.${node.kind}`) : undefined} data-testid="network-detail">
       {detailFailed ? <EmptyState tone="error" title={t("network.failed")} action={<Button onClick={() => setNode(node ? { ...node } : null)}>{t("network.retry")}</Button>} /> : detail === null ? <Skeleton lines={4} /> : <div className="space-y-4">
         <p className="text-xs text-muted">{scope}</p>{detail.truncated ? <p className="text-caution text-sm">{t("network.truncated")}</p> : null}
-        {detail.metrics.map((m, i) => <div key={i} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{t(`network.metric.${m.kind}`)}{m.label ? ` · ${m.label}` : ""}</span><Button onClick={() => setSourceIds(m.source_ids)} aria-label={`${t(`network.metric.${m.kind}`)} ${m.label ?? ""}: ${m.value}; ${t("network.sources")}`}>{m.currency ? formatMoney(m.value, m.currency, locale, { exact: true }) : m.value}</Button></div>)}
+        {detail.metrics.map((m, i) => <div key={i} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{t(`network.metric.${m.kind}`)}{m.label ? ` · ${m.label}` : m.kind === "wins_year" ? ` · ${t("map.notRecorded")}` : ""}</span><Button onClick={() => setSourceIds(m.source_ids)} aria-label={`${t(`network.metric.${m.kind}`)} ${m.label ?? ""}: ${m.value}; ${t("network.sources")}`}>{m.currency ? formatMoney(m.value, m.currency, locale, { exact: true }) : m.value}</Button></div>)}
         <Records records={detail.records} />
       </div>}
     </Drawer>

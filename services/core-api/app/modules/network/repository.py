@@ -138,9 +138,7 @@ class NetworkRepository:
                 winner=a.winner_name,
                 currency=a.currency,
                 value=str(a.awarded_value) if a.awarded_value is not None else None,
-                date=(a.awarded_on or a.notice_published_on).isoformat()
-                if (a.awarded_on or a.notice_published_on)
-                else None,
+                date=a.awarded_on.isoformat() if a.awarded_on else None,
             )
             for a in award_rows
         )
