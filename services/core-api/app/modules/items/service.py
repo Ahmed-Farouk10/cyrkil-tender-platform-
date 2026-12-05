@@ -18,6 +18,7 @@ from app.core.document_store import (
     document_key,
     document_store_from_settings,
 )
+from app.core.code_lists import cpv_status, hs_status
 from app.core.idempotency import IdempotencyService
 from app.db.models import (
     BoqItem,
@@ -109,6 +110,9 @@ class HsProposalDTO(BaseModel):
     matched_because: list[str] = Field(default_factory=list)
     missing_for_compliance: list[str] = Field(default_factory=list)
     provider: str
+    # Checked against the official lists before anything is stored; a failed check leaves the code null.
+    hs_check: str | None = None
+    cpv_check: str | None = None
 
 
 class SupplierItemCompliance(BaseModel):
@@ -411,9 +415,14 @@ class ItemService:
             item = await self._item(session, version, item_id)
             cited = _stored(item, "specifications") + _stored(item, "certificates")
             item_text = normalize("\n".join([item.description, *(f.citation.verbatim_quote for f in cited if f.citation)]))
+            hs_check = hs_status(payload.proposed_hs_code) if payload.proposed_hs_code else None
+            cpv_check = cpv_status(payload.proposed_cpv_code) if payload.proposed_cpv_code else None
+            hs_code = payload.proposed_hs_code if hs_check == "VALID_STRUCTURE" else None
             proposal = HsProposalDTO(
-                hs_code=payload.proposed_hs_code,
-                cpv_code=payload.proposed_cpv_code,
+                hs_code=hs_code,
+                cpv_code=payload.proposed_cpv_code if cpv_check == "OFFICIAL_CPV_2008" else None,
+                hs_check=hs_check,
+                cpv_check=cpv_check,
                 confidence=f"{payload.confidence:.2f}",
                 verbatim_quote=payload.verbatim_quote,
                 quote_verified=normalize(payload.verbatim_quote) in item_text,
@@ -423,8 +432,8 @@ class ItemService:
                 provider=payload.provider,
             )
             item.details_json = {**(item.details_json or {}), "hs": proposal.model_dump(mode="json")}
-            if payload.proposed_hs_code:
-                item.hs_code = payload.proposed_hs_code
+            if hs_code:
+                item.hs_code = hs_code
                 item.hs_source = "AI_SUGGESTED"
                 item.match_status = "NEEDS_REVIEW"
             await self._record(

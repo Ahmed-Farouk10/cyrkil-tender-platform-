@@ -21,10 +21,19 @@ async def _first_item_id(client: AsyncClient) -> str:
     return response.json()["items"][0]["id"]
 
 
+async def _set_known_hs_code(item_id: str) -> None:
+    """Start from a known, verified-looking code: reset_trial does not restore hs_code between runs."""
+    async with AsyncSessionLocal() as session:
+        await set_tenant_context(session, TENANT_CYRKIL_ID)
+        (await session.get(BoqItem, UUID(item_id))).hs_code = "8413.70"
+        await session.commit()
+
+
 @pytest.mark.asyncio
 async def test_invented_hs_and_cpv_codes_are_not_stored_as_the_item_codes(client: AsyncClient) -> None:
     # Fails on the unchanged code: the invented HS code 9999.99 is written onto the item and into its proposal.
     item_id = await _first_item_id(client)
+    await _set_known_hs_code(item_id)
     response = await client.post(
         f"/api/v1/tenders/{TENDER_SEED_ID}/items/{item_id}/match",
         headers={
@@ -42,11 +51,12 @@ async def test_invented_hs_and_cpv_codes_are_not_stored_as_the_item_codes(client
         },
     )
     assert response.status_code == 200, response.text
+    assert response.json()["hs_code"] == "8413.70"
 
     async with AsyncSessionLocal() as session:
         await set_tenant_context(session, TENANT_CYRKIL_ID)
         item = await session.get(BoqItem, UUID(item_id))
         stored = item.details_json["hs"]
-    assert item.hs_code != "9999.99"
+    assert item.hs_code == "8413.70"
     assert stored["hs_code"] is None and stored["hs_check"] == "INVALID_FORMAT"
     assert stored["cpv_code"] is None and stored["cpv_check"] == "NOT_IN_OFFICIAL_LIST"
