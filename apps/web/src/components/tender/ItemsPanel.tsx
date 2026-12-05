@@ -20,7 +20,7 @@ function hsProvenanceStatus(source: HsSource): "VERIFIED" | "NEEDS_REVIEW" {
   return source === "CONFIRMED" || source === "OFFICIAL_NOTICE" ? "VERIFIED" : "NEEDS_REVIEW";
 }
 
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export function formatDeliveryPlaces(places: DeliveryPlace[] | null | undefined, locale: Locale): string | null {
   const regions = new Intl.DisplayNames([locale], { type: "region" });
@@ -132,7 +132,7 @@ export function ItemsPanel({
     if (!file) return;
     setNotice(null);
     if (file.size > MAX_UPLOAD_BYTES) {
-      setError(fr ? "Le fichier dépasse 2 Mo." : "The file is larger than 2 MB.");
+      setError(fr ? "Le fichier dépasse 4 Mo." : "The file is larger than 4 MB.");
       return;
     }
     void run("upload", async () => {
@@ -315,8 +315,8 @@ export function ItemsPanel({
           label={fr ? "Ajouter un document du dossier" : "Add a tender document"}
           hint={
             fr
-              ? "PDF (avec texte), DOCX ou TXT, 2 Mo au plus. Le fichier, son texte et son empreinte sont conservés ; un PDF scanné sans texte est refusé."
-              : "PDF with a text layer, DOCX or TXT, up to 2 MB. The file, its text and its fingerprint are kept; a scanned PDF with no text is refused."
+              ? "PDF (avec texte), DOCX ou TXT, 4 Mo au plus. Le fichier, son texte et son empreinte sont conservés ; un PDF scanné sans texte est refusé."
+              : "PDF with a text layer, DOCX or TXT, up to 4 MB. The file, its text and its fingerprint are kept; a scanned PDF with no text is refused."
           }
         >
           <Input
