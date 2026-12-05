@@ -1,5 +1,6 @@
 """FastAPI entrypoint for the CYRKIL Isolated AI Sidecar Worker."""
 
+import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -35,6 +36,23 @@ from app.schemas import (
 )
 
 app = FastAPI(title="CYRKIL AI Worker", version="0.1.0")
+
+
+@app.exception_handler(httpx.HTTPStatusError)
+async def provider_http_error_handler(_request: Request, exc: httpx.HTTPStatusError) -> JSONResponse:
+    """A model provider refusing the call is not a server bug: say why instead of answering 500."""
+    if exc.response.status_code == 429:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "code": "AI_QUOTA_REACHED",
+                "detail": "The AI provider's daily free quota is used up. It resets at 00:00 UTC; nothing was lost.",
+            },
+        )
+    return JSONResponse(
+        status_code=502,
+        content={"code": "AI_PROVIDER_ERROR", "detail": "The AI provider did not answer. Try again in a moment."},
+    )
 
 
 @app.exception_handler(ValidationError)
