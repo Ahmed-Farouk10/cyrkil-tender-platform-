@@ -748,6 +748,12 @@
         "200"
       ]
     },
+    "/internal/audit/anchor": {
+      "post": [
+        "200",
+        "422"
+      ]
+    },
     "/readyz": {
       "get": [
         "200"
@@ -1035,6 +1041,30 @@
       "properties": [
         "assigned_reviewer_id",
         "section_key"
+      ]
+    },
+    "AuditAnchorResponse": {
+      "required": [
+        "anchors",
+        "tenant_id"
+      ],
+      "properties": [
+        "anchors",
+        "tenant_id"
+      ]
+    },
+    "AuditChainAnchor": {
+      "required": [
+        "event_count",
+        "tender_id",
+        "tip_hash",
+        "valid"
+      ],
+      "properties": [
+        "event_count",
+        "tender_id",
+        "tip_hash",
+        "valid"
       ]
     },
     "AuditLogItem": {
@@ -2450,7 +2480,9 @@
       ],
       "properties": [
         "confidence",
+        "cpv_check",
         "cpv_code",
+        "hs_check",
         "hs_code",
         "matched_because",
         "missing_for_compliance",
@@ -4467,6 +4499,7 @@
       ],
       "properties": [
         "clear_missing_items",
+        "evidence_document_ids",
         "expected_version",
         "rationale",
         "target_status"
