@@ -42,7 +42,7 @@ def test_grounded_ask_accepts_valid_citations() -> None:
             )
         assert res.status_code == 200
         body = res.json()
-        assert body["grounding_status"] == "VERIFIED_ZERO_HALLUCINATION"
+        assert body["grounding_status"] == "VERIFIED_AGAINST_QUOTES"
         assert body["cited_refs"] == ["WB-EG-001"]
         assert body["rejected_ungrounded_refs"] == []
     finally:

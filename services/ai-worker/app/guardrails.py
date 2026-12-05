@@ -211,4 +211,4 @@ def verify_grounded_answer(
             "DETERMINISTIC_FALLBACK",
         )
 
-    return (answer.strip(), valid_refs, [], "VERIFIED_ZERO_HALLUCINATION")
+    return (answer.strip(), valid_refs, [], "VERIFIED_AGAINST_QUOTES")

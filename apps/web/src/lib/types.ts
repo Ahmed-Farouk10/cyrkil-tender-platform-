@@ -714,7 +714,7 @@ export interface AskGroundedResponse {
   applied_filters?: string;
   answer: string;
   grounding_status:
-    | "VERIFIED_ZERO_HALLUCINATION"
+    | "VERIFIED_AGAINST_QUOTES"
     | "DETERMINISTIC_FALLBACK"
     | "NO_MATCHING_NOTICES";
   cited_refs: string[];

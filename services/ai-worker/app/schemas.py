@@ -193,7 +193,7 @@ class GroundedAskResponse(BaseModel):
     question: str
     answer: str
     grounding_status: Literal[
-        "VERIFIED_ZERO_HALLUCINATION",
+        "VERIFIED_AGAINST_QUOTES",
         "DETERMINISTIC_FALLBACK",
         "NO_MATCHING_NOTICES",
     ]
