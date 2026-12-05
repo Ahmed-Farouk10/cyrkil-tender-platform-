@@ -27,7 +27,7 @@ export function RelationshipGraph({ graph, scope, onSelect }: { graph: NetworkGr
   return <div className="space-y-3" data-testid="relationship-graph">
     <p className="text-xs text-muted">{scope}</p>
     <div className="flex flex-wrap gap-2"><Button aria-label={t("map.zoomIn")} onClick={() => scale(1.3)}>+</Button><Button aria-label={t("map.zoomOut")} onClick={() => scale(1 / 1.3)}>−</Button><Button onClick={() => setTransform(zoomIdentity)}>{t("map.reset")}</Button></div>
-    <svg ref={svg} viewBox="0 0 900 540" className="w-full touch-none rounded-md border border-border bg-canvas" aria-label={t("network.title")}
+    <svg ref={svg} viewBox="0 0 900 540" className="w-full touch-none rounded-md border border-border bg-canvas [contain:paint]" aria-label={t("network.title")}
       onPointerDown={(e) => { if (e.button !== 0) return; suppressClick.current = false; const target = e.target as Element; drag.current = { id: target.closest("[data-node-id]")?.getAttribute("data-node-id") ?? null, x: e.clientX, y: e.clientY, moved: false }; }}
       onPointerMove={(e) => {
         const last = drag.current; if (!last || !svg.current) return;
