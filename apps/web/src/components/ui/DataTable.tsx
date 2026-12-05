@@ -122,7 +122,14 @@ export function DataTable<T>({
     </table>
   );
 
-  if (!maxHeight) return table;
+  // Wide tables scroll inside their panel instead of spilling past its edge.
+  // The box becomes the sticky header's scroll parent, so the header offset must be 0 inside it.
+  if (!maxHeight)
+    return (
+      <div className="relative max-w-full overflow-x-auto" style={{ "--sticky-top": "0px" } as CSSProperties}>
+        {table}
+      </div>
+    );
   return (
     <div
       role="region"
