@@ -66,8 +66,9 @@ def test_landed_cost_service_calculates_five_percent_duty() -> None:
     res = service.calculate(tenant_id=uuid4(), tender_id=uuid4(), payload=req)
 
     assert res.customs_duty_rate == "0.0500"
-    assert res.breakdown.customs_duty == "5000.0000"
-    assert res.breakdown.total_landed_cost == "114200.0000"
+    # Duty is on the CIF customs value (goods 100,000 + freight 4,500 + insurance 750), not goods alone.
+    assert res.breakdown.customs_duty == "5262.5000"
+    assert res.breakdown.total_landed_cost == "114462.5000"
 
 
 def test_landed_cost_service_accepts_boundary_duty_rate_one() -> None:
