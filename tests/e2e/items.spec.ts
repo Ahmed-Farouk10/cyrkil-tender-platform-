@@ -13,7 +13,7 @@ test("seed items, upload a document, review the citations and confirm an item", 
   const drawer = page.getByTestId("item-drawer");
 
   await test.step("the seed tender shows its item", async () => {
-    await page.goto(`/?view=workspace&tender=${SEED_TENDER_ID}`);
+    await page.goto(`/?view=workspace&tender=${SEED_TENDER_ID}&wtab=items`);
     const seed = panel.getByTestId("item-row-SEED");
     await expect(seed).toContainText("LOT1-ITEM-01");
     await expect(seed).toContainText("45");
