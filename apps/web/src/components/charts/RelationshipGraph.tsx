@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { zoomIdentity } from "d3-zoom";
 import { Button } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
@@ -17,12 +17,17 @@ export function RelationshipGraph({ graph, scope, onSelect }: { graph: NetworkGr
   const suppressClick = useRef(false);
   useEffect(() => { setNodes(layoutGraph(graph, Math.max(24, 32 * 900 / width))); }, [graph, width]);
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const scale = (factor: number) => setTransform((old) => zoomIdentity.translate(old.x, old.y).scale(Math.max(0.5, Math.min(6, old.k * factor))));
+  const scale = useCallback((factor: number) => setTransform((old) => zoomIdentity.translate(old.x, old.y).scale(Math.max(0.5, Math.min(6, old.k * factor)))), []);
+  useEffect(() => {
+    const element = svg.current; if (!element) return;
+    const wheel = (event: WheelEvent) => { event.preventDefault(); scale(event.deltaY < 0 ? 1.1 : 1 / 1.1); };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [scale]);
   return <div className="space-y-3" data-testid="relationship-graph">
     <p className="text-xs text-muted">{scope}</p>
     <div className="flex flex-wrap gap-2"><Button aria-label={t("map.zoomIn")} onClick={() => scale(1.3)}>+</Button><Button aria-label={t("map.zoomOut")} onClick={() => scale(1 / 1.3)}>−</Button><Button onClick={() => setTransform(zoomIdentity)}>{t("map.reset")}</Button></div>
     <svg ref={svg} viewBox="0 0 900 540" className="w-full touch-none rounded-md border border-border bg-canvas" aria-label={t("network.title")}
-      onWheel={(e) => { e.preventDefault(); scale(e.deltaY < 0 ? 1.1 : 1 / 1.1); }}
       onPointerDown={(e) => { if (e.button !== 0) return; suppressClick.current = false; const target = e.target as Element; drag.current = { id: target.closest("[data-node-id]")?.getAttribute("data-node-id") ?? null, x: e.clientX, y: e.clientY, moved: false }; }}
       onPointerMove={(e) => {
         const last = drag.current; if (!last || !svg.current) return;

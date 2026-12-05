@@ -130,13 +130,13 @@ def node_detail(
                     source_ids=[r.id for r in rows],
                 )
             )
-        for winner in sorted({r.winner for r in winners}):
-            rows = [r for r in winners if r.winner == winner]
+        for winner in sorted({r.winner.strip().casefold() for r in winners}):
+            rows = [r for r in winners if r.winner.strip().casefold() == winner]
             if len(rows) > 1:
                 metrics.append(
                     NetworkMetric(
                         kind="repeat_winner",
-                        label=winner,
+                        label=rows[0].winner,
                         value=str(len(rows)),
                         source_ids=[r.id for r in rows],
                     )
@@ -152,8 +152,10 @@ def node_detail(
                     source_ids=[r.id for r in rows],
                 )
             )
-        for year in sorted({r.date[:4] for r in awards if r.date}):
-            rows = [r for r in awards if r.date and r.date.startswith(year)]
+        for year in sorted({r.date[:4] for r in awards if r.date}) + (
+            [None] if any(not r.date for r in awards) else []
+        ):
+            rows = [r for r in awards if (r.date[:4] if r.date else None) == year]
             metrics.append(
                 NetworkMetric(
                     kind="wins_year",

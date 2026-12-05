@@ -6,6 +6,11 @@ test("country map selects a country with mouse and keyboard", async ({ page }) =
   await page.goto("/?view=countries");
   await expect(page.getByTestId("country-filter")).toBeVisible();
   const france = page.getByTestId("map-country-FR");
+  const map = page.getByTestId("world-map").locator("svg");
+  await map.hover();
+  await page.mouse.wheel(0, -120);
+  await expect(map.locator("g").first()).not.toHaveAttribute("transform", "translate(0,0) scale(1)");
+  await page.getByRole("button", { name: "Reset map" }).click();
   await france.focus();
   await expect(france).toBeFocused();
   await expect(france).toHaveAccessibleName(/France/);

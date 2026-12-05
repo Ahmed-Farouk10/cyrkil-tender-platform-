@@ -58,6 +58,23 @@ def test_unknown_value_is_not_converted_to_zero_and_name_grouping_is_scoped():
     assert name_id("BUYER", "Buyer", "FR") != name_id("BUYER", "Buyer", "US")
 
 
+def test_unknown_award_year_is_explicit_and_repeat_winner_uses_same_name_grouping():
+    records = [award(1, winner="Supplier"), award(2, winner="supplier")]
+    records[1].date = None
+    graph, _ = build_graph(records)
+    buyer = node_detail(
+        next(n for n in graph.nodes if n.kind == "BUYER"), records, False
+    )
+    assert next(m for m in buyer.metrics if m.kind == "repeat_winner").value == "2"
+    competitor = node_detail(
+        next(n for n in graph.nodes if n.kind == "COMPETITOR"), records, False
+    )
+    unknown = next(
+        m for m in competitor.metrics if m.kind == "wins_year" and m.label is None
+    )
+    assert unknown.value == "1" and unknown.source_ids == [records[1].id]
+
+
 @pytest.mark.asyncio
 async def test_tenant_context_is_applied_before_repository_read():
     tenant = uuid4()
