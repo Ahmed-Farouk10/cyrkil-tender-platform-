@@ -299,6 +299,7 @@ async function fetchTedNotices(
           "deadline-receipt-tender-date-lot",
           "classification-cpv",
           "links",
+          "notice-type",
           ...(byReference ? TED_ITEM_FIELDS : []),
         ],
         page: pagingParam("TED_EU", page, limit).value,
@@ -344,7 +345,9 @@ async function fetchTedNotices(
     data = await runTedQuery(buildExpr(isCpv ? "CPV" : "FT"));
   }
 
-  const items: LivePortalNotice[] = (data.notices ?? []).map((n) => {
+  // can-* is a contract award notice: live search lists open tenders only.
+  const openNotices = (data.notices ?? []).filter((n) => !String(n["notice-type"] ?? "").startsWith("can-"));
+  const items: LivePortalNotice[] = openNotices.map((n) => {
     const pubNum = String(n["publication-number"] ?? "TED-NOTICE");
     const rawCountries = Array.isArray(n["buyer-country"])
       ? n["buyer-country"].map(String)
@@ -407,7 +410,7 @@ async function fetchBoampNotices(
   const isAll = !q || q.toLowerCase() === "all";
   const byReference = q.startsWith("BOAMP-");
   const params = new URLSearchParams({
-    select: `idweb,objet,nomacheteur,dateparution,datelimitereponse,descripteur_libelle,url_avis${byReference ? ",donnees" : ""}`,
+    select: `idweb,nature,objet,nomacheteur,dateparution,datelimitereponse,descripteur_libelle,url_avis${byReference ? ",donnees" : ""}`,
     order_by: "dateparution DESC",
     limit: String(limit),
     offset: String(pagingParam("BOAMP_FR", page, limit).value),
@@ -432,6 +435,7 @@ async function fetchBoampNotices(
     total_count?: number;
     results?: Array<{
       idweb?: string;
+      nature?: string;
       objet?: string;
       nomacheteur?: string;
       dateparution?: string;
@@ -442,7 +446,9 @@ async function fetchBoampNotices(
     }>;
   };
 
-  const items: LivePortalNotice[] = (data.results ?? []).map((rec) => {
+  // ATTRIBUTION is the award of a tender, not an open one.
+  const openRecords = (data.results ?? []).filter((rec) => rec.nature !== "ATTRIBUTION");
+  const items: LivePortalNotice[] = openRecords.map((rec) => {
     const idweb = String(rec.idweb ?? "notice");
     const title = rec.objet?.trim() || `BOAMP Notice ${idweb}`;
     const cpvs = Array.isArray(rec.descripteur_libelle)
@@ -543,7 +549,9 @@ async function fetchWorldBankNotices(
     data = await queryWb(false);
   }
 
-  const items: LivePortalNotice[] = (data.procnotices ?? []).map((n) => {
+  // The fallback query (no IFB filter) also returns contract awards; live search lists open tenders only.
+  const openNotices = (data.procnotices ?? []).filter((n) => n.notice_type !== "Contract Award");
+  const items: LivePortalNotice[] = openNotices.map((n) => {
     const id = String(n.id ?? "WB");
     const ref = n.bid_reference_no?.trim() || id;
     const title =
@@ -733,7 +741,7 @@ async function querySamGov(
 ): Promise<PortalPage> {
   const { total, rows } = await requestSamGov(filter, limit, SAM_LOOKBACK_DAYS, page);
   const items: LivePortalNotice[] = rows
-    .filter((r) => r.noticeId && r.active !== "No")
+    .filter((r) => r.noticeId && r.active !== "No" && r.type !== "Award Notice")
     .map((r) => {
       const id = String(r.noticeId);
       const solnum = r.solicitationNumber?.trim() ?? "";
@@ -795,7 +803,16 @@ export function fetchLivePortalPage(portal: PageablePortal, q: string, country: 
     }
   };
   const ttl = portal === "SAM_GOV" ? SAM_CACHE_TTL_MS : CACHE_TTL_MS;
-  return cachedSearch(pageCacheKey(portal, query, country, page), load, ttl).page;
+  return cachedSearch(pageCacheKey(portal, query, country, page), load, ttl).page.then((p) => ({
+    ...p,
+    items: p.items.filter((n) => !deadlinePassed(n.deadline)),
+  }));
+}
+
+/** Past its closing moment. A notice with no readable deadline is never treated as expired. */
+function deadlinePassed(deadline: string | null): boolean {
+  const closing = parseDeadline(deadline).closingAtUtc;
+  return closing !== null && Date.parse(closing) < Date.now();
 }
 
 /** Keeps the first `cap` notices of each portal, in the order given. */
@@ -951,6 +968,7 @@ export async function searchAllLivePortals(options: {
     ...canadaData.items,
     ...idbData.items,
   ]
+    .filter((n) => !deadlinePassed(n.deadline))
     .sort((a, b) => (b.published_on ?? "").localeCompare(a.published_on ?? ""));
   const shown = options.perPortal ? capPerPortal(items, options.perPortal) : items.slice(0, limit);
 
