@@ -1,0 +1,62 @@
+{
+  "source": "https://unlocode.unece.org/downloads/unlocode-latest.zip",
+  "downloaded": "2026-12-05",
+  "sha256": "387e0d18c574bc9114b525fc0315870ba8df32533861c695666f0f05ad3cd0bb",
+  "ports": [
+    {
+      "code": "AEJEA",
+      "name": "Jebel Ali",
+      "coordinates": null
+    },
+    {
+      "code": "BEANR",
+      "name": "Antwerpen",
+      "coordinates": "5113N 00425E"
+    },
+    {
+      "code": "DEHAM",
+      "name": "Hamburg",
+      "coordinates": "5331N 00956E"
+    },
+    {
+      "code": "EGALY",
+      "name": "El Iskandariya (Alexandria)",
+      "coordinates": "3111N 02955E"
+    },
+    {
+      "code": "EGPSD",
+      "name": "Port Said",
+      "coordinates": null
+    },
+    {
+      "code": "ESVLC",
+      "name": "Valencia",
+      "coordinates": null
+    },
+    {
+      "code": "FRLEH",
+      "name": "Le Havre",
+      "coordinates": "4930N 00006E"
+    },
+    {
+      "code": "GBFXT",
+      "name": "Felixstowe",
+      "coordinates": null
+    },
+    {
+      "code": "NLRTM",
+      "name": "Rotterdam",
+      "coordinates": "5155N 00430E"
+    },
+    {
+      "code": "SGSIN",
+      "name": "Singapore",
+      "coordinates": "0117N 10351E"
+    },
+    {
+      "code": "USNYC",
+      "name": "New York",
+      "coordinates": "4042N 07400W"
+    }
+  ]
+}

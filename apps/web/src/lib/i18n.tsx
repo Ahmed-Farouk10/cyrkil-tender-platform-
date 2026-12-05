@@ -13,6 +13,19 @@ import type { Locale } from "@/lib/types";
 
 const MESSAGES: Record<Locale, Record<string, string>> = {
   en: {
+    "route.legend": "Supply options",
+    "route.days": "days",
+    "route.SEA": "Sea",
+    "route.AIR": "Air",
+    "route.ROAD": "Road",
+    "route.RAIL": "Rail",
+    "route.entered": "Entered estimate",
+    "route.legs": "Route legs",
+    "route.option": "Option",
+    "route.mode": "Mode",
+    "route.location": "Location",
+    "route.missing": "Location not recorded",
+
     "map.zoomIn": "Zoom in",
     "map.zoomOut": "Zoom out",
     "map.reset": "Reset map",
@@ -712,6 +725,19 @@ const MESSAGES: Record<Locale, Record<string, string>> = {
     "brief.code.THREAT_LEAD_TIME_EXCEEDS_CLOSING": "Door-to-door lead time for {option} is {lead_days} days; {days_left} days remain to closing.",
   },
   fr: {
+    "route.legend": "Options d’approvisionnement",
+    "route.days": "jours",
+    "route.SEA": "Mer",
+    "route.AIR": "Aérien",
+    "route.ROAD": "Route",
+    "route.RAIL": "Rail",
+    "route.entered": "Estimation saisie",
+    "route.legs": "Étapes du trajet",
+    "route.option": "Option",
+    "route.mode": "Mode",
+    "route.location": "Lieu",
+    "route.missing": "Lieu non renseigné",
+
     "map.zoomIn": "Agrandir",
     "map.zoomOut": "Réduire",
     "map.reset": "Réinitialiser la carte",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { countries, countryCode, greatCircle, path, projection } from "../apps/web/src/lib/geo/math";
+import { parseCoordinates, portPoint } from "../apps/web/src/lib/geo/ports";
 assert.equal(countryCode("250"), "FR");
 assert.equal(countryCode("840"), "US");
 assert.equal(countryCode("-99"), null);
@@ -11,4 +12,9 @@ const arc = greatCircle([0, 0], [90, 0]);
 assert.deepEqual(arc[0], [0, 0]);
 assert.ok(Math.abs(arc.at(-1)![0] - 90) < 1e-8);
 assert.ok(arc.every((p) => Math.abs(p[1]) < 1e-8));
+assert.deepEqual(parseCoordinates("4042N 07400W"), [-74, 40.7]);
+assert.equal(parseCoordinates("4099N 07400W"), null);
+assert.equal(portPoint("unrecorded factory"), null);
+assert.equal(portPoint("EGPSD"), null);
+assert.ok(portPoint("DEHAM"));
 console.log("map_math.check: ok");
